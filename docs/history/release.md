@@ -33,6 +33,8 @@
 
 ## Done, newest first
 
+2026-12-24 | release-2-4-1 | 2.4.1+120: Play production has it, TestFlight has it, and the App Store gets it after 2.4.0. On both phones a Danish backup restored in English gave Danish messages; sign-in, upload, a reminder and the timer work | 1e498bc
+2026-12-24 | note-length | The upload scripts count the characters of the release notes, also in a shell without a language; they counted bytes and refused 498 Danish characters as 513 | -
 2026-12-23 | sign-in-page-policy | Google's sign-in page links to the privacy policy and the app's home page, verified by Google | -
 2026-12-23 | release-2.4.0 | 2.4.0 (119) is sent to both stores: Play production took it, Apple has it for review. The release build rang a reminder, signed in, backed up, restored and sounded a timer on the Samsung and the iPhone | b344c22
 2026-12-23 | app-store-submit | `submit-appstore-version.sh --yes` submitted 2.4.0 and read `WAITING_FOR_REVIEW` back | -

@@ -8,7 +8,8 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
 | **Need to have** | | | | |
-| [app-store-2-4-0](#app-store-2-4-0) | 2.4.0 at the stores' reviews | Android, iOS | standard | open |
+| [app-store-2-4-0](#app-store-2-4-0) | 2.4.0 at Apple's review | iOS | standard | open |
+| [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 to the App Store after 2.4.0 | Android, iOS | standard | open |
 | [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | open |
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
 | **Nice to have** | | | | |
@@ -27,14 +28,25 @@ None.
 
 ### app-store-2-4-0
 
-- [ ] **2.4.0 at the stores' reviews** (Android, iOS, standard)
-  - **What:** version 2.4.0, build 119, is sent to both stores from commit `b344c22`, and customers get it when each store has approved it.
-  - **Why:** until then customers have 2.3.9.
+- [ ] **2.4.0 at Apple's review** (iOS, standard)
+  - **What:** version 2.4.0, build 119, from commit `b344c22`, waits for Apple. Customers on Android have it.
+  - **Why:** until then customers on iPhone and iPad have 2.3.9.
   - **Done when:**
-    - [ ] the page on Google Play shows 2.4.0
+    - [x] the page on Google Play shows 2.4.0
     - [ ] `appstore-status.sh` says `READY_FOR_SALE` for 2.4.0
-  - **State:** on 2026-12-23 Play production took build 119, while the public page still showed 2.3.9. Apple says `WAITING_FOR_REVIEW`; it goes on sale by itself after approval.
-  - **Next:** read both. If Apple sends it back, its reason becomes a bug, and the fix is a new build of 2.4.0.
+  - **State:** on 2026-12-24 at 00:31 Apple says `WAITING_FOR_REVIEW`; it goes on sale by itself after approval.
+  - **Next:** read it. If Apple sends it back, its reason becomes a bug, and the fix is a new build of 2.4.0.
+
+### app-store-2-4-1
+
+- [ ] **2.4.1 to the App Store after 2.4.0** (Android, iOS, standard)
+  - **What:** version 2.4.1, build 120, from commit `1e498bc`, is in Play production and in TestFlight. Apple takes one open version at a time, so it follows when 2.4.0 is on sale. The owner has approved this release, the submission included.
+  - **Why:** the messages of a restore are in the restored language.
+  - **Done when:**
+    - [ ] the page on Google Play shows 2.4.1
+    - [ ] 2.4.1 is submitted to Apple, and `appstore-status.sh` says `READY_FOR_SALE` for it
+  - **State:** tested on the Samsung and the iPhone on 2026-12-24. The notes in `release.md` repeat those of 2.4.0, since customers on Android went past it within hours.
+  - **Next:** when 2.4.0 is on sale, step 5 of the skill `release` from `create-appstore-version.sh` on.
 
 ### store-pages
 

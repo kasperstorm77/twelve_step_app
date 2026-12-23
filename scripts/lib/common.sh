@@ -73,8 +73,9 @@ read_play_notes() { # $1 = notes file
     err "$file's top block is $version but pubspec.yaml is $pubspec — refusing to send stale notes."
     exit 1
   fi
-  len_en=$(printf '%s' "$notes_en" | wc -m | tr -d ' ')
-  len_da=$(printf '%s' "$notes_da" | wc -m | tr -d ' ')
+  # Without a language set, wc counts bytes, and a Danish letter is two.
+  len_en=$(printf '%s' "$notes_en" | LC_ALL=en_US.UTF-8 wc -m | tr -d ' ')
+  len_da=$(printf '%s' "$notes_da" | LC_ALL=en_US.UTF-8 wc -m | tr -d ' ')
   for pair in "en-GB:$len_en" "da-DK:$len_da"; do
     if [ "${pair##*:}" -gt 500 ]; then
       err "${pair%%:*} release notes are ${pair##*:} chars — Play's limit is 500. Trim $file."
