@@ -16,7 +16,7 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | built |
 | **Nice to have** | | | | |
 | [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
-| [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android, iOS | routine | open |
+| [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android | routine | cause proven |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -34,12 +34,12 @@ None.
   - **What:** read <https://storm-ish.dk/twelve-steps/privacy.html> line by line against what the app stores, sends and asks for.
   - **Why:** the owner's order of 2026-12-23. The release waits for it.
   - **Done when:**
-    - [ ] each claim is held against the code, the Android manifest and the iOS `Info.plist`, packages included
-    - [ ] English and Danish say the same
-    - [ ] the data answers in Play Console and App Store Connect agree with it
-    - [ ] what is wrong is corrected on the page
-  - **State:** open. On 2026-12-23 two sentences were corrected in both languages: the app stores no version number, and the button is no longer called "Clear All Entries".
-  - **Next:** list what the app stores, sends and asks for, on the commit to be released.
+    - [x] each claim is held against the code, the Android manifest and the iOS `Info.plist`, packages included
+    - [x] English and Danish say the same
+    - [x] the data answers in Play Console and App Store Connect agree with it
+    - [x] what is wrong is corrected on the page
+  - **State:** read again on 2026-12-23 against the code, the merged Android manifest and the packages' privacy files for 2.4.0. Nothing to correct after the two sentences of the same day. Both stores say that no data is collected; Google's own answer on Data safety allows that for a backup to the person's own Drive that the developer cannot read.
+  - **Next:** close with the release.
 
 ### picture-review
 
@@ -117,13 +117,14 @@ None.
 
 ### skipped-hour-reminder
 
-- [ ] **A reminder in the hour the clock skips** (Android, iOS, routine)
+- [ ] **A reminder in the hour the clock skips** (Android, routine)
   - **What:** a reminder between 02:00 and 03:00 does not ring on the night the clock goes forward, and after it rings at the next hour until the app is opened.
   - **Why:** one reminder a year comes late; the hour is rare.
   - **Done when:**
     - [ ] the reminder has its own hour the day after, without the app being opened
-  - **State:** open.
-  - **Next:** see whether the plugin can register the hour by calendar parts instead of by time.
+  - **Root cause:** Android only. `getNextFireDateMatchingDateTimeComponents` in `flutter_local_notifications` 18 writes the moved hour, 03:30 for 02:30, as the new hour of the reminder. iOS repeats by calendar parts and has no fault.
+  - **State:** cause proven. It cannot be corrected in this repository without a copy of the package.
+  - **Next:** see whether a later version of the package has the fault; if it does, report it there.
 
 ### desktop-alarm-sound
 

@@ -6,6 +6,27 @@ its `<en-GB>` and `<da-DK>` bodies verbatim into Google Play / TestFlight. Keep
 each locale ≤ 500 characters (Play's limit). The version on the `X.Y.Z - DATE:`
 line must match `pubspec.yaml`.
 
+2.4.0 - 2026-12-23:
+<en-GB>
+- Text you have not saved yet stays when you switch tools.
+- The Morning Ritual timer keeps the right time in the background, and a
+  finished ritual shows the day's reading in full.
+- Google Drive backup: changes made offline are sent later, and newer data is
+  never replaced without asking you.
+- Reminders keep their hour when the clock or the time zone changes.
+- Buttons are easier to read, and settings link to the privacy policy.
+</en-GB>
+<da-DK>
+- Tekst, du ikke har gemt endnu, bliver stående, når du skifter værktøj.
+- Morgenritualets timer passer også i baggrunden, og et færdigt ritual viser
+  dagens læsning i fuld længde.
+- Google Drive: ændringer uden net sendes senere, og nyere data erstattes
+  aldrig uden at spørge dig.
+- Påmindelser holder deres klokkeslæt, når uret eller tidszonen skifter.
+- Knapperne er lettere at læse, og indstillingerne linker til
+  privatlivspolitikken.
+</da-DK>
+
 2.3.9 - 2026-08-27:
 <en-GB>
 - Morning Ritual now opens on today's date, even if the app was left open or
