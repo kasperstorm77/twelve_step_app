@@ -31,6 +31,7 @@
 
 ## Done, newest first
 
+2026-12-23 | store-review | Both store pages and all pictures are held against the app; all 42 pictures are taken again for the next version, and iOS is told that the app has Danish | -
 2026-12-23 | promotion-read-back | `promote-play-release.sh` reports a successful promotion as one; it always ended as failed | -
 2026-12-23 | testflight-notes | `upload-ipa-to-testflight.sh` refuses notes of another version and ends with 4 when Apple has the build but not its notes | -
 2026-12-23 | store-script-checks | The store scripts refuse an old build, notes of another version, a version that cannot be changed and an answer they could not read; tried against made-up stores, 183 cases | -

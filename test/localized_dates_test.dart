@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -110,6 +112,19 @@ void main() {
       da.difference(en),
       isEmpty,
       reason: 'these Danish keys have no English fallback',
+    );
+  });
+
+  test('iOS is told every language, which the App Store lists', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    final listed = RegExp(
+      r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>',
+      dotAll: true,
+    ).firstMatch(plist)?.group(1);
+    expect(listed, isNotNull);
+    expect(
+      RegExp(r'<string>(.*?)</string>').allMatches(listed!).map((m) => m[1]),
+      unorderedEquals(localizedValues.keys),
     );
   });
 

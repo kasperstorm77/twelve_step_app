@@ -11,6 +11,7 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [policy-review](#policy-review) | Review the privacy policy before the next release | all | standard | open |
 | [picture-review](#picture-review) | Review the store pictures before the next release | Android, iOS | standard | open |
 | [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | waits for the owner |
+| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
 | [ipad-pictures](#ipad-pictures) | The iPad pictures on the App Store are empty | iOS | standard | built |
 | [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | built |
 | **Nice to have** | | | | |
@@ -46,10 +47,11 @@ None.
   - **What:** hold every picture in both stores, both languages, phone and iPad, against the app that is released.
   - **Why:** the owner's order of 2026-12-23. The release waits for it. The finished Morning Ritual and the buttons of a running one look different now.
   - **Done when:**
-    - [ ] each picture is looked at on the page itself
-    - [ ] one that no longer matches is taken again, see [deployment.md](deployment.md#store-pictures)
-  - **State:** open.
-  - **Next:** after the last change to a screen; together with `ipad-pictures`.
+    - [x] each picture is looked at on the page itself
+    - [x] one that no longer matches is taken again, see [deployment.md](deployment.md#store-pictures)
+    - [ ] the new ones are in both stores
+  - **State:** all seven per language are taken again on 2026-12-23 for the App Store on iPhone and iPad and for Google Play, from the screens of the next version, and each is looked at. They are in `build/store_pictures`, which `flutter clean` deletes. Google Play shows the earlier ones, which are right for 2.3.9.
+  - **Next:** upload them with the release, not before. If a screen changes until then, take its picture again.
 
 ### store-pages
 
@@ -59,12 +61,23 @@ None.
   - **Done when:**
     - [x] the texts are in the document and both scripts compare them with what is live
     - [x] Play: `publish-play-listing.sh --pictures build/store_pictures/play --remove en-GB/sevenInchScreenshots --remove en-GB/tenInchScreenshots --yes`, read back
-    - [ ] Play: the policy address in Play Console, App content
+    - [x] Play: the policy address, seen on both live pages on 2026-12-23
     - [x] App Store: the promotional text, read back
     - [ ] Google's sign-in page showed no link to the policy: look in Google Cloud Console, Branding, and add it if it is missing
     - [ ] App Store, with the next version: `publish-appstore-listing.sh --yes`, and the iPhone pictures in App Store Connect
   - **State:** Google Play has the names, texts and pictures; the App Store has the promotional text.
-  - **Next:** see in Play Console, Publishing overview, that Google has approved the policy address and the trader answer, both sent for review. The rest comes with the next App Store version. Whether "12 Trins App" is free on the App Store shows when it is saved there. If it is not, the Danish line on the policy page, which names both stores, must be corrected.
+  - **Next:** see in Play Console, Publishing overview, that Google has approved the trader answer. The rest comes with the next App Store version. Whether "12 Trins App" is free on the App Store shows when it is saved there. If it is not, the Danish line on the policy page, which names both stores, must be corrected.
+
+### app-store-language
+
+- [ ] **The App Store says the app is only in English** (iOS, routine)
+  - **What:** the page lists "Languages: English", because `ios/Runner/Info.plist` did not name Danish.
+  - **Why:** the Danish text on the same page promises Danish and English, and a Dane may pass the app by.
+  - **Done when:**
+    - [x] `CFBundleLocalizations` names `en` and `da`, and the app still opens in the language chosen in it
+    - [ ] the page lists both languages after the next version
+  - **State:** built, with a test that holds the list against the app's languages. Danish and English opened on an iPad set to English.
+  - **Next:** read the live page after the release. On a Danish iPhone, Apple's own windows in the app become Danish.
 
 ### ipad-pictures
 
@@ -74,7 +87,7 @@ None.
   - **Done when:**
     - [x] seven pictures per language from an iPad, 2752×2064, in `build/store_pictures/app-store-ipad`
     - [ ] they are on the next version
-  - **State:** made, not uploaded.
+  - **State:** made again on 2026-12-23 from the screens of the next version, not uploaded.
   - **Next:** upload them in App Store Connect with the next version, beside the iPhone pictures. `build/` is not in Git, so `flutter clean` deletes them; [deployment.md](deployment.md#store-pictures) says how to make them again.
 
 ### app-store-submit

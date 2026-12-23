@@ -85,7 +85,7 @@ dart run tool/seed_demo_data.dart /tmp/demo_hive_da da
 ```
 
 1. Build and install the picture version: `flutter build ios --release -t tool/store_pictures.dart`, then `xcrun devicectl device install app`. It opens the seven tools in order, eight seconds each, and neither asks about notifications nor sets a reminder.
-2. Copy one folder into the app's `Documents` with `xcrun devicectl device copy to --domain-type appDataContainer`, start the app, and take pictures with `xcrun devicectl device capture screenshot` for one round.
+2. Copy one folder into the app's `Documents` with `xcrun devicectl device copy to --domain-type appDataContainer`, start the app, and take pictures with `xcrun devicectl device capture screenshot` for one round. Stop the app before the other language is copied in, or it stops at the start.
 3. For a ritual in progress, run `dart run tool/set_demo_settings.dart <folder> morning_ritual [da]` before copying.
 4. Remove the status bar and set the size: 1290×2796 for the App Store, 1206×2412 for Play, and 2752×2064 for the iPad on its side, whose pictures come out rotated.
 5. Empty `Documents` and install the normal build again before the app is started there, or it schedules the demo reminders.

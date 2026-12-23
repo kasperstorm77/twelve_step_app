@@ -71,51 +71,54 @@ Future<void> main(List<String> args) async {
 
   final entries = await Hive.openBox<InventoryEntry>('entries');
   await entries.clear();
-  final inventory = pick(<List<String>>[
-    [
-      'My manager',
-      'Gave the project I had been leading to someone else',
-      'Self-esteem, ambition, security',
-      'I never once said that I wanted it',
-      'Pride, self-pity',
+  final inventory = pick(
+    <List<String>>[
+      [
+        'My manager',
+        'Gave the project I had been leading to someone else',
+        'Self-esteem, ambition, security',
+        'I never once said that I wanted it',
+        'Pride, self-pity',
+      ],
+      [
+        'My brother',
+        'Repeated an old story about me at dinner',
+        'Personal relationships, pride',
+        'I have told worse stories about him',
+        'Resentment, dishonesty',
+      ],
+      [
+        'Money',
+        'The account is lower than I let on to anyone',
+        'Security, fear of the future',
+        'I spent it and then hid the statements',
+        'Fear, dishonesty',
+      ],
     ],
-    [
-      'My brother',
-      'Repeated an old story about me at dinner',
-      'Personal relationships, pride',
-      'I have told worse stories about him',
-      'Resentment, dishonesty',
+    <List<String>>[
+      [
+        'Min chef',
+        'Gav projektet, jeg havde ledet, til en anden',
+        'Selvværd, ambition, tryghed',
+        'Jeg sagde aldrig, at jeg gerne ville have det',
+        'Stolthed, selvmedlidenhed',
+      ],
+      [
+        'Min bror',
+        'Gentog en gammel historie om mig til middagen',
+        'Personlige relationer, stolthed',
+        'Jeg har fortalt værre historier om ham',
+        'Vrede, uærlighed',
+      ],
+      [
+        'Penge',
+        'Kontoen er lavere, end jeg har indrømmet over for nogen',
+        'Tryghed, frygt for fremtiden',
+        'Jeg brugte dem og gemte så kontoudtogene',
+        'Frygt, uærlighed',
+      ],
     ],
-    [
-      'Money',
-      'The account is lower than I let on to anyone',
-      'Security, fear of the future',
-      'I spent it and then hid the statements',
-      'Fear, dishonesty',
-    ],
-  ], <List<String>>[
-    [
-      'Min chef',
-      'Gav projektet, jeg havde ledet, til en anden',
-      'Selvværd, ambition, tryghed',
-      'Jeg sagde aldrig, at jeg gerne ville have det',
-      'Stolthed, selvmedlidenhed',
-    ],
-    [
-      'Min bror',
-      'Gentog en gammel historie om mig til middagen',
-      'Personlige relationer, stolthed',
-      'Jeg har fortalt værre historier om ham',
-      'Vrede, uærlighed',
-    ],
-    [
-      'Penge',
-      'Kontoen er lavere, end jeg har indrømmet over for nogen',
-      'Tryghed, frygt for fremtiden',
-      'Jeg brugte dem og gemte så kontoudtogene',
-      'Frygt, uærlighed',
-    ],
-  ]);
+  );
   for (var i = 0; i < inventory.length; i += 1) {
     final e = inventory[i];
     await entries.add(
@@ -138,49 +141,62 @@ Future<void> main(List<String> args) async {
   // ---- 8th Step -----------------------------------------------------------
   final people = await Hive.openBox<Person>('people_box');
   await people.clear();
-  final amends = pick(<List<Object>>[
-    ['My brother', ColumnType.yes, 'Coffee on Saturday. Say it plainly.', true],
-    [
-      'Mum',
-      ColumnType.yes,
-      'Tell her about the money before she hears it.',
-      false,
+  final amends = pick(
+    <List<Object>>[
+      [
+        'My brother',
+        ColumnType.yes,
+        'Coffee on Saturday. Say it plainly.',
+        true,
+      ],
+      [
+        'Mum',
+        ColumnType.yes,
+        'Tell her about the money before she hears it.',
+        false,
+      ],
+      [
+        'My old employer',
+        ColumnType.maybe,
+        'Ask my sponsor about the timing.',
+        false,
+      ],
+      ['Anna', ColumnType.maybe, 'Living amends — just be reliable.', false],
+      [
+        'A neighbour I never named',
+        ColumnType.no,
+        'Contact would do more harm.',
+        false,
+      ],
     ],
-    [
-      'My old employer',
-      ColumnType.maybe,
-      'Ask my sponsor about the timing.',
-      false,
+    <List<Object>>[
+      ['Min bror', ColumnType.yes, 'Kaffe på lørdag. Sig det ligeud.', true],
+      [
+        'Mor',
+        ColumnType.yes,
+        'Fortæl om pengene, før hun hører det andetsteds.',
+        false,
+      ],
+      [
+        'Min gamle arbejdsgiver',
+        ColumnType.maybe,
+        'Spørg min sponsor om timingen.',
+        false,
+      ],
+      [
+        'Anna',
+        ColumnType.maybe,
+        'Levende godtgørelse — bare vær til at regne med.',
+        false,
+      ],
+      [
+        'En nabo jeg aldrig nævnte',
+        ColumnType.no,
+        'Kontakt ville gøre mere skade.',
+        false,
+      ],
     ],
-    ['Anna', ColumnType.maybe, 'Living amends — just be reliable.', false],
-    [
-      'A neighbour I never named',
-      ColumnType.no,
-      'Contact would do more harm.',
-      false,
-    ],
-  ], <List<Object>>[
-    ['Min bror', ColumnType.yes, 'Kaffe på lørdag. Sig det ligeud.', true],
-    [
-      'Mor',
-      ColumnType.yes,
-      'Fortæl om pengene, før hun hører det andetsteds.',
-      false,
-    ],
-    [
-      'Min gamle arbejdsgiver',
-      ColumnType.maybe,
-      'Spørg min sponsor om timingen.',
-      false,
-    ],
-    ['Anna', ColumnType.maybe, 'Levende godtgørelse — bare vær til at regne med.', false],
-    [
-      'En nabo jeg aldrig nævnte',
-      ColumnType.no,
-      'Kontakt ville gøre mere skade.',
-      false,
-    ],
-  ]);
+  );
   for (var i = 0; i < amends.length; i += 1) {
     final a = amends[i];
     await people.put(
@@ -198,17 +214,23 @@ Future<void> main(List<String> args) async {
   // ---- Gratitude ----------------------------------------------------------
   final gratitude = await Hive.openBox<GratitudeEntry>('gratitude_box');
   await gratitude.clear();
-  final grateful = pick(<List<String>>[
-    ['My sponsor', 'He picked up at half past six in the morning'],
-    ['A quiet kitchen', 'Ten minutes before anyone else was awake'],
-    ['The bus being late', 'I read two pages I would have skipped'],
-    ['My daughter', 'She asked me to read to her again'],
-  ], <List<String>>[
-    ['Min sponsor', 'Han tog telefonen klokken halv syv om morgenen'],
-    ['Et stille køkken', 'Ti minutter før nogen andre var vågne'],
-    ['At bussen var forsinket', 'Jeg læste to sider, jeg ellers ville springe over'],
-    ['Min datter', 'Hun bad mig læse for sig igen'],
-  ]);
+  final grateful = pick(
+    <List<String>>[
+      ['My sponsor', 'He picked up at half past six in the morning'],
+      ['A quiet kitchen', 'Ten minutes before anyone else was awake'],
+      ['The bus being late', 'I read two pages I would have skipped'],
+      ['My daughter', 'She asked me to read to her again'],
+    ],
+    <List<String>>[
+      ['Min sponsor', 'Han tog telefonen klokken halv syv om morgenen'],
+      ['Et stille køkken', 'Ti minutter før nogen andre var vågne'],
+      [
+        'At bussen var forsinket',
+        'Jeg læste to sider, jeg ellers ville springe over',
+      ],
+      ['Min datter', 'Hun bad mig læse for sig igen'],
+    ],
+  );
   for (var i = 0; i < grateful.length; i += 1) {
     await gratitude.add(
       GratitudeEntry(
@@ -223,17 +245,23 @@ Future<void> main(List<String> args) async {
   // ---- Evening Ritual -----------------------------------------------------
   final reflections = await Hive.openBox<ReflectionEntry>('reflections_box');
   await reflections.clear();
-  final reflected = pick(<List<Object>>[
-    [ReflectionType.resentful, 'At the meeting, when I was interrupted.'],
-    [ReflectionType.selfish, 'I let someone else clear up after dinner.'],
-    [ReflectionType.kindAndLoving, 'Rang a newcomer back the same evening.'],
-    [ReflectionType.correctiveMeasures, 'Apologise tomorrow, then let it go.'],
-  ], <List<Object>>[
-    [ReflectionType.resentful, 'På mødet, da jeg blev afbrudt.'],
-    [ReflectionType.selfish, 'Jeg lod en anden rydde op efter middagen.'],
-    [ReflectionType.kindAndLoving, 'Ringede en nytilkommen op samme aften.'],
-    [ReflectionType.correctiveMeasures, 'Undskyld i morgen, og slip det så.'],
-  ]);
+  final reflected = pick(
+    <List<Object>>[
+      [ReflectionType.resentful, 'At the meeting, when I was interrupted.'],
+      [ReflectionType.selfish, 'I let someone else clear up after dinner.'],
+      [ReflectionType.kindAndLoving, 'Rang a newcomer back the same evening.'],
+      [
+        ReflectionType.correctiveMeasures,
+        'Apologise tomorrow, then let it go.',
+      ],
+    ],
+    <List<Object>>[
+      [ReflectionType.resentful, 'På mødet, da jeg blev afbrudt.'],
+      [ReflectionType.selfish, 'Jeg lod en anden rydde op efter middagen.'],
+      [ReflectionType.kindAndLoving, 'Ringede en nytilkommen op samme aften.'],
+      [ReflectionType.correctiveMeasures, 'Undskyld i morgen, og slip det så.'],
+    ],
+  );
   for (var i = 0; i < reflected.length; i += 1) {
     await reflections.put(
       'reflection-$i',
@@ -256,49 +284,52 @@ Future<void> main(List<String> args) async {
   // ---- Surrender & Correction --------------------------------------------
   final pairs = await Hive.openBox<BarrierPowerPair>('agnosticism_pairs');
   await pairs.clear();
-  final surrender = pick(<List<String>>[
-    [
-      'Wanting to control how it turns out',
-      'That it goes wrong without me',
-      'I can do the footwork and leave the result',
+  final surrender = pick(
+    <List<String>>[
+      [
+        'Wanting to control how it turns out',
+        'That it goes wrong without me',
+        'I can do the footwork and leave the result',
+      ],
+      [
+        'Needing to be right',
+        'That being wrong makes me less',
+        'I would rather be free than right',
+      ],
+      [
+        'Keeping the money quiet',
+        'That they will think less of me',
+        'The truth costs less than the hiding',
+      ],
+      [
+        'Rushing every conversation',
+        'That I will be found out as not enough',
+        'I have time. I can listen first',
+      ],
     ],
-    [
-      'Needing to be right',
-      'That being wrong makes me less',
-      'I would rather be free than right',
+    <List<String>>[
+      [
+        'At ville styre, hvordan det ender',
+        'At det går galt uden mig',
+        'Jeg kan gøre arbejdet og slippe resultatet',
+      ],
+      [
+        'At skulle have ret',
+        'At det gør mig mindre at tage fejl',
+        'Jeg vil hellere være fri end have ret',
+      ],
+      [
+        'At holde pengene skjult',
+        'At de vil tænke mindre om mig',
+        'Sandheden koster mindre end skjulet',
+      ],
+      [
+        'At haste gennem hver samtale',
+        'At jeg bliver afsløret som ikke nok',
+        'Jeg har tid. Jeg kan lytte først',
+      ],
     ],
-    [
-      'Keeping the money quiet',
-      'That they will think less of me',
-      'The truth costs less than the hiding',
-    ],
-    [
-      'Rushing every conversation',
-      'That I will be found out as not enough',
-      'I have time. I can listen first',
-    ],
-  ], <List<String>>[
-    [
-      'At ville styre, hvordan det ender',
-      'At det går galt uden mig',
-      'Jeg kan gøre arbejdet og slippe resultatet',
-    ],
-    [
-      'At skulle have ret',
-      'At det gør mig mindre at tage fejl',
-      'Jeg vil hellere være fri end have ret',
-    ],
-    [
-      'At holde pengene skjult',
-      'At de vil tænke mindre om mig',
-      'Sandheden koster mindre end skjulet',
-    ],
-    [
-      'At haste gennem hver samtale',
-      'At jeg bliver afsløret som ikke nok',
-      'Jeg har tid. Jeg kan lytte først',
-    ],
-  ]);
+  );
   for (var i = 0; i < surrender.length; i += 1) {
     await pairs.put(
       'pair-$i',
@@ -346,15 +377,14 @@ Future<void> main(List<String> args) async {
       id: 'r2',
       name: pick('3rd Step Prayer', '3. trins bøn'),
       type: RitualItemType.prayer,
-      prayerText:
-          pick(
-            'God, I offer myself to Thee — to build with me and to do with '
-                'me as Thou wilt. Relieve me of the bondage of self, that I '
-                'may better do Thy will.',
-            'Gud, jeg overgiver mig selv til dig — byg med mig og gør med '
-                'mig, som du vil. Befri mig fra selvets bånd, så jeg bedre '
-                'kan gøre din vilje.',
-          ),
+      prayerText: pick(
+        'God, I offer myself to Thee — to build with me and to do with '
+            'me as Thou wilt. Relieve me of the bondage of self, that I '
+            'may better do Thy will.',
+        'Gud, jeg overgiver mig selv til dig — byg med mig og gør med '
+            'mig, som du vil. Befri mig fra selvets bånd, så jeg bedre '
+            'kan gøre din vilje.',
+      ),
       sortOrder: 2,
     ),
   );
@@ -422,17 +452,20 @@ Future<void> main(List<String> args) async {
     'notifications_box',
   );
   await notifications.clear();
-  final reminders = pick(<List<Object>>[
-    ['Morning ritual', 'Before the house wakes up', 6 * 60 + 20, true],
-    ['Gratitude', 'Two things, before bed', 21 * 60 + 30, true],
-    ['Evening review', 'How was today?', 22 * 60, true],
-    ['Ring your sponsor', 'It has been a few days', 18 * 60, false],
-  ], <List<Object>>[
-    ['Morgenritual', 'Før huset vågner', 6 * 60 + 20, true],
-    ['Taknemmelighed', 'To ting, inden du sover', 21 * 60 + 30, true],
-    ['Aftenens gennemgang', 'Hvordan var i dag?', 22 * 60, true],
-    ['Ring til din sponsor', 'Der er gået et par dage', 18 * 60, false],
-  ]);
+  final reminders = pick(
+    <List<Object>>[
+      ['Morning ritual', 'Before the house wakes up', 6 * 60 + 20, true],
+      ['Gratitude', 'Two things, before bed', 21 * 60 + 30, true],
+      ['Evening review', 'How was today?', 22 * 60, true],
+      ['Ring your sponsor', 'It has been a few days', 18 * 60, false],
+    ],
+    <List<Object>>[
+      ['Morgenritual', 'Før huset vågner', 6 * 60 + 20, true],
+      ['Taknemmelighed', 'To ting, inden du sover', 21 * 60 + 30, true],
+      ['Aftenens gennemgang', 'Hvordan var i dag?', 22 * 60, true],
+      ['Ring til din sponsor', 'Der er gået et par dage', 18 * 60, false],
+    ],
+  );
   for (var i = 0; i < reminders.length; i += 1) {
     final r = reminders[i];
     await notifications.put(
@@ -445,6 +478,8 @@ Future<void> main(List<String> args) async {
         timeMinutes: r[2] as int,
         enabled: r[3] as bool,
         scheduleType: NotificationScheduleType.daily,
+        // The list shows the newest first; this keeps the order above.
+        lastModified: DateTime.now().subtract(Duration(minutes: i)),
       ),
     );
   }
