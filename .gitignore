@@ -78,6 +78,11 @@ android/*
 !android/build.gradle.kts
 !android/settings.gradle.kts
 !android/gradle.properties
+!android/gradle/
+android/gradle/*
+!android/gradle/wrapper/
+android/gradle/wrapper/*
+!android/gradle/wrapper/gradle-wrapper.properties
 !android/app/
 android/app/*
 !android/app/build.gradle.kts
@@ -142,3 +147,7 @@ coverage/
 # Only track your assets/ if you have custom assets
 # Only track documentation and project files you created
 *.apk
+
+# Python bytecode from running the skill tooling.
+__pycache__/
+*.py[cod]
