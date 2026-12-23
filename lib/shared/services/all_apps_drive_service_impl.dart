@@ -55,9 +55,23 @@ class AllAppsDriveService {
   /// Flag to prevent concurrent uploads
   bool _uploadInProgress = false;
 
+  /// A change came while an upload ran, so another one has to follow it.
+  bool _changedDuringUpload = false;
+
+  /// How often "Clear all" ran, for an upload that was already on its way.
+  int _clears = 0;
+
+  /// When "Clear all" last ran, in `settings`. See [uploadIfLocalNewer].
+  static const String _clearedAtKey = 'clearedAt';
+
   AllAppsDriveService._() {
     _initializePlatformService();
   }
+
+  /// Tests run on a computer, so they reach Drive through the desktop service.
+  @visibleForTesting
+  set desktopServiceForTesting(WindowsDriveServiceWrapper? service) =>
+      _windowsDriveService = service;
 
   /// Initialize the appropriate platform-specific service
   void _initializePlatformService() {
@@ -135,7 +149,6 @@ class AllAppsDriveService {
       _windowsDriveService = await WindowsDriveServiceWrapper.create(
         config: config,
         syncEnabled: false,
-        uploadDelay: const Duration(milliseconds: 700),
       );
       await _windowsDriveService!.initialize();
     } else {
@@ -192,14 +205,10 @@ class AllAppsDriveService {
     await _loadSyncState();
   }
 
-  /// Upload raw content directly
-  Future<void> uploadContent(String content) async {
-    if (PlatformHelper.isDesktop) {
-      _windowsDriveService!.scheduleUpload(content);
-    } else {
-      await _mobileDriveService!.uploadContent(content);
-    }
-  }
+  /// Sends [content] to Drive. Throws when it did not get there.
+  Future<void> _upload(String content) => PlatformHelper.isDesktop
+      ? _windowsDriveService!.uploadContent(content)
+      : _mobileDriveService!.uploadContent(content);
 
   /// Upload inventory entries from Hive box
   Future<void> uploadFromBox(
@@ -216,35 +225,27 @@ class AllAppsDriveService {
       final jsonString = json.encode(payload);
       final timestamp = SyncPayloadBuilder.getPayloadTimestamp(payload);
 
-      if (PlatformHelper.isDesktop) {
-        _windowsDriveService!.scheduleUpload(jsonString);
-      } else {
-        await _mobileDriveService!.uploadContent(jsonString);
-      }
-
-      // Save the upload timestamp locally
+      // Save the timestamp first, as the background upload does: if this one
+      // fails, the next start finds the device ahead of Drive and tries again.
       await _saveLastModified(timestamp);
+      await _upload(jsonString);
 
-      // The mobile upload is awaited, so reaching here means the bytes actually
+      // The upload is awaited, so reaching here means the bytes actually
       // reached Drive. Record success so the sync-status chip clears any
       // previously-persisted error (e.g. the legacy UTF-16 'CodeUnits' upload
       // failure). Without this, a stale error string lingers in the settings box
       // and is shown forever even though uploads now work — only
       // _performDebouncedUpload cleared it before, so a successful manual or
       // post-import upload left the old error on screen.
-      if (!PlatformHelper.isDesktop) {
-        await _saveLastSyncSuccess(timestamp);
-      }
+      await _saveLastSyncSuccess(timestamp);
 
       // Only notify UI for user-initiated uploads
       if (notifyUI) {
         _notifyUploadCount();
       }
     } catch (e) {
-      // Surface the failure on the status chip too (mobile path is awaited).
-      if (!PlatformHelper.isDesktop) {
-        _saveLastSyncError(e.toString());
-      }
+      // Surface the failure on the status chip too.
+      await _saveLastSyncError(e.toString());
       rethrow;
     }
   }
@@ -323,16 +324,6 @@ class AllAppsDriveService {
 
   /// Internal method to perform the actual upload after debounce
   Future<void> _performDebouncedUpload([Box<InventoryEntry>? box]) async {
-    // Prevent concurrent uploads
-    if (_uploadInProgress) {
-      if (kDebugMode) {
-        print(
-          'AllAppsDriveService: _performDebouncedUpload skipped - upload already in progress',
-        );
-      }
-      return;
-    }
-
     if (!syncEnabled || _uploadsBlocked) {
       if (kDebugMode) {
         print(
@@ -342,9 +333,25 @@ class AllAppsDriveService {
       return;
     }
 
+    // Prevent concurrent uploads. The one that runs was built before this
+    // change, so it starts another when it ends.
+    if (_uploadInProgress) {
+      _changedDuringUpload = true;
+      // Should the app be closed before that, the next start sees that this
+      // device is ahead of Drive.
+      await _saveLastModified(DateTime.now().toUtc());
+      if (kDebugMode) {
+        print(
+          'AllAppsDriveService: _performDebouncedUpload waits - upload already in progress',
+        );
+      }
+      return;
+    }
+
     // Auth recovery: if not authenticated, attempt to recover by re-running
     // silent sign-in. Handles the case where signInSilently() failed at app
     // startup (transient Play Services state, race, etc.) but can succeed now.
+    final clears = _clears;
     if (!isAuthenticated && !PlatformHelper.isDesktop) {
       if (kDebugMode) {
         print(
@@ -370,6 +377,9 @@ class AllAppsDriveService {
       return;
     }
 
+    // "Clear all" came while the sign-in was recovered.
+    if (clears != _clears) return;
+
     _uploadInProgress = true;
 
     try {
@@ -382,22 +392,20 @@ class AllAppsDriveService {
       _saveLastModified(timestamp);
 
       // Perform upload directly (debouncing already happened at this level)
-      if (PlatformHelper.isDesktop) {
-        await _windowsDriveService!.driveService.uploadFile(
-          fileName: _windowsDriveService!.driveService.config.fileName,
-          content: jsonString,
-        );
-      } else {
-        await _mobileDriveService!.uploadContent(jsonString);
-      }
+      await _upload(jsonString);
       if (kDebugMode) print('AllAppsDriveService: Debounced upload completed');
-      _saveLastSyncSuccess(timestamp);
+      await _saveLastSyncSuccess(timestamp);
     } catch (e) {
       if (kDebugMode) print('AllAppsDriveService: Background sync failed: $e');
-      _saveLastSyncError(e.toString());
+      await _saveLastSyncError(e.toString());
       // Background sync failed, will retry on next change
     } finally {
       _uploadInProgress = false;
+    }
+
+    if (_changedDuringUpload) {
+      _changedDuringUpload = false;
+      await _performDebouncedUpload(box);
     }
   }
 
@@ -695,7 +703,8 @@ class AllAppsDriveService {
   /// Safe by construction: an upload writes a **new timestamped backup**, never
   /// an overwrite, so pushing can't destroy anything in Drive. It runs only
   /// when the local clock is strictly ahead, and never while uploads are
-  /// blocked — that guard keeps a restore the person's choice [ADR-0002].
+  /// blocked — that guard keeps a restore the person's choice [ADR-0002]. Work
+  /// from before "Clear all" is gone, so it is not pushed either.
   ///
   /// Returns true when an upload was scheduled.
   Future<bool> uploadIfLocalNewer() async {
@@ -703,6 +712,15 @@ class AllAppsDriveService {
 
     try {
       final localTimestamp = await _getLocalLastModified();
+      final clearedAt = DateTime.tryParse(
+        (await _getSettingsBox()).get(_clearedAtKey) as String? ?? '',
+      );
+      if (localTimestamp != null &&
+          clearedAt != null &&
+          !localTimestamp.isAfter(clearedAt)) {
+        return false;
+      }
+
       final DateTime? remoteTimestamp;
       if (PlatformHelper.isDesktop) {
         remoteTimestamp = await _windowsDriveService!
@@ -742,6 +760,32 @@ class AllAppsDriveService {
 
   /// True while a debounced upload is still waiting to fire.
   bool get hasPendingUpload => _uploadDebounceTimer?.isActive ?? false;
+
+  /// For "Clear all", before it empties the boxes: drops the backups that have
+  /// not been made. They would hold nothing and become the newest ones.
+  Future<void> dropUnsentChanges() async {
+    _clears++;
+    _uploadDebounceTimer?.cancel();
+    _changedDuringUpload = false;
+    LocalBackupService.instance.cancelPendingBackup();
+    final settingsBox = await _getSettingsBox();
+    await settingsBox.put(
+      _clearedAtKey,
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    // What failed to upload is gone too.
+    await clearPersistedSyncError();
+  }
+
+  /// For a restore after "Clear all": its data is work to send again. Never
+  /// throws, because the restore has already succeeded.
+  Future<void> dataIsBack() async {
+    try {
+      await (await _getSettingsBox()).delete(_clearedAtKey);
+    } catch (e) {
+      if (kDebugMode) print('AllAppsDriveService: clearedAt not removed - $e');
+    }
+  }
 
   /// Run a pending debounced upload now instead of waiting out the timer.
   ///

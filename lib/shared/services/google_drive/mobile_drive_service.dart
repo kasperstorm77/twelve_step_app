@@ -17,10 +17,6 @@ class MobileDriveService {
   GoogleDriveCrudClient? _driveClient;
   bool _syncEnabled;
 
-  // Debouncing for uploads
-  Timer? _uploadTimer;
-  final Duration _uploadDelay;
-
   // Events
   final StreamController<bool> _syncStateController =
       StreamController.broadcast();
@@ -34,10 +30,8 @@ class MobileDriveService {
   MobileDriveService({
     required GoogleDriveConfig config,
     bool syncEnabled = false,
-    Duration uploadDelay = const Duration(milliseconds: 700),
     @visibleForTesting MobileGoogleAuthService? authService,
   }) : _syncEnabled = syncEnabled,
-       _uploadDelay = uploadDelay,
        _authService = authService ?? MobileGoogleAuthService(config: config);
 
   // Getters
@@ -103,7 +97,7 @@ class MobileDriveService {
     _driveClient = null;
   }
 
-  /// Upload content to Drive
+  /// Upload content to Drive. Throws when it did not get there.
   Future<void> uploadContent(String content) async {
     if (kDebugMode) {
       print(
@@ -131,7 +125,7 @@ class MobileDriveService {
             'MobileDriveService.uploadContent() - _ensureAuthenticated failed',
           );
         }
-        return;
+        throw StateError('No access to Google Drive');
       }
     }
 
@@ -716,14 +710,6 @@ class MobileDriveService {
     }
   }
 
-  /// Schedule debounced upload
-  void scheduleUpload(String content) {
-    _uploadTimer?.cancel();
-    _uploadTimer = Timer(_uploadDelay, () {
-      uploadContent(content);
-    });
-  }
-
   /// Check if file exists on Drive
   Future<bool> fileExists() async {
     if (_driveClient == null) {
@@ -764,7 +750,6 @@ class MobileDriveService {
 
   /// Dispose resources
   void dispose() {
-    _uploadTimer?.cancel();
     _syncStateController.close();
     _uploadController.close();
     _downloadController.close();

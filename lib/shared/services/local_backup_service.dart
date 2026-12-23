@@ -126,6 +126,9 @@ class LocalBackupService {
     }
   }
 
+  /// Drops a scheduled backup that has not been made yet.
+  void cancelPendingBackup() => _backupDebounceTimer?.cancel();
+
   /// Internal method to perform the actual backup after debounce
   Future<void> _performDebouncedBackup() async {
     if (_backupInProgress) {

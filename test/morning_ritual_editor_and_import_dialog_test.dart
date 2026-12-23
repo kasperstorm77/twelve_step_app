@@ -12,6 +12,7 @@ import 'package:twelvestepsapp/morning_ritual/services/morning_randomizer_source
 import 'package:twelvestepsapp/shared/pages/foreign_import_dialog.dart';
 import 'package:twelvestepsapp/shared/services/backup_restore_service.dart';
 
+import 'support/contrast.dart';
 import 'support/hive_test_harness.dart';
 
 /// Renders the two screens this change added, in **both** languages.
@@ -342,6 +343,9 @@ void main() {
 
       final confirmed = await showIt(tester, 'en');
       expect(confirmed, isNull, reason: 'not answered yet');
+      expectReadable(
+        tester.widget(find.widgetWithText(ElevatedButton, 'Import')),
+      );
       await tester.tap(find.widgetWithText(ElevatedButton, 'Import'));
       await tester.pumpAndSettle();
       expect(find.text('Import from Emotional Sobriety'), findsNothing);

@@ -4,7 +4,6 @@ import '../../fourth_step/models/inventory_entry.dart';
 import 'data_management_tab.dart';
 import '../localizations.dart';
 import '../services/app_settings_service.dart';
-import '../services/all_apps_drive_service.dart';
 
 class DataManagementPage extends StatelessWidget {
   const DataManagementPage({super.key});
@@ -88,20 +87,13 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab> {
       endTime: _morningEndTime,
     );
 
-    // Trigger Drive sync if enabled
-    if (AllAppsDriveService.instance.isAuthenticated) {
-      AllAppsDriveService.instance.scheduleUploadFromBox();
-    }
-
+    if (!mounted) return;
     setState(() {
       _hasUnsavedChanges = false;
     });
-
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(t(context, 'settings_saved'))));
-    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(t(context, 'settings_saved'))));
   }
 
   Future<void> _selectTime(bool isStartTime) async {
@@ -118,7 +110,7 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab> {
       },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         if (isStartTime) {
           _morningStartTime = picked;

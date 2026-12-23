@@ -11,6 +11,7 @@
 - DO: write backups with `utf8.encode`. `String.codeUnits` made Drive refuse every backup with a character above U+00FF, without a message.
 - DO: keep the start-up upload for a newer device. The 1000 ms delay is lost when the system suspends the app, and nothing else sends that change later.
 - DO: ask a phone for the exact error text before looking for the cause. "It never reached Drive" fits a lost timer, a dead token and an encoding fault alike.
+- DO: let an upload throw when Drive did not get the file. Two silent returns were recorded as a success and wiped the real error.
 
 #### Sign-in
 - DO: recognize both error shapes of a dead token, see `docs/research/google-sign-in.md`. A list with only the Drive client's words missed the one from `googleapis_auth`, and sync stayed dead until the person signed in again.
@@ -25,6 +26,10 @@
 
 ## Done, newest first
 
+2026-12-23 | failed-upload-as-success | An upload that did not reach Drive is stored as failed, on desktop and when a phone has no access; on desktop "sync complete" waits for Drive | -
+2026-12-23 | change-during-upload | A change made while an upload runs is sent right after it, or at the next start when the app was closed | -
+2026-12-23 | clear-all-empty-backup | "Clear All Entries" after a change that was not sent yet no longer sends an empty backup, neither at once nor at the next start, and the old upload error goes away | -
+2026-12-23 | compact-view-upload | Saved preferences are backed up by the settings service, signed in or not; no page does it | -
 2026-12-23 | newer-data-fetch-hides-failure | A Fetch at start-up that fails says so and keeps uploads blocked; an upload by hand then asks the question again, so older data is not uploaded as the newest unasked; the status line follows at once; tried on a Samsung with the network cut; a failed roll-back has its own message; a safety backup is taken first | -
 2026-12-23 | mobile-read-token-recovery | Listing, downloading and checking backups renew a dead token and try once more, as uploads do | -
 2026-12-23 | settings-restore-rollback | A preference that cannot be written undoes the whole restore; one of the wrong kind is left out | -

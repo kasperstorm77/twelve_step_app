@@ -8,15 +8,11 @@ import 'windows_drive_service.dart';
 // --------------------------------------------------------------------------
 
 /// High-level Google Drive service wrapper for Windows
-/// Matches MobileDriveService API with debouncing, events, and backup management
+/// Matches MobileDriveService API with events and backup management
 class WindowsDriveServiceWrapper {
   final WindowsDriveService _driveService;
 
   bool _syncEnabled;
-
-  // Debouncing for uploads
-  Timer? _uploadTimer;
-  final Duration _uploadDelay;
 
   // Events
   final StreamController<bool> _syncStateController =
@@ -31,22 +27,18 @@ class WindowsDriveServiceWrapper {
   WindowsDriveServiceWrapper({
     required WindowsDriveService driveService,
     bool syncEnabled = false,
-    Duration uploadDelay = const Duration(milliseconds: 700),
   }) : _driveService = driveService,
-       _syncEnabled = syncEnabled,
-       _uploadDelay = uploadDelay;
+       _syncEnabled = syncEnabled;
 
   // Factory constructor
   static Future<WindowsDriveServiceWrapper> create({
     required GoogleDriveConfig config,
     bool syncEnabled = false,
-    Duration uploadDelay = const Duration(milliseconds: 700),
   }) async {
     final driveService = await WindowsDriveService.create();
     return WindowsDriveServiceWrapper(
       driveService: driveService,
       syncEnabled: syncEnabled,
-      uploadDelay: uploadDelay,
     );
   }
 
@@ -75,48 +67,17 @@ class WindowsDriveServiceWrapper {
     _syncStateController.add(enabled);
   }
 
-  /// Schedule an upload with debouncing (700ms delay by default)
-  void scheduleUpload(String content) {
-    if (kDebugMode) {
-      print(
-        'WindowsDriveServiceWrapper: scheduleUpload called - syncEnabled=$_syncEnabled, isSignedIn=${_driveService.isSignedIn}',
-      );
-    }
-    if (!_syncEnabled || !_driveService.isSignedIn) {
-      if (kDebugMode) print('WindowsDriveServiceWrapper: ⚠️ Upload skipped');
-      return;
-    }
-
-    // Cancel existing timer
-    _uploadTimer?.cancel();
-
-    // Schedule new upload
-    _uploadTimer = Timer(_uploadDelay, () async {
-      if (kDebugMode) {
-        print('WindowsDriveServiceWrapper: Executing scheduled upload');
-      }
-      await _performUpload(content);
-    });
-  }
-
-  /// Perform the actual upload with backup creation
-  Future<void> _performUpload(String content) async {
-    if (!_syncEnabled || !_driveService.isSignedIn) return;
-
+  /// Upload content to Drive. Throws when it did not get there.
+  Future<void> uploadContent(String content) async {
+    if (!_syncEnabled) return;
     try {
-      // Upload to main file (automatically creates dated backup and cleans up old ones)
-      final fileId = await _driveService.uploadFile(
-        fileName: _driveService.config.fileName,
-        content: content,
-      );
-
-      if (fileId != null) {
-        _uploadController.add(content);
-        if (kDebugMode) print('Windows Drive: Upload successful');
-      }
+      await _driveService.uploadBackup(content);
+      _uploadController.add(content);
+      if (kDebugMode) print('Windows Drive: Upload successful');
     } catch (e) {
       if (kDebugMode) print('Windows Drive: Upload failed: $e');
       _errorController.add(e.toString());
+      rethrow;
     }
   }
 
@@ -245,7 +206,6 @@ class WindowsDriveServiceWrapper {
 
   /// Dispose resources
   void dispose() {
-    _uploadTimer?.cancel();
     _syncStateController.close();
     _uploadController.close();
     _downloadController.close();

@@ -75,6 +75,12 @@ void main() {
     expect(account.uploads, [_content]);
   });
 
+  test('an upload without access to Drive reports it', () async {
+    account.reachable = false;
+    await expectLater(service.uploadContent(_content), throwsStateError);
+    expect(account.uploads, isEmpty);
+  });
+
   test('an upload that is refused twice reports the error', () async {
     account.refuse(deadToken, times: 9);
     await expectLater(
@@ -106,6 +112,7 @@ class _Account extends Fake implements MobileGoogleAuthService {
   );
 
   final uploads = <String>[];
+  bool reachable = true;
   int renewals = 0;
   int requests = 0;
   Object? _error;
@@ -134,7 +141,8 @@ class _Account extends Fake implements MobileGoogleAuthService {
   }
 
   @override
-  Future<GoogleDriveCrudClient?> createDriveClient() async => _Drive(this);
+  Future<GoogleDriveCrudClient?> createDriveClient() async =>
+      reachable ? _Drive(this) : null;
 }
 
 class _Drive extends Fake implements GoogleDriveCrudClient {

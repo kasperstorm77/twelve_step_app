@@ -9,6 +9,7 @@ import 'package:twelvestepsapp/morning_ritual/models/ritual_item.dart';
 import 'package:twelvestepsapp/morning_ritual/pages/morning_ritual_today_tab.dart';
 import 'package:twelvestepsapp/morning_ritual/services/morning_randomizer_source.dart';
 
+import 'support/contrast.dart';
 import 'support/hive_test_harness.dart';
 
 /// Drives the real Today-tab runner.
@@ -237,6 +238,9 @@ void main() {
     // an ElevatedButton with the same label.
     await press(tester, 'Complete');
     await press(tester, 'Start Over', OutlinedButton);
+    expectReadable(
+      tester.widget(find.widgetWithText(ElevatedButton, 'Start Over')),
+    );
     await press(tester, 'Start Over', ElevatedButton);
 
     expect(
@@ -313,6 +317,62 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(started, [true, false], reason: 'the page learns that it ended');
     expect(recordFor('jft').status, RitualItemStatus.completed);
+  });
+
+  for (final (name, open, answer) in const [
+    ('Start Over', 'Start Over', 'Start Over'),
+    ('finishing a timer early', 'Complete', 'Yes'),
+  ]) {
+    testWidgets('$name: the page closed behind the question', (tester) async {
+      await tester.runAsync(() async {
+        final items = Hive.box<RitualItem>('morning_ritual_items');
+        await items.clear();
+        await items.put(
+          'timer',
+          RitualItem(
+            id: 'timer',
+            name: 'Meditation',
+            type: RitualItemType.timer,
+            durationSeconds: 600,
+            sortOrder: 0,
+          ),
+        );
+      });
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (_, visible, _) => visible
+                  ? MorningRitualTodayTab(selectedDate: DateTime.now())
+                  : const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await press(tester, 'Start Ritual');
+      await press(tester, open);
+      await act(tester, () async => shown.value = false);
+      await press(tester, answer, ElevatedButton);
+
+      expect(tester.takeException(), isNull);
+      expect(Hive.box<MorningRitualEntry>('morning_ritual_entries'), isEmpty);
+    });
+  }
+
+  testWidgets('the buttons of a running ritual are readable', (tester) async {
+    await pumpRunner(tester);
+    await press(tester, 'Start Ritual');
+    for (final label in const ['Complete', 'Skip']) {
+      final button = find.ancestor(
+        of: find.text(label),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
+      expectReadable(tester.widget(button));
+    }
   });
 
   testWidgets('skipping still records the reading that was offered', (

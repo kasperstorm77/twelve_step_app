@@ -483,9 +483,9 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
         ),
       );
 
+      if (!mounted) return;
       if (confirmed != true) {
         // Resume exactly where we left off.
-        if (!mounted) return;
         if (wasRunningBeforeConfirm) {
           _resumeTimer();
         } else {
@@ -607,14 +607,17 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange.shade900,
+              foregroundColor: Colors.white,
+            ),
             child: Text(t(context, 'morning_ritual_start_over')),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
+    if (confirmed == true && mounted) {
       _timer?.cancel();
       _stopAlarmSound();
       setState(() {
@@ -876,7 +879,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                   icon: const Icon(Icons.skip_next),
                   label: Text(t(context, 'morning_ritual_skip')),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange,
+                    foregroundColor: Colors.orange.shade900,
                   ),
                 ),
               ),
@@ -887,7 +890,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                   icon: const Icon(Icons.check),
                   label: Text(t(context, 'morning_ritual_complete')),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
+                    backgroundColor: Colors.green.shade700,
                     foregroundColor: Colors.white,
                   ),
                 ),

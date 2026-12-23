@@ -22,7 +22,7 @@ Every one ends with exit 0. When a test fails only sometimes, find the cause; ne
 | --- | --- |
 | Export, restore, box set | `backup_round_trip`, `cross_app_data_safety` |
 | Shared records, zoned times | `shared_json_parity`, `emotional_sobriety_import`, `cross_app_export_fixture` |
-| Which side is newer, uploads | `sync_clock_catchup`, `no_auto_overwrite` |
+| Which side is newer, uploads | `sync_clock_catchup`, `no_auto_overwrite`, `upload_outcome` |
 | Sign-in errors, file encoding | `drive_auth_error`, `drive_crud_decode` |
 | Local backup folder | `local_backup_directory` |
 | Newer data at start-up, dead tokens | `newer_data_prompt`, `drive_token_renewal` |

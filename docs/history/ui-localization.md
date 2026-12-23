@@ -14,6 +14,9 @@
 #### Screen edges
 - DO: leave the three system bar colours null, see `docs/research/android-system-bars.md`.
 
+#### Colours
+- DO: use `Colors.orange.shade900` or `Colors.green.shade700` with white, and test with `test/support/contrast.dart`. White on plain orange is 2.2 to 1 and on plain green 2.8, below the 3 a button needs.
+
 #### Material library
 - DO: import Material from `material_ui`. The copy inside Flutter is deprecated, and `flutter analyze` is red with it.
 - DO NOT: use a package's own Material buttons without a test on Android. `table_calendar` still uses Flutter's copy, and its buttons fail under `material_ui`; `DayCalendar` draws them instead.
@@ -22,6 +25,7 @@
 
 ## Done, newest first
 
+2026-12-23 | start-over-contrast | "Start Over", "Complete", "Skip" and the two import buttons have colours that can be read | -
 2026-12-23 | calendar-month-button | "Month" opens the month and picking a day closes it; both pages scroll below it on a small phone, and a phone on its side has only the week | -
 2026-12-23 | count-of-one | Texts with a number put it after a label ("Entries: 1") | -
 2026-12-23 | clear-all-contrast | The red buttons have white text | -

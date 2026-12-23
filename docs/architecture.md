@@ -109,7 +109,7 @@ A data box that cannot be read is deleted and created empty, so the app starts; 
 
 ### 2.3 From a change to a backup
 
-A service writes its box and calls `AllAppsDriveService.scheduleUploadFromBox(...)`. The box passed in only triggers; the payload is always read from every box. The call schedules a local backup, and a Drive upload when the person is signed in, sync is on and uploads are not blocked. Each waits 1000 ms, so quick edits become one backup.
+A service writes its box and calls `AllAppsDriveService.scheduleUploadFromBox(...)`. The box passed in only triggers; the payload is always read from every box. The call schedules a local backup, and a Drive upload when the person is signed in, sync is on and uploads are not blocked. Each waits 1000 ms, so quick edits become one backup. A change made while an upload runs is sent by another one right after it. An upload counts as done only when Drive has the file; otherwise the error is stored, and phones show it in Data Management.
 
 ## 3. Backup and restore
 
@@ -149,7 +149,7 @@ Clean-up runs after an upload, never while listing.
 `lastModified` in `settings` is the local clock; the `lastModified` inside the newest Drive backup is the remote one, read from the start of the file. [`compareSyncClocks`](../lib/shared/services/sync_clocks.dart) gives one verdict for both directions:
 
 - **Remote newer:** uploads are blocked and [`AppWidget`](../lib/app/app_widget.dart) shows "Newer Data Available". [`showNewerDataPrompt`](../lib/shared/widgets/newer_data_prompt.dart) handles the answer. *Fetch* restores the newest backup and then unblocks uploads; if it fails, the person is told, uploads stay blocked, and the next start asks again. *Keep Local* unblocks uploads. A restore from Drive in Data Management unblocks them too, and an upload the person starts there while they are blocked asks the same question first. [`SyncStatus`](../lib/shared/widgets/sync_status.dart) shows there whether they are blocked and how the last upload went.
-- **Local newer:** `uploadIfLocalNewer()` uploads at start-up.
+- **Local newer:** `uploadIfLocalNewer()` uploads at start-up. This is how an upload that failed is tried again. Work from before the last "Clear All Entries" (`clearedAt` in `settings`) is not sent.
 
 `flushPendingUpload()` sends a waiting upload when the app leaves the foreground. Nothing overwrites local data without the person asking: `checkAndSyncIfNeeded()` always returns false.
 
@@ -174,7 +174,7 @@ After success `lastModified` is saved, the phone's reminders are made to match t
 
 **Origin.** A native file is exactly `twelve-steps` / `8.0`, or has no `product` and at least one key only this app writes: `people`, `reflections`, `gratitude`, `gratitudeEntries`, `notifications` or `appSettings`. Anything else is refused before a safety backup or a write.
 
-**Clear all.** `BackupRestoreService.clearAllData()` empties all nine data boxes and cancels the reminders, on this device only. Settings and the backups in Drive stay.
+**Clear all.** `BackupRestoreService.clearAllData()` empties all nine data boxes, cancels the reminders and drops the backups and uploads that were not sent, on this device only. Settings and the backups in Drive stay.
 
 ### 3.7 Emotional Sobriety
 

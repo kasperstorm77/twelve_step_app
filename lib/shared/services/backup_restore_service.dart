@@ -16,6 +16,7 @@ import '../../morning_ritual/services/morning_randomizer_source.dart';
 import '../../morning_ritual/services/morning_ritual_service.dart';
 import '../../notifications/models/app_notification.dart';
 import '../../notifications/services/notifications_service.dart';
+import 'all_apps_drive_service.dart';
 import 'app_settings_service.dart';
 import 'data_refresh_service.dart';
 import 'local_backup_service.dart';
@@ -473,6 +474,7 @@ class BackupRestoreService {
   /// first. Settings are kept.
   static Future<void> clearAllData() async {
     await createPreRestoreSafetyBackup();
+    await AllAppsDriveService.instance.dropUnsentChanges();
 
     await Hive.box<InventoryEntry>('entries').clear();
     await Hive.box<IAmDefinition>('i_am_definitions').clear();
@@ -577,7 +579,9 @@ class BackupRestoreService {
     try {
       final counts = await _applyPayload(data);
 
-      // Step 4: Update lastModified if present
+      // Step 4: There is data to back up again, and update lastModified if
+      // present. The data is in place, so neither can fail the restore.
+      await AllAppsDriveService.instance.dataIsBack();
       if (data.containsKey('lastModified')) {
         try {
           final lastModified = DateTime.parse(data['lastModified'] as String);

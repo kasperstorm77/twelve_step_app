@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'all_apps_drive_service.dart';
 
 /// Service for managing app-wide settings like morning ritual auto-load
 class AppSettingsService {
@@ -51,6 +52,7 @@ class AppSettingsService {
   static Future<void> setFourthStepCompactViewEnabled(bool enabled) async {
     try {
       await _writeFourthStepCompactView(enabled);
+      AllAppsDriveService.instance.scheduleUploadFromBox();
     } catch (e) {
       if (kDebugMode) {
         print(
@@ -113,7 +115,7 @@ class AppSettingsService {
     }
   }
 
-  /// Save morning ritual settings
+  /// Save morning ritual settings and back them up
   static Future<void> saveMorningRitualSettings({
     required bool enabled,
     required TimeOfDay startTime,
@@ -125,6 +127,7 @@ class AppSettingsService {
         startTime: startTime,
         endTime: endTime,
       );
+      AllAppsDriveService.instance.scheduleUploadFromBox();
 
       if (kDebugMode) {
         print(

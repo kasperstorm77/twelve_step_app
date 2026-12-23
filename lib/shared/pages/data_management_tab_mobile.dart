@@ -1029,7 +1029,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
+                backgroundColor: Colors.orange.shade900,
                 foregroundColor: Colors.white,
               ),
               child: Text(t(context, 'import')),

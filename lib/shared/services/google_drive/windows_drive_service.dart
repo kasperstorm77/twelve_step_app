@@ -87,34 +87,15 @@ class WindowsDriveService {
     await _authService.signOut();
   }
 
-  /// Upload file to Google Drive AppData folder
-  /// Automatically creates a dated backup and cleans up old backups
-  Future<String?> uploadFile({
-    required String fileName,
-    required String content,
-  }) async {
-    try {
-      // Ensure we have valid credentials
-      await _authService.refreshTokenIfNeeded();
-
-      final client = await _authService.createDriveClient();
-      if (client == null) {
-        if (kDebugMode) print('Windows Drive: Not signed in');
-        return null;
-      }
-
-      // Create dated backup with timestamp (this is the only file we store now)
-      final now = DateTime.now();
-      final fileId = await createDatedBackup(content, now);
-
-      // Clean up old backups (keeps today's all, 1 per day for last 7 days)
-      await cleanupOldBackups();
-
-      return fileId;
-    } catch (e) {
-      if (kDebugMode) print('Windows Drive: Upload failed: $e');
-      return null;
-    }
+  /// Writes [content] as a new dated backup and cleans up the old ones.
+  ///
+  /// Throws when nothing reached Drive, so nobody records a success.
+  Future<void> uploadBackup(String content) async {
+    await _authService.refreshTokenIfNeeded();
+    final client = await _authService.createDriveClient();
+    if (client == null) throw StateError('No access to Google Drive');
+    await client.createDatedBackupFile(content, DateTime.now());
+    await cleanupOldBackups();
   }
 
   /// Download file from Google Drive AppData folder
@@ -408,24 +389,6 @@ class WindowsDriveService {
       return await client.readBackupFile(fileName);
     } catch (e) {
       if (kDebugMode) print('Windows Drive: Download backup failed: $e');
-      return null;
-    }
-  }
-
-  /// Create dated backup file
-  Future<String?> createDatedBackup(String content, DateTime date) async {
-    try {
-      await _authService.refreshTokenIfNeeded();
-
-      final client = await _authService.createDriveClient();
-      if (client == null) {
-        if (kDebugMode) print('Windows Drive: Not signed in');
-        return null;
-      }
-
-      return await client.createDatedBackupFile(content, date);
-    } catch (e) {
-      if (kDebugMode) print('Windows Drive: Create backup failed: $e');
       return null;
     }
   }

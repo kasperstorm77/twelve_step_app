@@ -11,7 +11,6 @@ import '../services/i_am_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/platform_helper.dart';
 import '../../shared/services/app_settings_service.dart';
-import '../../shared/services/all_apps_drive_service.dart';
 
 class SettingsTab extends StatefulWidget {
   final Box<InventoryEntry> box;
@@ -96,8 +95,6 @@ class _SettingsTabState extends State<SettingsTab> {
                               await AppSettingsService.setFourthStepCompactViewEnabled(
                                 value,
                               );
-                              AllAppsDriveService.instance
-                                  .scheduleUploadFromBox(widget.box);
                               if (mounted) setState(() {});
                             },
                           ),

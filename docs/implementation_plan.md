@@ -16,8 +16,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | waits for the owner |
 | **Nice to have** | | | | |
 | [completed-day-reading](#completed-day-reading) | Show the day's reading when the ritual is done | all | standard | open |
-| [start-over-contrast](#start-over-contrast) | White text on the orange "Start Over" button | all | routine | open |
-| [compact-view-upload](#compact-view-upload) | Move the last upload call out of a page | all | routine | open |
 | [reorder-coverage](#reorder-coverage) | Test two reorder paths on real boxes | tests | standard | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [unused-code](#unused-code) | Remove unused code and packages | all | routine | open |
@@ -51,6 +49,7 @@ Open work only: the index, the questions for the owner, then each task. How a ta
     - [x] Play: `publish-play-listing.sh --pictures build/store_pictures/play --remove en-GB/sevenInchScreenshots --remove en-GB/tenInchScreenshots --yes`, read back
     - [ ] Play: the policy address in Play Console, App content
     - [x] App Store: the promotional text, read back
+    - [ ] Google's sign-in page showed no link to the policy: look in Google Cloud Console, Branding, and add it if it is missing
     - [ ] App Store, with the next version: `publish-appstore-listing.sh --yes`, and the iPhone pictures in App Store Connect
   - **State:** Google Play has the names, texts and pictures; the App Store has the promotional text.
   - **Next:** see in Play Console, Publishing overview, that Google has approved the policy address and the trader answer, both sent for review. The rest comes with the next App Store version. Whether "12 Trins App" is free on the App Store shows when it is saved there. If it is not, the Danish line on the policy page, which names both stores, must be corrected.
@@ -112,27 +111,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
     - [ ] no stored field or key changes, and the cross-app gate passes
   - **State:** open.
   - **Next:** a widget test for a completed and a skipped step.
-
-### start-over-contrast
-
-- [ ] **White text on the orange "Start Over" button** (all, routine)
-  - **What:** the "Start Over" button in Morning Ritual's dialog gets `foregroundColor: Colors.white`, as the app's other orange buttons have.
-  - **Why:** its purple text on orange is hard to read.
-  - **Done when:**
-    - [ ] the text is white in both languages
-  - **State:** open.
-  - **Next:** `_startOver` in `morning_ritual_today_tab.dart`.
-
-### compact-view-upload
-
-- [ ] **Move the last upload call out of a page** (all, routine)
-  - **What:** the compact view switch in `lib/fourth_step/pages/settings_tab.dart` schedules the upload itself.
-  - **Why:** another caller of the setter would not be backed up, and pages do not schedule uploads.
-  - **Done when:**
-    - [ ] the `AppSettingsService` setters of backed-up preferences schedule it
-    - [ ] only services and Data Management call `scheduleUploadFromBox`
-  - **State:** open.
-  - **Next:** move the call.
 
 ### reorder-coverage
 
