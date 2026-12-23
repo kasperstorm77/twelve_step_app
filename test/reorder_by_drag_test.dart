@@ -25,6 +25,10 @@ void main() {
     await tester.runAsync(() async {
       await body();
       await Future<void>.delayed(const Duration(milliseconds: 150));
+      await writesDone([
+        Hive.box<InventoryEntry>('entries'),
+        Hive.box<RitualItem>('morning_ritual_items'),
+      ]);
     });
     await tester.pumpAndSettle();
   }
@@ -114,6 +118,59 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      await dragRow(tester, from, to);
+
+      expect(
+        InventoryService().getAllEntries().map((e) => e.resentment).toList(),
+        expected,
+      );
+    });
+  }
+
+  // Shown: a, c, e. Hidden between them: b, d.
+  const filteredMoves = <(int, int, List<String>)>[
+    (0, 1, ['b', 'c', 'a', 'd', 'e']),
+    (0, 2, ['b', 'c', 'd', 'e', 'a']),
+    (2, 1, ['a', 'b', 'e', 'c', 'd']),
+    (2, 0, ['e', 'a', 'b', 'c', 'd']),
+  ];
+
+  for (final (from, to, expected) in filteredMoves) {
+    testWidgets('4th Step, filtered: row $from dragged to $to', (tester) async {
+      useTallScreen(tester);
+      final box = Hive.box<InventoryEntry>('entries');
+      await tester.runAsync(() async {
+        for (final (i, name) in ['a', 'b', 'c', 'd', 'e'].indexed) {
+          await box.add(
+            InventoryEntry(
+              name,
+              'reason',
+              '',
+              '',
+              '',
+              order: 5 - i,
+              category: i.isEven
+                  ? InventoryCategory.resentment
+                  : InventoryCategory.fear,
+            ),
+          );
+        }
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListTab(box: box, onEdit: (_) {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The chips only draw an icon, and the rows draw the same one.
+      await act(
+        tester,
+        () => tester.tap(find.byIcon(Icons.warning_amber).first),
+      );
+      expect(find.byType(ReorderableDragStartListener), findsNWidgets(3));
 
       await dragRow(tester, from, to);
 

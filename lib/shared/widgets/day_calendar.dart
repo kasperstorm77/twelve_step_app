@@ -5,7 +5,9 @@ import 'package:table_calendar/table_calendar.dart';
 import '../localizations.dart';
 import '../utils/date_formats.dart';
 
-/// The week calendar on top of Morning Ritual and Evening Ritual.
+/// The calendar on top of Morning Ritual and Evening Ritual: one week, or a
+/// month to find a day in. Picking the day closes the month again, because the
+/// page below needs the space.
 ///
 /// The header is drawn here, because `table_calendar` draws its own buttons
 /// with the Material library inside Flutter: on Android they need an ancestor
@@ -13,12 +15,16 @@ import '../utils/date_formats.dart';
 class DayCalendar extends StatefulWidget {
   const DayCalendar({
     super.key,
+    required this.availableHeight,
     required this.focusedDay,
     required this.selectedDay,
     required this.hasEntry,
     required this.onDaySelected,
     required this.onPageChanged,
   });
+
+  /// The height of the page the calendar is on.
+  final double availableHeight;
 
   final DateTime focusedDay;
   final DateTime selectedDay;
@@ -39,6 +45,15 @@ class _DayCalendarState extends State<DayCalendar> {
   /// Owned and disposed by [TableCalendar].
   PageController? _pages;
 
+  /// What the person chose. See [_shown] for what fits.
+  CalendarFormat _format = CalendarFormat.week;
+
+  /// The month needs [_monthHeight]; a phone on its side, or with its keyboard
+  /// open, has room for the week only.
+  static const double _monthHeight = 340;
+  bool get _monthFits => widget.availableHeight >= _monthHeight;
+  CalendarFormat get _shown => _monthFits ? _format : CalendarFormat.week;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -46,14 +61,21 @@ class _DayCalendarState extends State<DayCalendar> {
     return Card(
       margin: const EdgeInsets.all(8.0),
       child: TableCalendar<bool>(
+        // A new calendar and not an animation: the page is already too low.
+        key: ValueKey(_monthFits),
         firstDay: DateTime.utc(2020, 1, 1),
         lastDay: DateTime.utc(2030, 12, 31),
         focusedDay: widget.focusedDay,
         selectedDayPredicate: (day) => isSameDay(widget.selectedDay, day),
         locale: Localizations.localeOf(context).languageCode,
-        calendarFormat: CalendarFormat.week,
+        calendarFormat: _shown,
+        // A month has up to six rows, and small phones are 568 high.
+        rowHeight: _shown == CalendarFormat.week ? 52 : 38,
         eventLoader: (day) => widget.hasEntry(day) ? const [true] : const [],
-        onDaySelected: widget.onDaySelected,
+        onDaySelected: (selectedDay, focusedDay) {
+          setState(() => _format = CalendarFormat.week);
+          widget.onDaySelected(selectedDay, focusedDay);
+        },
         onPageChanged: widget.onPageChanged,
         onCalendarCreated: (controller) => _pages = controller,
         pageAnimationDuration: _pageDuration,
@@ -82,6 +104,10 @@ class _DayCalendarState extends State<DayCalendar> {
     );
   }
 
+  CalendarFormat get _otherFormat => _format == CalendarFormat.week
+      ? CalendarFormat.month
+      : CalendarFormat.week;
+
   Widget _header(BuildContext context, DateTime month) {
     return Row(
       children: [
@@ -97,23 +123,28 @@ class _DayCalendarState extends State<DayCalendar> {
           ),
         ),
         const SizedBox(width: 8),
-        // Does nothing yet: the calendar always shows one week. Whether it
-        // should switch is the plan's task calendar-month-button.
-        _button(
-          radius: 12,
-          onTap: () {},
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              border: Border.all(),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              t(context, 'calendar_month'),
-              style: const TextStyle(fontSize: 14),
+        // Names what a tap shows, not what is on the screen.
+        if (_monthFits)
+          _button(
+            radius: 12,
+            onTap: () => setState(() => _format = _otherFormat),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                border: Border.all(),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                t(
+                  context,
+                  _otherFormat == CalendarFormat.month
+                      ? 'calendar_month'
+                      : 'calendar_week',
+                ),
+                style: const TextStyle(fontSize: 14),
+              ),
             ),
           ),
-        ),
         _arrow(
           Icons.chevron_right,
           () => _pages?.nextPage(duration: _pageDuration, curve: _pageCurve),

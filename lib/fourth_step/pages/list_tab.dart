@@ -388,8 +388,8 @@ class _ListTabState extends State<ListTab> {
                           itemCount: entries.length,
                           onReorderItem: (oldIndex, newIndex) async {
                             await _inventoryService.reorderEntries(
-                              oldIndex,
-                              newIndex,
+                              entries[oldIndex].id,
+                              entries[newIndex].id,
                             );
                           },
                           proxyDecorator: (child, index, animation) {

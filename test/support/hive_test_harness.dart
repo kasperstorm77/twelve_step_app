@@ -49,6 +49,20 @@ Future<void> openAllBoxes() async {
   await Hive.openBox<dynamic>('settings');
 }
 
+/// Waits until the writes a page has started are on disk, on the real clock.
+///
+/// A service writes record after record, and `flush` queues behind the write
+/// that is running, so some rounds follow the whole chain. A fixed wait is too
+/// short when the disk is busy.
+Future<void> writesDone(List<BoxBase<dynamic>> boxes) async {
+  for (var round = 0; round < 12; round++) {
+    for (final box in boxes) {
+      await box.flush();
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+  }
+}
+
 /// Empties every data box, the way a restore's "clear and rewrite" would find
 /// them. Typed boxes cannot be reopened as `Box<dynamic>`, so each is cleared
 /// through its own type.

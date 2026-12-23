@@ -102,12 +102,15 @@ class InventoryService {
     return _box.get(key);
   }
 
-  // Reorder entries - moves item from oldIndex to newIndex
-  Future<void> reorderEntries(int oldIndex, int newIndex) async {
+  /// Moves the entry with id [movedId] to the place of the one with [targetId].
+  ///
+  /// Ids and not row numbers: a filtered list numbers only the rows it shows.
+  /// The entries it hides keep their order among themselves.
+  Future<void> reorderEntries(String movedId, String targetId) async {
     final entries = getAllEntries();
-    if (oldIndex < 0 || oldIndex >= entries.length) return;
-    if (newIndex < 0 || newIndex >= entries.length) return;
-    if (oldIndex == newIndex) return;
+    final oldIndex = entries.indexWhere((e) => e.id == movedId);
+    final newIndex = entries.indexWhere((e) => e.id == targetId);
+    if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
 
     if (kDebugMode) {
       print('InventoryService: Reordering from $oldIndex to $newIndex');

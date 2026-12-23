@@ -7,32 +7,65 @@ import '../../shared/services/app_help_service.dart';
 import '../../shared/models/app_entry.dart';
 import '../../shared/pages/data_management_page.dart';
 import '../../shared/services/locale_provider.dart';
+import '../../shared/utils/selected_day_rollover.dart';
 import '../../shared/widgets/day_calendar.dart';
 import 'evening_ritual_form_tab.dart';
 import 'evening_ritual_list_tab.dart';
 
 class EveningRitualHome extends StatefulWidget {
-  const EveningRitualHome({super.key});
+  const EveningRitualHome({super.key, this.now = DateTime.now});
+
+  /// The clock, which a test replaces to pass midnight.
+  final DateTime Function() now;
 
   @override
   State<EveningRitualHome> createState() => _EveningRitualHomeState();
 }
 
 class _EveningRitualHomeState extends State<EveningRitualHome>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final TabController _tabController;
-  DateTime _selectedDay = DateTime.now();
-  DateTime _focusedDay = DateTime.now();
+  late DateTime _selectedDay;
+  late DateTime _focusedDay;
+
+  /// The day the page selected by itself. While `_selectedDay` still equals it
+  /// the person has not picked a day, so a resume on a new day may move on.
+  late DateTime _autoSelectedDay;
   bool _isEditing = false;
 
   @override
   void initState() {
     super.initState();
+    _selectedDay = _focusedDay = _autoSelectedDay = widget.now();
     _tabController = TabController(length: 2, vsync: this);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) _rollOverSelectedDay();
+  }
+
+  /// Follow the clock onto a new day. See [rolledOverSelectedDay] for the rule.
+  void _rollOverSelectedDay() {
+    final today = rolledOverSelectedDay(
+      selected: _selectedDay,
+      autoSelected: _autoSelectedDay,
+      now: widget.now(),
+      inProgress: _isEditing,
+    );
+    if (today == null || !mounted) return;
+    setState(() {
+      _selectedDay = today;
+      _focusedDay = today;
+      _autoSelectedDay = today;
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     super.dispose();
   }
@@ -40,6 +73,7 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
   void _onDateSelected(DateTime date) {
     setState(() {
       _selectedDay = date;
+      _focusedDay = date;
     });
     _tabController.animateTo(0); // Go to form tab
   }
@@ -198,37 +232,40 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
           controller: _tabController,
           children: [
             // Form Tab with Calendar at top (hidden during editing)
-            Column(
-              children: [
-                // Hide calendar when editing for more screen space
-                if (!_isEditing)
-                  DayCalendar(
-                    focusedDay: _focusedDay,
-                    selectedDay: _selectedDay,
-                    hasEntry: ReflectionService.hasReflectionsForDate,
-                    onDaySelected: (selectedDay, focusedDay) {
-                      setState(() {
-                        _selectedDay = selectedDay;
-                        _focusedDay = focusedDay;
-                      });
-                    },
-                    onPageChanged: (focusedDay) {
-                      setState(() {
-                        _focusedDay = focusedDay;
-                      });
-                    },
+            LayoutBuilder(
+              builder: (context, size) => Column(
+                children: [
+                  // Hide calendar when editing for more screen space
+                  if (!_isEditing)
+                    DayCalendar(
+                      availableHeight: size.maxHeight,
+                      focusedDay: _focusedDay,
+                      selectedDay: _selectedDay,
+                      hasEntry: ReflectionService.hasReflectionsForDate,
+                      onDaySelected: (selectedDay, focusedDay) {
+                        setState(() {
+                          _selectedDay = selectedDay;
+                          _focusedDay = focusedDay;
+                        });
+                      },
+                      onPageChanged: (focusedDay) {
+                        setState(() {
+                          _focusedDay = focusedDay;
+                        });
+                      },
+                    ),
+                  Expanded(
+                    child: EveningRitualFormTab(
+                      selectedDate: _selectedDay,
+                      onEditingChanged: (isEditing) {
+                        setState(() {
+                          _isEditing = isEditing;
+                        });
+                      },
+                    ),
                   ),
-                Expanded(
-                  child: EveningRitualFormTab(
-                    selectedDate: _selectedDay,
-                    onEditingChanged: (isEditing) {
-                      setState(() {
-                        _isEditing = isEditing;
-                      });
-                    },
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             // List Tab
             EveningRitualListTab(onDateSelected: _onDateSelected),

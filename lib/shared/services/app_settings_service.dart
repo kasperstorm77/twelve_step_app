@@ -50,8 +50,7 @@ class AppSettingsService {
 
   static Future<void> setFourthStepCompactViewEnabled(bool enabled) async {
     try {
-      final settingsBox = Hive.box(_settingsBoxName);
-      await settingsBox.put(_fourthStepCompactViewEnabledKey, enabled);
+      await _writeFourthStepCompactView(enabled);
     } catch (e) {
       if (kDebugMode) {
         print(
@@ -60,6 +59,9 @@ class AppSettingsService {
       }
     }
   }
+
+  static Future<void> _writeFourthStepCompactView(bool enabled) =>
+      Hive.box(_settingsBoxName).put(_fourthStepCompactViewEnabledKey, enabled);
 
   /// Get morning ritual settings
   static Map<String, dynamic> getMorningRitualSettings() {
@@ -118,13 +120,11 @@ class AppSettingsService {
     required TimeOfDay endTime,
   }) async {
     try {
-      final settingsBox = Hive.box(_settingsBoxName);
-
-      await settingsBox.put(_morningRitualEnabledKey, enabled);
-      await settingsBox.put(_morningStartHourKey, startTime.hour);
-      await settingsBox.put(_morningStartMinuteKey, startTime.minute);
-      await settingsBox.put(_morningEndHourKey, endTime.hour);
-      await settingsBox.put(_morningEndMinuteKey, endTime.minute);
+      await _writeMorningRitualSettings(
+        enabled: enabled,
+        startTime: startTime,
+        endTime: endTime,
+      );
 
       if (kDebugMode) {
         print(
@@ -137,6 +137,20 @@ class AppSettingsService {
         print('AppSettingsService: Error saving morning ritual settings - $e');
       }
     }
+  }
+
+  static Future<void> _writeMorningRitualSettings({
+    required bool enabled,
+    required TimeOfDay startTime,
+    required TimeOfDay endTime,
+  }) async {
+    final settingsBox = Hive.box(_settingsBoxName);
+
+    await settingsBox.put(_morningRitualEnabledKey, enabled);
+    await settingsBox.put(_morningStartHourKey, startTime.hour);
+    await settingsBox.put(_morningStartMinuteKey, startTime.minute);
+    await settingsBox.put(_morningEndHourKey, endTime.hour);
+    await settingsBox.put(_morningEndMinuteKey, endTime.minute);
   }
 
   /// Check if current time is within the morning ritual time window
@@ -243,68 +257,67 @@ class AppSettingsService {
   }
 
   /// Import settings from Drive sync
+  ///
+  /// Settings this version cannot read are left out. A write that fails
+  /// throws, so the restore around it puts every box back.
   static Future<void> importFromSync(Map<String, dynamic> data) async {
+    final bool enabled;
+    final bool compactViewEnabled;
+    final TimeOfDay startTime;
+    final TimeOfDay endTime;
+    final String? language;
+    final String? selectedAppId;
     try {
-      final enabled = data['morningRitualAutoLoadEnabled'] as bool? ?? false;
-
-      final compactViewEnabled =
+      enabled = data['morningRitualAutoLoadEnabled'] as bool? ?? false;
+      compactViewEnabled =
           data['fourthStepCompactViewEnabled'] as bool? ?? false;
-
-      TimeOfDay startTime = defaultMorningStartTime;
-      TimeOfDay endTime = defaultMorningEndTime;
-
-      // Parse start time (format: "HH:MM:SS")
-      final startTimeStr = data['morningRitualStartTime'] as String?;
-      if (startTimeStr != null) {
-        final parts = startTimeStr.split(':');
-        if (parts.length >= 2) {
-          startTime = TimeOfDay(
-            hour: int.tryParse(parts[0]) ?? defaultMorningStartTime.hour,
-            minute: int.tryParse(parts[1]) ?? defaultMorningStartTime.minute,
-          );
-        }
-      }
-
-      // Parse end time (format: "HH:MM:SS")
-      final endTimeStr = data['morningRitualEndTime'] as String?;
-      if (endTimeStr != null) {
-        final parts = endTimeStr.split(':');
-        if (parts.length >= 2) {
-          endTime = TimeOfDay(
-            hour: int.tryParse(parts[0]) ?? defaultMorningEndTime.hour,
-            minute: int.tryParse(parts[1]) ?? defaultMorningEndTime.minute,
-          );
-        }
-      }
-
-      await saveMorningRitualSettings(
-        enabled: enabled,
-        startTime: startTime,
-        endTime: endTime,
+      startTime = _parseTime(
+        data['morningRitualStartTime'] as String?,
+        defaultMorningStartTime,
       );
-
-      await setFourthStepCompactViewEnabled(compactViewEnabled);
-
-      // Restore device-portable UI preferences. Only write when present so an
-      // older backup (without these keys) never clobbers the current value.
-      // Read back on next launch by LocaleProvider / AppSwitcherService.
-      final settingsBox = Hive.box(_settingsBoxName);
-      final language = data['language'] as String?;
-      if (language != null && language.isNotEmpty) {
-        await settingsBox.put('language', language);
-      }
-      final selectedAppId = data['selectedAppId'] as String?;
-      if (selectedAppId != null && selectedAppId.isNotEmpty) {
-        await settingsBox.put('selected_app_id', selectedAppId);
-      }
-
-      if (kDebugMode) {
-        print('AppSettingsService: Imported morning ritual settings from sync');
-      }
+      endTime = _parseTime(
+        data['morningRitualEndTime'] as String?,
+        defaultMorningEndTime,
+      );
+      language = data['language'] as String?;
+      selectedAppId = data['selectedAppId'] as String?;
     } catch (e) {
       if (kDebugMode) {
-        print('AppSettingsService: Error importing settings from sync - $e');
+        print('AppSettingsService: Error reading settings from sync - $e');
       }
+      return;
     }
+
+    await _writeMorningRitualSettings(
+      enabled: enabled,
+      startTime: startTime,
+      endTime: endTime,
+    );
+    await _writeFourthStepCompactView(compactViewEnabled);
+
+    // Restore device-portable UI preferences. Only write when present so an
+    // older backup (without these keys) never clobbers the current value.
+    // Read back on next launch by LocaleProvider / AppSwitcherService.
+    final settingsBox = Hive.box(_settingsBoxName);
+    if (language != null && language.isNotEmpty) {
+      await settingsBox.put('language', language);
+    }
+    if (selectedAppId != null && selectedAppId.isNotEmpty) {
+      await settingsBox.put('selected_app_id', selectedAppId);
+    }
+
+    if (kDebugMode) {
+      print('AppSettingsService: Imported morning ritual settings from sync');
+    }
+  }
+
+  /// Reads "HH:MM:SS"; a part that is missing or no number is [fallback]'s.
+  static TimeOfDay _parseTime(String? text, TimeOfDay fallback) {
+    final parts = text?.split(':') ?? const <String>[];
+    if (parts.length < 2) return fallback;
+    return TimeOfDay(
+      hour: int.tryParse(parts[0]) ?? fallback.hour,
+      minute: int.tryParse(parts[1]) ?? fallback.minute,
+    );
   }
 }

@@ -177,66 +177,71 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab> {
   Widget build(BuildContext context) {
     final isEditable = _isToday;
 
-    return Column(
-      children: [
-        Card(
-          margin: const EdgeInsets.all(8),
-          color: Theme.of(context).colorScheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  formatLongDate(context, widget.selectedDate),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (!isEditable) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.lock,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-
-        if (!isEditable)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    t(context, 'past_date_read_only'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    // All of it scrolls: under an open month a small phone has room for little
+    // more than the date.
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).padding.bottom + 32,
+      ),
+      child: Column(
+        children: [
+          Card(
+            margin: const EdgeInsets.all(8),
+            color: Theme.of(context).colorScheme.primaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    formatLongDate(context, widget.selectedDate),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-              ],
+                  if (!isEditable) ...[
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.lock,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
 
-        Expanded(
-          child: ValueListenableBuilder(
+          if (!isEditable)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t(context, 'past_date_read_only'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          ValueListenableBuilder(
             valueListenable: ReflectionService.getBox().listenable(),
             builder: (context, Box<ReflectionEntry> box, _) {
               final entries = ReflectionService.getReflectionsByDate(
@@ -249,13 +254,8 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab> {
               // Slider value is managed separately in state and loaded via initState/didUpdateWidget
               // This prevents the slider from jumping back when the user is dragging it
 
-              return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  16,
-                  16,
-                  MediaQuery.of(context).padding.bottom + 32,
-                ),
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -526,8 +526,8 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab> {
               );
             },
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

@@ -17,10 +17,14 @@
 #### Material library
 - DO: import Material from `material_ui`. The copy inside Flutter is deprecated, and `flutter analyze` is red with it.
 - DO NOT: use a package's own Material buttons without a test on Android. `table_calendar` still uses Flutter's copy, and its buttons fail under `material_ui`; `DayCalendar` draws them instead.
+- DO: try a taller calendar on a phone on its side too. The month fitted 320×568 upright and ran over the edge at 667×375.
 - DO: keep `appPageTransitions` while `flutter_modular` builds the home page with Flutter's copy. Without it the home page stands still on Android while a page opens over it.
 
 ## Done, newest first
 
+2026-12-23 | calendar-month-button | "Month" opens the month and picking a day closes it; both pages scroll below it on a small phone, and a phone on its side has only the week | -
+2026-12-23 | count-of-one | Texts with a number put it after a label ("Entries: 1") | -
+2026-12-23 | clear-all-contrast | The red buttons have white text | -
 2026-12-23 | store names | The stores use "12 Steps App" in English and "12 Trins App" in Danish; the app itself keeps one name | -
 2026-12-23 | flutter-deprecations | The app uses `material_ui` and `onReorderItem`, `google_fonts` is version 9, and both rituals share one calendar; `flutter analyze` is clean | -
 2026-08-07 | one name | Every place shows "12 Steps App", and a test holds it | c907645, 289acfb, 0b8ea53

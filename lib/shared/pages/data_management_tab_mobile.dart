@@ -5,13 +5,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import '../../fourth_step/models/inventory_entry.dart';
-import '../../fourth_step/models/i_am_definition.dart';
-import '../../eighth_step/models/person.dart';
-import '../../evening_ritual/models/reflection_entry.dart';
-import '../../gratitude/models/gratitude_entry.dart';
-import '../../agnosticism/models/barrier_power_pair.dart';
-import '../../morning_ritual/models/ritual_item.dart';
-import '../../morning_ritual/models/morning_ritual_entry.dart';
 import '../localizations.dart';
 import '../utils/platform_helper.dart';
 
@@ -25,6 +18,8 @@ import '../services/backup_restore_service.dart';
 import 'foreign_import_dialog.dart';
 import '../services/local_backup_service.dart';
 import '../services/sync_payload_builder.dart';
+import '../widgets/newer_data_prompt.dart';
+import '../widgets/sync_status.dart';
 
 // Google Drive scopes
 const String driveAppdataScope =
@@ -661,6 +656,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
       );
       return;
     }
+    if (!await mayUploadNow(context) || !mounted) return;
 
     try {
       // Use the new method that shows UI notification for user-initiated uploads
@@ -799,7 +795,10 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             child: Text(t(context, 'continue')),
           ),
         ],
@@ -896,6 +895,11 @@ class _DataManagementTabState extends State<DataManagementTab> {
         content,
         createSafetyBackup: true, // Always create safety backup before restore
       );
+
+      // Drive's data is in place, so the device may upload again
+      if (result.success && isSignedIn) {
+        AllAppsDriveService.instance.unblockUploads();
+      }
 
       if (!mounted) return;
 
@@ -1180,7 +1184,10 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             child: Text(t(context, 'clear_all')),
           ),
         ],
@@ -1188,109 +1195,13 @@ class _DataManagementTabState extends State<DataManagementTab> {
     );
 
     if (confirm == true) {
-      // Create safety backup before destructive clear operation
-      await BackupRestoreService.createPreRestoreSafetyBackup();
-
-      // Clear all 8 boxes for all apps (LOCAL ONLY - does NOT sync to Drive)
-      await widget.box.clear(); // entries (4th step inventory)
-      await Hive.box<IAmDefinition>('i_am_definitions').clear();
-      await Hive.box<Person>('people_box').clear();
-      await Hive.box<ReflectionEntry>('reflections_box').clear();
-      await Hive.box<GratitudeEntry>('gratitude_box').clear();
-      await Hive.box<BarrierPowerPair>('agnosticism_pairs').clear();
-      await Hive.box<RitualItem>('morning_ritual_items').clear();
-      await Hive.box<MorningRitualEntry>('morning_ritual_entries').clear();
+      await BackupRestoreService.clearAllData();
 
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text(t(context, 'all_cleared'))),
       );
-      // NOTE: Intentionally NOT syncing to Drive - this is a local-only clear
     }
-  }
-
-  /// Compact status line showing whether background sync is healthy.
-  ///
-  /// Reads the diagnostics AllAppsDriveService persists to the settings box
-  /// LIVE via a ValueListenableBuilder. This is deliberate: a successful sync
-  /// (foreground or background) writes `lastSyncSuccessAt`/clears `lastSyncError`
-  /// in the box, and the chip must reflect that immediately. The previous
-  /// version cached those values in widget fields refreshed only on page load,
-  /// so a successful upload that cleared the error left the old error on screen.
-  Widget _buildSyncStatus() {
-    if (!Hive.isBoxOpen('settings')) return const SizedBox.shrink();
-    final settingsBox = Hive.box('settings');
-
-    return ValueListenableBuilder<Box>(
-      valueListenable: settingsBox.listenable(
-        keys: const ['lastSyncError', 'lastSyncSuccessAt'],
-      ),
-      builder: (context, box, _) {
-        final lastSyncError = box.get('lastSyncError') as String?;
-        final lastSyncSuccessAt = box.get('lastSyncSuccessAt') as String?;
-        final blocked = AllAppsDriveService.instance.uploadsBlocked;
-
-        late final IconData icon;
-        late final Color color;
-        late final String message;
-
-        if (!_syncEnabled) {
-          icon = Icons.cloud_off;
-          color = Colors.grey;
-          message = t(context, 'sync_google_drive'); // sync is off
-        } else if (blocked) {
-          icon = Icons.pause_circle_filled;
-          color = Colors.orange.shade800;
-          message = t(context, 'newer_data_available');
-        } else if (lastSyncError != null && lastSyncError.isNotEmpty) {
-          icon = Icons.error_outline;
-          color = Colors.red;
-          message = '${t(context, 'sync_failed')}: $lastSyncError';
-        } else if (lastSyncSuccessAt != null) {
-          icon = Icons.cloud_done;
-          color = Colors.green.shade700;
-          final ts = DateTime.tryParse(lastSyncSuccessAt)?.toLocal();
-          final shown = ts != null
-              ? '${ts.year}-${ts.month.toString().padLeft(2, '0')}-${ts.day.toString().padLeft(2, '0')} '
-                    '${ts.hour.toString().padLeft(2, '0')}:${ts.minute.toString().padLeft(2, '0')}'
-              : lastSyncSuccessAt;
-          message =
-              '${t(context, 'drive_upload_success').replaceFirst('%s', widget.box.length.toString())} ($shown)';
-        } else {
-          icon = Icons.cloud_queue;
-          color = Colors.grey;
-          message = t(context, 'sync_google_drive');
-        }
-
-        return Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withValues(alpha: 0.4)),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  message,
-                  style: TextStyle(color: color, fontSize: 12),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                tooltip: t(context, 'refresh_backups'),
-                onPressed: _retrySyncNow,
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   @override
@@ -1364,7 +1275,11 @@ class _DataManagementTabState extends State<DataManagementTab> {
 
           // Sync status — makes a silently-failing background sync visible.
           if (driveAvailable && isSignedIn) ...[
-            _buildSyncStatus(),
+            SyncStatus(
+              syncEnabled: _syncEnabled,
+              entries: widget.box,
+              onRefresh: _retrySyncNow,
+            ),
             const SizedBox(height: 16),
           ],
 
@@ -1555,7 +1470,10 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ],
 
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             onPressed: _clearAllEntries,
             child: Text(t(context, 'clear_all')),
           ),

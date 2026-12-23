@@ -25,7 +25,7 @@ An ordered list of ritual items: *timer* (a countdown that rings at the end) and
 - **Timer.** The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. Desktop plays the system alert, and the item editor says so.
 - **Draft.** A ritual in progress is kept in the `settings` box on this device only. It survives leaving the page and a restart on the same day.
 - **Auto-load.** If enabled, the app opens Morning Ritual once per calendar day inside a time window (default 05:00 to 09:00, start included, end excluded). `main.dart` decides after the Drive check, `AppWidget` again on resume.
-- **Day change.** On resume the calendar moves to today if the selection is the one the page set itself and no ritual is running ([`selected_day_rollover.dart`](../lib/morning_ritual/services/selected_day_rollover.dart)).
+- **Day change.** On resume the calendar moves to today if the selection is the one the page set itself and no ritual is running ([`selected_day_rollover.dart`](../lib/shared/utils/selected_day_rollover.dart)).
 
 **Just for Today.** A prayer item may name a reading source in `randomizerSourceId` instead of carrying its own text. The editor offers Timer, Prayer and Just for Today, but the third is stored as a prayer with `randomizerSourceId: just_for_today`. Its ten readings, in English and Danish, are data in [`morning_randomizer_v1.json`](../assets/content/morning_randomizer_v1.json), generated from the Emotional Sobriety catalogue ([assets/content/README.md](../assets/content/README.md)).
 
@@ -37,7 +37,7 @@ An ordered list of ritual items: *timer* (a countdown that rings at the end) and
 
 ### 1.4 Evening Ritual (`lib/evening_ritual/`)
 
-A nightly review: reflection entries of ten fixed types with optional detail, and one "thinking focus" slider per day (self to others, stored 0–10) kept as a reflection entry with `thinkingFocus` set. The Form tab has a week calendar; today can be edited, past days are read-only. The List tab groups by date and can delete a day.
+A nightly review: reflection entries of ten fixed types with optional detail, and one "thinking focus" slider per day (self to others, stored 0–10) kept as a reflection entry with `thinkingFocus` set. The Form tab has a week/month calendar; today can be edited, past days are read-only. On resume the calendar moves to today by the same rule as in Morning Ritual, unless an entry is being written. The List tab groups by date and can delete a day.
 
 ### 1.5 Gratitude (`lib/gratitude/`)
 
@@ -148,7 +148,7 @@ Clean-up runs after an upload, never while listing.
 
 `lastModified` in `settings` is the local clock; the `lastModified` inside the newest Drive backup is the remote one, read from the start of the file. [`compareSyncClocks`](../lib/shared/services/sync_clocks.dart) gives one verdict for both directions:
 
-- **Remote newer:** uploads are blocked and [`AppWidget`](../lib/app/app_widget.dart) shows "Newer Data Available". *Fetch* restores the newest backup without a safety backup first; *Keep Local* unblocks uploads.
+- **Remote newer:** uploads are blocked and [`AppWidget`](../lib/app/app_widget.dart) shows "Newer Data Available". [`showNewerDataPrompt`](../lib/shared/widgets/newer_data_prompt.dart) handles the answer. *Fetch* restores the newest backup and then unblocks uploads; if it fails, the person is told, uploads stay blocked, and the next start asks again. *Keep Local* unblocks uploads. A restore from Drive in Data Management unblocks them too, and an upload the person starts there while they are blocked asks the same question first. [`SyncStatus`](../lib/shared/widgets/sync_status.dart) shows there whether they are blocked and how the last upload went.
 - **Local newer:** `uploadIfLocalNewer()` uploads at start-up.
 
 `flushPendingUpload()` sends a waiting upload when the app leaves the foreground. Nothing overwrites local data without the person asking: `checkAndSyncIfNeeded()` always returns false.
@@ -159,7 +159,7 @@ Clean-up runs after an upload, never while listing.
 
 ### 3.5 Restore points
 
-Data Management lists Drive backups when signed in and local backups when not. A restore from there, and a JSON import, first tries to take a safety backup.
+Data Management lists Drive backups when signed in and local backups when not. A restore from there, a *Fetch* at start-up, a JSON import and "Clear All Entries" first try to take a safety backup.
 
 ### 3.6 Restore and import
 
@@ -170,9 +170,11 @@ Data Management lists Drive backups when signed in and local backups when not. A
 3. **Snapshot** every affected box, keys and values.
 4. **Write.** Each section in the file replaces its box; a section the file lacks leaves its box alone. "I Am" definitions go before entries. Sort orders are repaired. If a write throws, every box is put back.
 
-After success `lastModified` is saved, the phone's reminders are made to match the list, and `DataRefreshService` rebuilds the screens; a failure to register reminders is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup. `AppSettingsService.importFromSync` logs its own errors, so a failed preference write does not roll back.
+After success `lastModified` is saved, the phone's reminders are made to match the list, and `DataRefreshService` rebuilds the screens; a failure to register reminders is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup.
 
 **Origin.** A native file is exactly `twelve-steps` / `8.0`, or has no `product` and at least one key only this app writes: `people`, `reflections`, `gratitude`, `gratitudeEntries`, `notifications` or `appSettings`. Anything else is refused before a safety backup or a write.
+
+**Clear all.** `BackupRestoreService.clearAllData()` empties all nine data boxes and cancels the reminders, on this device only. Settings and the backups in Drive stay.
 
 ### 3.7 Emotional Sobriety
 
@@ -197,7 +199,7 @@ The Drive scope is `drive.appdata`: the app sees only its own folder.
 
 ### 4.1 Phones
 
-[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `email` and `drive.appdata`. The sign-in button in [`data_management_tab_mobile.dart`](../lib/shared/pages/data_management_tab_mobile.dart) has its own instance and must ask for the same scopes, or silent sign-in returns nothing and background sync stops. An upload that fails with an error [`drive_auth_errors.dart`](../lib/shared/services/google_drive/drive_auth_errors.dart) recognizes clears the token, signs in silently and tries once more.
+[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `email` and `drive.appdata`. The sign-in button in [`data_management_tab_mobile.dart`](../lib/shared/pages/data_management_tab_mobile.dart) has its own instance and must ask for the same scopes, or silent sign-in returns nothing and background sync stops. An upload, a list of backups, a download or a check for newer data that fails with an error [`drive_auth_errors.dart`](../lib/shared/services/google_drive/drive_auth_errors.dart) recognizes clears the token, signs in silently and tries once more.
 
 ### 4.2 Desktop
 
@@ -207,7 +209,7 @@ Windows, macOS and Linux use the `Windows*` services in [`google_drive/`](../lib
 
 English and Danish. Every text is in [`localizations.dart`](../lib/shared/localizations.dart) and read with `t(context, 'key')`, which falls back to English and then to the key. Both maps have the same keys. [`LocaleProvider`](../lib/shared/services/locale_provider.dart) holds the choice. Keys start with their area: `agnosticism_`, `gratitude_`, `morning_ritual_`, `evening_ritual_`, `reflection_type_`, `eighth_step_`, `category_`, `notifications_`, `app_`, `help_`.
 
-Dates go through [`date_formats.dart`](../lib/shared/utils/date_formats.dart), because `DateFormat` is English unless given a locale. The week calendar of both rituals is [`DayCalendar`](../lib/shared/widgets/day_calendar.dart), which gives `TableCalendar` the language and draws its header.
+Dates go through [`date_formats.dart`](../lib/shared/utils/date_formats.dart), because `DateFormat` is English unless given a locale. The calendar of both rituals is [`DayCalendar`](../lib/shared/widgets/day_calendar.dart), which gives `TableCalendar` the language and draws its header. It shows a week; its button opens the month, and picking a day closes it. With too little height, as on a phone on its side, there is only the week. A text with a number puts the number after a label ("Entries: 1"), so it reads right at any count.
 
 "12 Steps App" and "Just for Today" are names and are the same in both languages on every screen.
 

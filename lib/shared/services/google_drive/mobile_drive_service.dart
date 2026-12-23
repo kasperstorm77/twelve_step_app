@@ -35,9 +35,10 @@ class MobileDriveService {
     required GoogleDriveConfig config,
     bool syncEnabled = false,
     Duration uploadDelay = const Duration(milliseconds: 700),
+    @visibleForTesting MobileGoogleAuthService? authService,
   }) : _syncEnabled = syncEnabled,
        _uploadDelay = uploadDelay,
-       _authService = MobileGoogleAuthService(config: config);
+       _authService = authService ?? MobileGoogleAuthService(config: config);
 
   // Getters
   bool get syncEnabled => _syncEnabled;
@@ -139,57 +140,38 @@ class MobileDriveService {
         print('MobileDriveService.uploadContent() - creating dated backup');
       }
       // Create dated backup with timestamp
-      await _createDatedBackup(content);
+      await _withFreshToken(() => _createDatedBackup(content));
       _uploadController.add('Upload successful');
       if (kDebugMode) print('MobileDriveService.uploadContent() - success!');
     } catch (e) {
-      // Auto-recover from expired access tokens (401 / UNAUTHENTICATED).
-      // The cached _driveClient is constructed with a 59-minute hardcoded
-      // expiry and no refresh token, so it goes stale even though the user
-      // is still signed in. Refresh once via google_sign_in and retry.
-      // Expired, revoked or wrongly-scoped credentials are all healed the same
-      // way: clear the auth cache, re-mint, retry once — no user action needed.
-      // The classification lives in drive_auth_errors.dart; it used to be an
-      // inline substring list here that did not recognise
-      // AccessDeniedException ("...error=\"invalid_token\""), so a dead token
-      // was surfaced to the user instead of refreshed and syncing stayed broken
-      // until they signed out and in by hand.
-      if (isRecoverableAuthError(e)) {
-        if (kDebugMode) {
-          print(
-            'MobileDriveService.uploadContent() - auth error, refreshing token and retrying',
-          );
-        }
-        try {
-          final refreshed = await _authService.refreshTokenIfNeeded();
-          if (refreshed) {
-            _driveClient = await _authService.createDriveClient();
-            if (_driveClient != null) {
-              await _createDatedBackup(content);
-              _uploadController.add('Upload successful (after token refresh)');
-              if (kDebugMode) {
-                print(
-                  'MobileDriveService.uploadContent() - retry success after refresh',
-                );
-              }
-              return;
-            }
-          }
-        } catch (retryError) {
-          if (kDebugMode) {
-            print(
-              'MobileDriveService.uploadContent() - retry after refresh failed: $retryError',
-            );
-          }
-          final errorMsg = 'Upload failed after token refresh: $retryError';
-          _errorController.add(errorMsg);
-          rethrow;
-        }
-      }
       final errorMsg = 'Upload failed: $e';
       _errorController.add(errorMsg);
       if (kDebugMode) print('MobileDriveService.uploadContent() - error: $e');
       rethrow;
+    }
+  }
+
+  /// Runs [request], and once more with a new token when Drive refuses the
+  /// credential.
+  ///
+  /// [_driveClient] holds one access token for 59 minutes and cannot renew it,
+  /// so it goes stale while the person is still signed in. Expired, revoked and
+  /// wrongly scoped tokens are all healed the same way: clear the cache, get a
+  /// new one, try once. [isRecoverableAuthError] says which errors those are;
+  /// every other error goes straight to the caller.
+  Future<T> _withFreshToken<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } catch (e) {
+      if (!isRecoverableAuthError(e)) rethrow;
+      if (kDebugMode) {
+        print('MobileDriveService: token refused, renewing and trying again');
+      }
+      if (!await _authService.refreshTokenIfNeeded()) rethrow;
+      final client = await _authService.createDriveClient();
+      if (client == null) rethrow;
+      _driveClient = client;
+      return request();
     }
   }
 
@@ -429,7 +411,9 @@ class MobileDriveService {
           'MobileDriveService: searching for backup files with pattern: $pattern',
         );
       }
-      final files = await _driveClient!.findBackupFiles(pattern);
+      final files = await _withFreshToken(
+        () => _driveClient!.findBackupFiles(pattern),
+      );
       if (kDebugMode) {
         print('MobileDriveService: found ${files.length} backup files');
       }
@@ -574,65 +558,7 @@ class MobileDriveService {
         await _cleanupOldBackupsInternal();
       }
 
-      final driveClient = _driveClient;
-      if (driveClient == null) return null;
-
-      final baseName = _authService.config.fileName.replaceAll('.json', '');
-      final pattern = '${baseName}_*.json';
-      final files = await driveClient.findBackupFiles(pattern);
-      if (files.isEmpty) return null;
-
-      // Pick newest by timestamp in filename if possible (most robust across APIs).
-      final regex = RegExp(
-        r'(\d{4})-(\d{2})-(\d{2})(?:_(\d{2})-(\d{2})-(\d{2}))?',
-      );
-      DateTime? bestTs;
-      String? bestId;
-
-      for (final file in files) {
-        final name = file.name ?? '';
-        final match = regex.firstMatch(name);
-        if (match == null) continue;
-
-        final year = int.parse(match.group(1)!);
-        final month = int.parse(match.group(2)!);
-        final day = int.parse(match.group(3)!);
-        final hour = int.tryParse(match.group(4) ?? '0') ?? 0;
-        final minute = int.tryParse(match.group(5) ?? '0') ?? 0;
-        final second = int.tryParse(match.group(6) ?? '0') ?? 0;
-        final ts = DateTime(year, month, day, hour, minute, second).toUtc();
-
-        if (bestTs == null || ts.isAfter(bestTs)) {
-          bestTs = ts;
-          bestId = file.id;
-        }
-      }
-
-      // Fallback if parsing failed: use the first file returned (Drive API sorts by name desc).
-      final fileId = bestId ?? files.first.id;
-      if (fileId == null) return null;
-
-      final lastModifiedRegex = RegExp(r'"lastModified"\s*:\s*"([^"]+)"');
-      for (final maxBytes in const [8192, 65536]) {
-        final prefix = await driveClient.readFilePrefix(
-          fileId,
-          maxBytes: maxBytes,
-        );
-        if (prefix == null) continue;
-
-        final match = lastModifiedRegex.firstMatch(prefix);
-        if (match != null) {
-          return DateTime.parse(match.group(1)!).toUtc();
-        }
-      }
-
-      // Last resort: full download and JSON parse.
-      final full = await driveClient.readFile(fileId);
-      if (full == null) return null;
-
-      final match = lastModifiedRegex.firstMatch(full);
-      if (match == null) return null;
-      return DateTime.parse(match.group(1)!).toUtc();
+      return await _withFreshToken(_readNewestLastModified);
     } catch (e) {
       if (kDebugMode) {
         print(
@@ -641,6 +567,68 @@ class MobileDriveService {
       }
       return null;
     }
+  }
+
+  Future<DateTime?> _readNewestLastModified() async {
+    final driveClient = _driveClient;
+    if (driveClient == null) return null;
+
+    final baseName = _authService.config.fileName.replaceAll('.json', '');
+    final pattern = '${baseName}_*.json';
+    final files = await driveClient.findBackupFiles(pattern);
+    if (files.isEmpty) return null;
+
+    // Pick newest by timestamp in filename if possible (most robust across APIs).
+    final regex = RegExp(
+      r'(\d{4})-(\d{2})-(\d{2})(?:_(\d{2})-(\d{2})-(\d{2}))?',
+    );
+    DateTime? bestTs;
+    String? bestId;
+
+    for (final file in files) {
+      final name = file.name ?? '';
+      final match = regex.firstMatch(name);
+      if (match == null) continue;
+
+      final year = int.parse(match.group(1)!);
+      final month = int.parse(match.group(2)!);
+      final day = int.parse(match.group(3)!);
+      final hour = int.tryParse(match.group(4) ?? '0') ?? 0;
+      final minute = int.tryParse(match.group(5) ?? '0') ?? 0;
+      final second = int.tryParse(match.group(6) ?? '0') ?? 0;
+      final ts = DateTime(year, month, day, hour, minute, second).toUtc();
+
+      if (bestTs == null || ts.isAfter(bestTs)) {
+        bestTs = ts;
+        bestId = file.id;
+      }
+    }
+
+    // Fallback if parsing failed: use the first file returned (Drive API sorts by name desc).
+    final fileId = bestId ?? files.first.id;
+    if (fileId == null) return null;
+
+    final lastModifiedRegex = RegExp(r'"lastModified"\s*:\s*"([^"]+)"');
+    for (final maxBytes in const [8192, 65536]) {
+      final prefix = await driveClient.readFilePrefix(
+        fileId,
+        maxBytes: maxBytes,
+      );
+      if (prefix == null) continue;
+
+      final match = lastModifiedRegex.firstMatch(prefix);
+      if (match != null) {
+        return DateTime.parse(match.group(1)!).toUtc();
+      }
+    }
+
+    // Last resort: full download and JSON parse.
+    final full = await driveClient.readFile(fileId);
+    if (full == null) return null;
+
+    final match = lastModifiedRegex.firstMatch(full);
+    if (match == null) return null;
+    return DateTime.parse(match.group(1)!).toUtc();
   }
 
   /// Download content from a specific backup file
@@ -653,7 +641,9 @@ class MobileDriveService {
     }
 
     try {
-      final content = await _driveClient!.readBackupFile(fileName);
+      final content = await _withFreshToken(
+        () => _driveClient!.readBackupFile(fileName),
+      );
       if (content != null) {
         _downloadController.add('Download successful');
         if (kDebugMode) print('Backup download successful: $fileName');

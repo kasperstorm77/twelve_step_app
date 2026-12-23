@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../services/morning_ritual_service.dart';
-import '../services/selected_day_rollover.dart';
 import '../../shared/localizations.dart';
 import '../../shared/services/app_switcher_service.dart';
 import '../../shared/services/app_help_service.dart';
 import '../../shared/models/app_entry.dart';
 import '../../shared/pages/data_management_page.dart';
 import '../../shared/services/locale_provider.dart';
+import '../../shared/utils/selected_day_rollover.dart';
 import '../../shared/widgets/day_calendar.dart';
 import 'morning_ritual_today_tab.dart';
 import 'morning_ritual_history_tab.dart';
@@ -55,7 +55,7 @@ class _MorningRitualHomeState extends State<MorningRitualHome>
       selected: _selectedDay,
       autoSelected: _autoSelectedDay,
       now: DateTime.now(),
-      ritualInProgress: _ritualInProgress,
+      inProgress: _ritualInProgress,
     );
     if (today == null || !mounted) return;
     setState(() {
@@ -242,40 +242,45 @@ class _MorningRitualHomeState extends State<MorningRitualHome>
           controller: _tabController,
           children: [
             // Today Tab with Calendar at top (hidden during ritual)
-            Column(
-              children: [
-                // Hide calendar when ritual is in progress
-                if (!_ritualInProgress)
-                  DayCalendar(
-                    focusedDay: _focusedDay,
-                    selectedDay: _selectedDay,
-                    hasEntry: MorningRitualService.hasEntryForDate,
-                    onDaySelected: (selectedDay, focusedDay) {
-                      setState(() {
-                        _selectedDay = selectedDay;
-                        _focusedDay = focusedDay;
-                      });
-                    },
-                    onPageChanged: (focusedDay) {
-                      setState(() {
-                        _focusedDay = focusedDay;
-                      });
-                    },
+            LayoutBuilder(
+              builder: (context, size) => Column(
+                children: [
+                  // Hide calendar when ritual is in progress
+                  if (!_ritualInProgress)
+                    DayCalendar(
+                      availableHeight: size.maxHeight,
+                      focusedDay: _focusedDay,
+                      selectedDay: _selectedDay,
+                      hasEntry: MorningRitualService.hasEntryForDate,
+                      onDaySelected: (selectedDay, focusedDay) {
+                        setState(() {
+                          _selectedDay = selectedDay;
+                          _focusedDay = focusedDay;
+                        });
+                      },
+                      onPageChanged: (focusedDay) {
+                        setState(() {
+                          _focusedDay = focusedDay;
+                        });
+                      },
+                    ),
+                  Expanded(
+                    child: MorningRitualTodayTab(
+                      selectedDate: _selectedDay,
+                      onRitualStartedChanged: (started) {
+                        // The ritual can end after this page was closed
+                        if (!mounted) return;
+                        setState(() {
+                          _ritualInProgress = started;
+                        });
+                      },
+                      onRitualCompleted: () {
+                        setState(() {}); // Refresh to show completed state
+                      },
+                    ),
                   ),
-                Expanded(
-                  child: MorningRitualTodayTab(
-                    selectedDate: _selectedDay,
-                    onRitualStartedChanged: (started) {
-                      setState(() {
-                        _ritualInProgress = started;
-                      });
-                    },
-                    onRitualCompleted: () {
-                      setState(() {}); // Refresh to show completed state
-                    },
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             // History Tab
             MorningRitualHistoryTab(onDateSelected: _onDateSelected),

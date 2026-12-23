@@ -12,6 +12,8 @@ import 'package:twelvestepsapp/morning_ritual/services/morning_randomizer_source
 import 'package:twelvestepsapp/shared/pages/foreign_import_dialog.dart';
 import 'package:twelvestepsapp/shared/services/backup_restore_service.dart';
 
+import 'support/hive_test_harness.dart';
+
 /// Renders the two screens this change added, in **both** languages.
 ///
 /// Danish copy runs longer than English, and a widget test
@@ -57,6 +59,7 @@ void main() {
     await tester.runAsync(() async {
       await body();
       await Future<void>.delayed(const Duration(milliseconds: 150));
+      await writesDone([Hive.box<RitualItem>('morning_ritual_items')]);
     });
     await tester.pumpAndSettle();
   }

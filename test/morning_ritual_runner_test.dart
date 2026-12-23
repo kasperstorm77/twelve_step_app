@@ -9,6 +9,8 @@ import 'package:twelvestepsapp/morning_ritual/models/ritual_item.dart';
 import 'package:twelvestepsapp/morning_ritual/pages/morning_ritual_today_tab.dart';
 import 'package:twelvestepsapp/morning_ritual/services/morning_randomizer_source.dart';
 
+import 'support/hive_test_harness.dart';
+
 /// Drives the real Today-tab runner.
 ///
 /// The selection semantics of a reading — start draws,
@@ -126,50 +128,41 @@ void main() {
     await tester.runAsync(() async {
       await body();
       await Future<void>.delayed(const Duration(milliseconds: 150));
+      await writesDone([
+        Hive.box<RitualItem>('morning_ritual_items'),
+        Hive.box<MorningRitualEntry>('morning_ritual_entries'),
+        Hive.box('settings'),
+      ]);
     });
     await tester.pumpAndSettle();
   }
 
-  Future<void> tapText(WidgetTester tester, String label) =>
-      act(tester, () => tester.tap(find.text(label)));
+  /// Runs the button of type [button] labelled [label].
+  ///
+  /// Not with `tester.tap`: a tap is recognised on the test's fake clock, which
+  /// stands still in here, so now and then it arrived and the button did
+  /// nothing. The button still has to be on the screen, enabled and in reach.
+  VoidCallback pressOf(String label, [Type button = ButtonStyleButton]) {
+    final text = find.text(label);
+    final match = button == ButtonStyleButton
+        ? find.ancestor(of: text, matching: find.bySubtype<ButtonStyleButton>())
+        : find.widgetWithText(button, label);
+    expect(match.hitTestable(), findsOneWidget);
+    return (match.evaluate().single.widget as ButtonStyleButton).onPressed!;
+  }
 
-  /// Tap [finder] once it exists.
-  ///
-  /// `act`'s fixed 150ms was enough on an idle machine but not when the whole
-  /// suite runs in parallel: a dialog that had not been built yet made the tap
-  /// throw "Bad state: No element" perhaps one run in four. Wait for the widget
-  /// instead of for a duration.
-  /// Tap [trigger] until [confirm] exists, then tap [confirm].
-  ///
-  /// The confirm-dialog steps were the one flaky corner of this suite: `act`'s
-  /// fixed 150ms was enough on an idle machine, but with every test file
-  /// running in parallel the dialog sometimes had not been pushed yet and the
-  /// follow-up tap threw. Re-issuing the trigger is exactly what a user would
-  /// do and is harmless once the dialog is up, since the check runs first.
-  ///
-  /// Pass *unqualified* finders — a `.last` finder throws "Bad state: No
-  /// element" out of `evaluate()` itself, so it cannot answer "is it there
-  /// yet?".
-  Future<void> tapToConfirm(
-    WidgetTester tester, {
-    required Finder trigger,
-    required Finder confirm,
-  }) async {
-    // Tap the trigger exactly once, then only wait. Re-tapping it each round
-    // looked harmless and was not: `showDialog` is `barrierDismissible` by
-    // default, so once the dialog is up that tap lands on the modal barrier and
-    // *closes* it. The retry was beating against the thing it was waiting for —
-    // which is why this failed about one full-suite run in five and never when
-    // the file ran on its own.
-    await act(tester, () => tester.tap(trigger.last));
-    for (var attempt = 0; attempt < 40; attempt++) {
-      if (confirm.evaluate().isNotEmpty) {
-        await act(tester, () => tester.tap(confirm.last));
-        return;
-      }
-      await act(tester, () async {});
-    }
-    fail('Timed out waiting for $confirm');
+  Future<void> press(
+    WidgetTester tester,
+    String label, [
+    Type button = ButtonStyleButton,
+  ]) async {
+    await tester.ensureVisible(find.text(label).last);
+    await tester.pumpAndSettle();
+    // Not `=> …()`: that would wait for the button's own work, and "Start
+    // Over" waits for an answer to its dialog.
+    await act(tester, () async {
+      pressOf(label, button)();
+    });
   }
 
   Future<void> pumpRunner(WidgetTester tester, {String locale = 'en'}) async {
@@ -210,7 +203,7 @@ void main() {
     tester,
   ) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
 
     expect(find.text('Just for Today'), findsOneWidget);
     expect(find.text('PLACEHOLDER-NEVER-SHOWN'), findsNothing);
@@ -221,13 +214,13 @@ void main() {
     tester,
   ) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     final first = shownReading();
 
-    await tapText(tester, 'Complete');
+    await press(tester, 'Complete');
     expect(find.text('God, I offer myself to Thee'), findsOneWidget);
 
-    await tapText(tester, 'Previous');
+    await press(tester, 'Previous');
     expect(
       shownReading(),
       first,
@@ -237,16 +230,14 @@ void main() {
 
   testWidgets('start over keeps the day\'s reading', (tester) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     final first = shownReading();
 
     // The page's Start Over is an OutlinedButton; the confirmation dialog's is
     // an ElevatedButton with the same label.
-    await tapToConfirm(
-      tester,
-      trigger: find.widgetWithText(OutlinedButton, 'Start Over'),
-      confirm: find.widgetWithText(ElevatedButton, 'Start Over'),
-    );
+    await press(tester, 'Complete');
+    await press(tester, 'Start Over', OutlinedButton);
+    await press(tester, 'Start Over', ElevatedButton);
 
     expect(
       shownReading(),
@@ -259,7 +250,7 @@ void main() {
     tester,
   ) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     final first = shownReading();
 
     // Navigate away, then come back to a fresh widget reading the draft.
@@ -278,11 +269,11 @@ void main() {
     tester,
   ) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     final shown = shownReading();
 
-    await tapText(tester, 'Complete');
-    await tapText(tester, 'Complete');
+    await press(tester, 'Complete');
+    await press(tester, 'Complete');
 
     final reading = recordFor('jft');
     expect(reading.status, RitualItemStatus.completed);
@@ -295,15 +286,44 @@ void main() {
     expect(plain.selectedContentText, isNull);
   });
 
+  testWidgets('leaving while the finished ritual is saved', (tester) async {
+    final started = <bool>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MorningRitualTodayTab(
+            selectedDate: DateTime.now(),
+            onRitualStartedChanged: started.add,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await press(tester, 'Start Ritual');
+    await press(tester, 'Complete');
+
+    await tester.ensureVisible(find.text('Complete'));
+    await tester.pumpAndSettle();
+    await act(tester, () async {
+      pressOf('Complete')();
+      // The entry is still being written when the screen closes.
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    });
+
+    expect(tester.takeException(), isNull);
+    expect(started, [true, false], reason: 'the page learns that it ended');
+    expect(recordFor('jft').status, RitualItemStatus.completed);
+  });
+
   testWidgets('skipping still records the reading that was offered', (
     tester,
   ) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     final shown = shownReading();
 
-    await tapText(tester, 'Skip');
-    await tapText(tester, 'Complete');
+    await press(tester, 'Skip');
+    await press(tester, 'Complete');
 
     final reading = recordFor('jft');
     expect(reading.status, RitualItemStatus.skipped);
@@ -312,10 +332,10 @@ void main() {
 
   testWidgets('the finished day shows the reading it recorded', (tester) async {
     await pumpRunner(tester);
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     final shown = shownReading();
-    await tapText(tester, 'Complete');
-    await tapText(tester, 'Complete');
+    await press(tester, 'Complete');
+    await press(tester, 'Complete');
 
     // The completed view replaces the runner for the same day.
     expect(find.text(shown), findsOneWidget);
@@ -323,7 +343,7 @@ void main() {
 
   testWidgets('a Danish ritual draws and records Danish text', (tester) async {
     await pumpRunner(tester, locale: 'da');
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
 
     final danish = shownReading('da');
     expect(
@@ -335,8 +355,8 @@ void main() {
       reason: 'a Danish ritual must not show English copy',
     );
 
-    await tapText(tester, 'Fuldfør');
-    await tapText(tester, 'Fuldfør');
+    await press(tester, 'Fuldfør');
+    await press(tester, 'Fuldfør');
     expect(recordFor('jft').selectedContentText, danish);
   });
 
@@ -359,10 +379,10 @@ void main() {
     });
     await pumpRunner(tester);
 
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     expect(find.text('God, I offer myself to Thee'), findsOneWidget);
 
-    await tapText(tester, 'Complete');
+    await press(tester, 'Complete');
     final record = recordFor('third-step');
     expect(record.selectedContentId, isNull);
     expect(record.selectedContentText, isNull);
@@ -388,7 +408,7 @@ void main() {
     });
     await pumpRunner(tester);
 
-    await tapText(tester, 'Start Ritual');
+    await press(tester, 'Start Ritual');
     expect(find.text('Fallback text'), findsOneWidget);
   });
 }

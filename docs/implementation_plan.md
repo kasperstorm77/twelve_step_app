@@ -7,17 +7,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
-| [newer-data-fetch-hides-failure](#newer-data-fetch-hides-failure) | A failed Fetch says it succeeded | all | hard | cause proven |
-| [mobile-read-token-recovery](#mobile-read-token-recovery) | Reading from Drive gives up on an expired token | Android, iOS | hard | cause proven |
-| [settings-restore-rollback](#settings-restore-rollback) | A failed preference write is not rolled back | all | hard | cause proven |
-| [clear-all-keeps-reminders](#clear-all-keeps-reminders) | "Clear all" leaves the reminders | all | standard | waits for the owner |
-| [evening-day-rollover](#evening-day-rollover) | Evening Ritual stays on yesterday | all | standard | cause proven |
-| [count-of-one](#count-of-one) | "1 entries" in both languages | all | routine | open |
-| [filtered-reorder](#filtered-reorder) | Moving an entry in a filtered list moves another one | all | standard | cause proven |
-| [calendar-month-button](#calendar-month-button) | The calendar's "Month" label does nothing | all | routine | waits for the owner |
-| [clear-all-contrast](#clear-all-contrast) | "Clear All Entries" is hard to read | all | routine | cause proven |
-| [finish-after-close](#finish-after-close) | Finishing a ritual updates a closed screen | all | standard | cause proven |
-| [runner-test-flake](#runner-test-flake) | The "start over" test fails now and then | tests | standard | cause proven |
 | **Need to have** | | | | |
 | [play-production-permission](#play-production-permission) | Let the script release to Play production | Android | routine | waits for the owner |
 | [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | waits for the owner |
@@ -27,6 +16,7 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | waits for the owner |
 | **Nice to have** | | | | |
 | [completed-day-reading](#completed-day-reading) | Show the day's reading when the ritual is done | all | standard | open |
+| [start-over-contrast](#start-over-contrast) | White text on the orange "Start Over" button | all | routine | open |
 | [compact-view-upload](#compact-view-upload) | Move the last upload call out of a page | all | routine | open |
 | [reorder-coverage](#reorder-coverage) | Test two reorder paths on real boxes | tests | standard | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
@@ -34,138 +24,10 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 
 ## Questions for the owner
 
-- **clear-all-keeps-reminders:** should "Clear all" delete the reminders too? The dialog says it deletes all data. Recommended: yes.
-- **calendar-month-button:** should "Month" work, or go away? Recommended: make it work.
 - **play-production-permission:** grant the permission in Play Console, described in the task.
 - **app-store-submit:** may a script press "Submit for Review" once a release is ordered? Recommended: yes.
 
 ## Bugs
-
-### newer-data-fetch-hides-failure
-
-- [ ] **A failed Fetch says it succeeded** (all, hard)
-  - **What:** `_importDataFromJson` in `lib/app/app_widget.dart` ignores the `RestoreResult`. When the restore fails and rolls back, the person sees "fetched", uploads are unblocked, and the older data on the device can be uploaded as the newest.
-  - **Why:** the person believes the device holds the newer data and goes on working in the old.
-  - **Done when:**
-    - [ ] a failed restore shows the failure text and keeps uploads blocked
-    - [ ] `rollbackFailed` is shown as its own message, in both languages
-    - [ ] a safety backup is tried first, as in Data Management
-    - [ ] a test gives the dialog a file that fails and sees all three
-  - **State:** cause proven, read in the code.
-  - **Next:** write the failing test, then return and check the result.
-
-### mobile-read-token-recovery
-
-- [ ] **Reading from Drive gives up on an expired token** (Android, iOS, hard)
-  - **What:** only `uploadContent` in `MobileDriveService` renews a dead token. `listAvailableBackups`, `downloadBackupContent` and `getNewestBackupJsonLastModified` fail or return nothing.
-  - **Why:** the first Fetch or restore on an expired token looks broken, until an upload has renewed it.
-  - **Done when:**
-    - [ ] the three reads use `isRecoverableAuthError`, `refreshTokenIfNeeded` and one retry, through one shared helper
-    - [ ] a test uses the real error text in `test/drive_auth_error_test.dart`
-  - **State:** cause proven.
-  - **Next:** move the retry out of `uploadContent` into the helper.
-
-### settings-restore-rollback
-
-- [ ] **A failed preference write is not rolled back** (all, hard)
-  - **What:** `AppSettingsService.importFromSync` catches its own errors, so `settings` is the one box whose failed write does not undo a restore.
-  - **Why:** ADR-0003 promises all or nothing.
-  - **Done when:**
-    - [ ] the restore path gets the error, other callers keep today's behaviour
-    - [ ] a test in `test/cross_app_data_safety_test.dart` fails the write and finds every box unchanged
-    - [ ] architecture.md §3.6 loses the exception
-  - **State:** cause proven.
-  - **Next:** the failing test.
-
-### clear-all-keeps-reminders
-
-- [ ] **"Clear all" leaves the reminders** (all, standard)
-  - **What:** both Data Management tabs clear eight boxes and not `notifications_box`, while the dialog says all data is deleted.
-  - **Why:** reminders keep ringing after the person deleted everything.
-  - **Done when:**
-    - [ ] the reminders are cancelled and deleted, or the dialog says they stay
-    - [ ] both tabs use one shared function
-    - [ ] a test covers it
-  - **State:** waits for the owner's answer above.
-  - **Next:** the answer.
-
-### evening-day-rollover
-
-- [ ] **Evening Ritual stays on yesterday** (all, standard)
-  - **What:** `EveningRitualHome` sets the selected day once. An app left open overnight shows yesterday, which is read-only.
-  - **Why:** the person cannot write the evening's review until they pick the day.
-  - **Done when:**
-    - [ ] on resume the page follows `rolledOverSelectedDay`, which moves to `lib/shared/`
-    - [ ] a day the person picked is left alone
-    - [ ] a test like `test/morning_ritual_day_rollover_test.dart` covers it
-  - **State:** cause proven, same as the fixed fault in Morning Ritual.
-  - **Next:** move the rule, then the test.
-
-### count-of-one
-
-- [ ] **"1 entries" in both languages** (all, routine)
-  - **What:** `drive_upload_success`, `cannot_delete_i_am_in_use`, `import_skipped_records`, `reflection_entries_count` and `gratitude_entries_count` have a fixed plural.
-  - **Why:** a count of one is common and reads as a mistake.
-  - **Done when:**
-    - [ ] the texts put the count after a label ("Entries: 1"), with no new keys and no plural package
-    - [ ] a test shows each at 0, 1 and 2 in both languages
-  - **State:** open.
-  - **Next:** rewrite the ten texts.
-
-### filtered-reorder
-
-- [ ] **Moving an entry in a filtered list moves another one** (all, standard)
-  - **What:** the 4th Step list passes the row numbers of the filtered list to `InventoryService.reorderEntries`, which reads them as places in the whole list.
-  - **Why:** with a category or a search chosen, the person drags one entry and a different one is moved and saved.
-  - **Done when:**
-    - [ ] a test in `test/reorder_by_drag_test.dart` drags a row with a filter on, and only that entry moves
-    - [ ] entries hidden by the filter keep their order among themselves
-  - **State:** cause proven by reading `lib/fourth_step/pages/list_tab.dart`.
-  - **Next:** pass the entries' ids instead of row numbers.
-
-### calendar-month-button
-
-- [ ] **The calendar's "Month" label does nothing** (all, routine)
-  - **What:** the calendar in Morning Ritual and Evening Ritual shows a framed "Month" that looks like a button. No code answers a tap, and the calendar always shows one week.
-  - **Why:** a button without effect looks like a fault.
-  - **Done when:**
-    - [ ] the label switches between week and month, or it is gone
-    - [ ] with a month shown, both pages fit a small phone in both languages
-  - **State:** waits for the owner's choice.
-  - **Next:** change `lib/shared/widgets/day_calendar.dart`, the only place that draws it.
-
-### clear-all-contrast
-
-- [ ] **"Clear All Entries" is hard to read** (all, routine)
-  - **What:** the button in Data Management and the one in its dialog are red with purple text, because `ElevatedButton.styleFrom` sets only `backgroundColor`.
-  - **Why:** it is the one button that deletes everything, so its text must be plain to read.
-  - **Done when:**
-    - [ ] both buttons have white text, on phones and on desktop, like "delete all backups" beside them
-  - **State:** seen on an iPhone 17.
-  - **Next:** `foregroundColor: Colors.white` in `lib/shared/pages/data_management_tab_mobile.dart`, then the same place in the Windows tab.
-
-### finish-after-close
-
-- [ ] **Finishing a ritual updates a closed screen** (all, standard)
-  - **What:** `_finishRitual` in `morning_ritual_today_tab.dart` waits for two writes and then calls `setState` without asking whether the screen is still there. Leaving in that moment gives an error in the log. The ritual is already saved.
-  - **Why:** it also makes two tests in `test/morning_ritual_runner_test.dart` ("completing snapshots exactly what was on screen" and "skipping still records the reading that was offered") fail in some full runs.
-  - **Done when:**
-    - [ ] a test closes the screen between the write and the update, and fails before the fix
-    - [ ] nothing is updated on a closed screen, and the parent still learns that the ritual ended
-  - **State:** cause proven, seen in two of six full runs.
-  - **Next:** the test.
-
-### runner-test-flake
-
-- [ ] **The "start over" test fails now and then** (tests, standard)
-  - **What:** "start over keeps the day's reading" in `test/morning_ritual_runner_test.dart` misses its dialog in about one full run of six.
-  - **Why:** a red run that means nothing hides one that does.
-  - **Done when:**
-    - [ ] the rule is tested where it lives, in the draft, or the test can run writes and taps together
-    - [ ] twenty full runs in a row are green
-  - **Root cause:** a tap needs the test's clock and a Hive write needs the real one, see [hive-widget-tests.md](research/hive-widget-tests.md). Three fixes failed, see [morning-ritual.md](history/morning-ritual.md).
-  - **State:** cause proven, the app is not at fault.
-  - **Next:** test "no new draw" on the draft and leave a light check of the screen.
 
 ## Need to have
 
@@ -250,6 +112,16 @@ Open work only: the index, the questions for the owner, then each task. How a ta
     - [ ] no stored field or key changes, and the cross-app gate passes
   - **State:** open.
   - **Next:** a widget test for a completed and a skipped step.
+
+### start-over-contrast
+
+- [ ] **White text on the orange "Start Over" button** (all, routine)
+  - **What:** the "Start Over" button in Morning Ritual's dialog gets `foregroundColor: Colors.white`, as the app's other orange buttons have.
+  - **Why:** its purple text on orange is hard to read.
+  - **Done when:**
+    - [ ] the text is white in both languages
+  - **State:** open.
+  - **Next:** `_startOver` in `morning_ritual_today_tab.dart`.
 
 ### compact-view-upload
 

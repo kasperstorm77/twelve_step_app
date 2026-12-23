@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:twelvestepsapp/morning_ritual/services/selected_day_rollover.dart';
+import 'package:twelvestepsapp/shared/utils/selected_day_rollover.dart';
 
 /// The Today tab's calendar selection is seeded once from `DateTime.now()`
 /// and the page stays alive across backgrounding. Without a rollover rule a
@@ -15,7 +15,7 @@ void main() {
         selected: yesterday,
         autoSelected: yesterday,
         now: today,
-        ritualInProgress: false,
+        inProgress: false,
       ),
       today,
     );
@@ -27,7 +27,7 @@ void main() {
         selected: yesterday,
         autoSelected: yesterday,
         now: DateTime(2026, 8, 26, 23, 59),
-        ritualInProgress: false,
+        inProgress: false,
       ),
       isNull,
     );
@@ -40,7 +40,7 @@ void main() {
         selected: picked,
         autoSelected: yesterday,
         now: today,
-        ritualInProgress: false,
+        inProgress: false,
       ),
       isNull,
     );
@@ -52,7 +52,7 @@ void main() {
         selected: yesterday,
         autoSelected: yesterday,
         now: today,
-        ritualInProgress: true,
+        inProgress: true,
       ),
       isNull,
     );

@@ -91,7 +91,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'warning': 'Warning',
     'continue': 'Continue',
     'export_success': 'Export successful',
-    'drive_upload_success': 'Drive upload successful (%s entries)',
+    'drive_upload_success': 'Drive upload successful (entries: %s)',
     'no_entries': 'No entries',
     'confirm_google_fetch':
         'Fetch data from Google Drive and overwrite local data?',
@@ -121,7 +121,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'back_to_list': 'Back to list',
     'sign_in_to_enable_sync': 'Sign in with Google to enable sync',
     'cannot_delete_i_am_in_use':
-        'Cannot delete "%name%" because it is used by %count% entries.\n\nPlease remove or change the I Am for those entries first.',
+        'Cannot delete "%name%" because it is still used. Entries: %count%.\n\nPlease remove or change the I Am where it is used first.',
     'resentment': 'I\'m resentful at',
     'switch_list_view': 'Switch to List View',
     'switch_table_view': 'Switch to Table View',
@@ -181,6 +181,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'drive_init_failed': 'Drive initialization failed',
     'drive_not_available': 'Google Drive sync not available',
     'fetch_failed': 'Fetch failed',
+    'fetch_incomplete':
+        'Fetch failed, and your data could not be put back in full. Open Data Management and restore a backup.',
     'json_saved': 'JSON saved to',
     'export_failed': 'Export failed',
     'import_failed': 'Import failed',
@@ -198,7 +200,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'import_foreign_unsupported':
         'This backup was written by an app this version cannot import.',
     'import_skipped_records':
-        '%count% records could not be read and were skipped.',
+        'Records that could not be read and were skipped: %count%',
     'dataset_i_am_definitions': 'I Am definitions',
     'dataset_entries': '4th Step entries',
     'dataset_agnosticism': 'Barrier/Power pairs',
@@ -305,7 +307,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'no_reflections': 'No reflections yet',
     'no_reflections_hint':
         'Tap the calendar to add your first evening reflection',
-    'reflection_entries_count': '%d entries',
     'delete_reflection': 'Delete Reflection',
     'delete_reflection_confirm': 'Delete this reflection?',
     'reflection_deleted': 'Reflection deleted',
@@ -330,7 +331,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'gratitude_no_entries_today': 'No gratitude entries for today',
     'gratitude_no_entries_hint':
         'Start your gratitude journal in the Today tab',
-    'gratitude_entries_count': '%d entries',
+    'gratitude_entries_count': 'Entries: %d',
     'gratitude_delete_title': 'Delete Gratitude',
     'gratitude_delete_confirm': 'Delete this gratitude entry?',
     'update': 'Update',
@@ -700,7 +701,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'warning': 'Advarsel',
     'continue': 'Fortsæt',
     'export_success': 'Eksport fuldført',
-    'drive_upload_success': 'Drive upload succes (%s indtastninger)',
+    'drive_upload_success': 'Drive upload succes (indtastninger: %s)',
     'no_entries': 'Ingen indtastninger',
     'confirm_google_fetch':
         'Hent data fra Google Drive og overskriv lokale data?',
@@ -730,7 +731,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'sign_in_to_enable_sync':
         'Log ind med Google for at aktivere synkronisering',
     'cannot_delete_i_am_in_use':
-        'Kan ikke slette "%name%" fordi den bruges af %count% indtastninger.\n\nFjern eller ændr "Jeg er" for disse indtastninger først.',
+        'Kan ikke slette "%name%", fordi den stadig bruges. Indtastninger: %count%.\n\nFjern eller ændr først "Jeg er" dér, hvor den bruges.',
     'resentment': 'Jeg er vred på',
     'switch_list_view': 'Skift til Listevisning',
     'switch_table_view': 'Skift til Tabelvisning',
@@ -790,6 +791,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'drive_init_failed': 'Drive initialisering fejlede',
     'drive_not_available': 'Google Drive synkronisering ikke tilgængelig',
     'fetch_failed': 'Hentning fejlede',
+    'fetch_incomplete':
+        'Hentning fejlede, og dine data kunne ikke sættes helt tilbage. Åbn Datahåndtering, og gendan en backup.',
     'json_saved': 'JSON gemt i',
     'export_failed': 'Eksport fejlede',
     'import_failed': 'Import fejlede',
@@ -807,7 +810,7 @@ final Map<String, Map<String, String>> localizedValues = {
         'Denne sikkerhedskopi er skrevet af en app, som denne version ikke '
         'kan importere.',
     'import_skipped_records':
-        '%count% poster kunne ikke læses og blev sprunget over.',
+        'Poster, der ikke kunne læses og blev sprunget over: %count%',
     'dataset_i_am_definitions': 'Jeg Er - definitioner',
     'dataset_entries': '4. trins poster',
     'dataset_agnosticism': 'Barriere/Kraft-par',
@@ -915,7 +918,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'no_reflections': 'Ingen refleksioner endnu',
     'no_reflections_hint':
         'Tryk på kalenderen for at tilføje din første aftenrefleksion',
-    'reflection_entries_count': '%d indtastninger',
     'delete_reflection': 'Slet Refleksion',
     'delete_reflection_confirm': 'Slet denne refleksion?',
     'reflection_deleted': 'Refleksion slettet',
@@ -941,7 +943,7 @@ final Map<String, Map<String, String>> localizedValues = {
         'Ingen taknemmeligheds indtastninger for i dag',
     'gratitude_no_entries_hint':
         'Start din taknemmeligheds dagbog i I dag fanen',
-    'gratitude_entries_count': '%d indtastninger',
+    'gratitude_entries_count': 'Indtastninger: %d',
     'gratitude_delete_title': 'Slet Taknemmelighed',
     'gratitude_delete_confirm': 'Slet denne taknemmeligheds indtastning?',
     'update': 'Opdater',

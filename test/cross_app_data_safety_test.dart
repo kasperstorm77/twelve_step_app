@@ -269,107 +269,155 @@ void main() {
 
     tearDown(() => BackupRestoreService.afterSectionWriteForTest = null);
 
-    test(
-      'a failure late in the apply rolls EVERY box back to the pre-import '
-      'snapshot, automatically',
-      () async {
-        await seedEveryBox();
-        final before = fullSnapshot();
+    test('a failure late in the apply rolls EVERY box back to the pre-import '
+        'snapshot, automatically', () async {
+      await seedEveryBox();
+      final before = fullSnapshot();
 
-        // Fail after the eighth of nine section writes: by then every shared
-        // box has already been cleared and rewritten with the foreign rows.
-        BackupRestoreService.afterSectionWriteForTest = (section) async {
-          if (section == 'morningRitualEntries') {
-            throw StateError('injected failure after $section');
-          }
-        };
+      // Fail after the eighth of nine section writes: by then every shared
+      // box has already been cleared and rewritten with the foreign rows.
+      BackupRestoreService.afterSectionWriteForTest = (section) async {
+        if (section == 'morningRitualEntries') {
+          throw StateError('injected failure after $section');
+        }
+      };
 
-        final result = await importEmotionalSobriety();
+      final result = await importEmotionalSobriety();
 
-        expect(result.success, isFalse);
-        expect(result.rollbackFailed, isFalse);
-        expect(result.error, contains('rolled back'));
-        expect(
-          fullSnapshot(),
-          before,
-          reason: 'every box must be byte-identical to before the import',
-        );
-        // The specific row the import had already overwritten is back.
-        expect(
-          Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
-          'native-def',
-        );
-        expect(
-          Hive.box<InventoryEntry>('entries').values.single.id,
-          'native-entry',
-        );
-      },
-    );
+      expect(result.success, isFalse);
+      expect(result.rollbackFailed, isFalse);
+      expect(result.error, contains('rolled back'));
+      expect(
+        fullSnapshot(),
+        before,
+        reason: 'every box must be byte-identical to before the import',
+      );
+      // The specific row the import had already overwritten is back.
+      expect(
+        Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
+        'native-def',
+      );
+      expect(
+        Hive.box<InventoryEntry>('entries').values.single.id,
+        'native-entry',
+      );
+    });
 
-    test(
-      'a failure late in a NATIVE twelve-steps/8.0 restore rolls every box '
-      'back too',
-      () async {
-        await seedEveryBox();
-        final before = fullSnapshot();
+    test('a failure late in a NATIVE twelve-steps/8.0 restore rolls every box '
+        'back too', () async {
+      await seedEveryBox();
+      final before = fullSnapshot();
 
-        // A native file that would replace every section, failing on the very
-        // last write. All ten boxes are already overwritten at that point.
-        final incoming = SyncPayloadBuilder.buildPayload();
-        (incoming['people'] as List).clear();
-        (incoming['gratitude'] as List).clear();
-        (incoming['iAmDefinitions'] as List)[0]['id'] = 'replacement-def';
+      // A native file that would replace every section, failing on the very
+      // last write. All ten boxes are already overwritten at that point.
+      final incoming = SyncPayloadBuilder.buildPayload();
+      (incoming['people'] as List).clear();
+      (incoming['gratitude'] as List).clear();
+      (incoming['iAmDefinitions'] as List)[0]['id'] = 'replacement-def';
 
-        BackupRestoreService.afterSectionWriteForTest = (section) async {
-          if (section == 'appSettings') {
-            throw StateError('injected failure after $section');
-          }
-        };
+      BackupRestoreService.afterSectionWriteForTest = (section) async {
+        if (section == 'appSettings') {
+          throw StateError('injected failure after $section');
+        }
+      };
 
-        final result = await BackupRestoreService.restoreFromPayload(
-          incoming,
-          createSafetyBackup: false,
-        );
+      final result = await BackupRestoreService.restoreFromPayload(
+        incoming,
+        createSafetyBackup: false,
+      );
 
-        expect(result.success, isFalse);
-        expect(result.rollbackFailed, isFalse);
-        expect(fullSnapshot(), before);
-        expect(Hive.box<Person>('people_box').length, 1);
-        expect(Hive.box<GratitudeEntry>('gratitude_box').length, 1);
-        expect(
-          Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
-          'native-def',
-        );
-        expect(Hive.box('settings').get('language'), 'da');
-      },
-    );
+      expect(result.success, isFalse);
+      expect(result.rollbackFailed, isFalse);
+      expect(fullSnapshot(), before);
+      expect(Hive.box<Person>('people_box').length, 1);
+      expect(Hive.box<GratitudeEntry>('gratitude_box').length, 1);
+      expect(
+        Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
+        'native-def',
+      );
+      expect(Hive.box('settings').get('language'), 'da');
+    });
 
-    test(
-      'a box that is not open is refused by pre-flight before the first '
-      'clear()',
-      () async {
-        await seedEveryBox();
-        final before = fullSnapshot();
-        final iAmBefore = Hive.box<IAmDefinition>(
-          'i_am_definitions',
-        ).values.single.id;
+    test('a preference that cannot be written rolls every box back', () async {
+      await seedEveryBox();
+      final before = fullSnapshot();
+      final incoming = SyncPayloadBuilder.buildPayload();
+      (incoming['iAmDefinitions'] as List)[0]['id'] = 'replacement-def';
+      (incoming['appSettings'] as Map)['language'] = 'en';
 
-        await Hive.box<MorningRitualEntry>('morning_ritual_entries').close();
-        final result = await importEmotionalSobriety();
-        await Hive.openBox<MorningRitualEntry>('morning_ritual_entries');
+      // Hive asks this after every write, so throwing here fails the write.
+      var failNextWrite = false;
+      await Hive.box('settings').close();
+      await Hive.openBox<dynamic>(
+        'settings',
+        compactionStrategy: (_, __) {
+          if (!failNextWrite) return false;
+          failNextWrite = false;
+          throw const FileSystemException('the disk is full');
+        },
+      );
+      BackupRestoreService.afterSectionWriteForTest = (section) async {
+        if (section == 'notifications') failNextWrite = true;
+      };
 
-        expect(result.success, isFalse);
-        expect(result.rollbackFailed, isFalse);
-        expect(result.error, contains('pre-flight'));
-        expect(result.error, contains('morning_ritual_entries'));
-        expect(
-          Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
-          iAmBefore,
-          reason: 'the first section must not have been written',
-        );
-        expect(fullSnapshot(), before);
-      },
-    );
+      final result = await BackupRestoreService.restoreFromPayload(
+        incoming,
+        createSafetyBackup: false,
+      );
+
+      expect(failNextWrite, isFalse, reason: 'the write was never tried');
+      expect(result.success, isFalse);
+      expect(result.rollbackFailed, isFalse);
+      expect(result.error, contains('the disk is full'));
+      expect(fullSnapshot(), before);
+      expect(
+        Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
+        'native-def',
+      );
+    });
+
+    test('a preference of the wrong kind does not stop a restore', () async {
+      await seedEveryBox();
+      final incoming = SyncPayloadBuilder.buildPayload();
+      (incoming['iAmDefinitions'] as List)[0]['id'] = 'replacement-def';
+      (incoming['appSettings'] as Map)['language'] = 7;
+
+      final result = await BackupRestoreService.restoreFromPayload(
+        incoming,
+        createSafetyBackup: false,
+      );
+
+      expect(result.success, isTrue);
+      expect(
+        Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
+        'replacement-def',
+      );
+      expect(Hive.box('settings').get('language'), 'da');
+    });
+
+    test('a box that is not open is refused by pre-flight before the first '
+        'clear()', () async {
+      await seedEveryBox();
+      final before = fullSnapshot();
+      final iAmBefore = Hive.box<IAmDefinition>(
+        'i_am_definitions',
+      ).values.single.id;
+
+      await Hive.box<MorningRitualEntry>('morning_ritual_entries').close();
+      final result = await importEmotionalSobriety();
+      await Hive.openBox<MorningRitualEntry>('morning_ritual_entries');
+
+      expect(result.success, isFalse);
+      expect(result.rollbackFailed, isFalse);
+      expect(result.error, contains('pre-flight'));
+      expect(result.error, contains('morning_ritual_entries'));
+      expect(
+        Hive.box<IAmDefinition>('i_am_definitions').values.single.id,
+        iAmBefore,
+        reason: 'the first section must not have been written',
+      );
+      expect(fullSnapshot(), before);
+    });
 
     test(
       'a rollback that itself fails is reported distinctly, never as success',
@@ -399,32 +447,35 @@ void main() {
       },
     );
 
-    test('the canonical backup is only scheduled when the import committed', () async {
-      await seedEveryBox();
-      var scheduled = 0;
+    test(
+      'the canonical backup is only scheduled when the import committed',
+      () async {
+        await seedEveryBox();
+        var scheduled = 0;
 
-      BackupRestoreService.afterSectionWriteForTest = (section) async {
-        if (section == 'morningRitualEntries') {
-          throw StateError('injected failure after $section');
-        }
-      };
-      final failed = await importEmotionalSobriety(
-        scheduleCanonicalBackup: () => scheduled++,
-      );
-      expect(failed.success, isFalse);
-      expect(
-        scheduled,
-        0,
-        reason: 'a failed import must not queue a backup of a half state',
-      );
+        BackupRestoreService.afterSectionWriteForTest = (section) async {
+          if (section == 'morningRitualEntries') {
+            throw StateError('injected failure after $section');
+          }
+        };
+        final failed = await importEmotionalSobriety(
+          scheduleCanonicalBackup: () => scheduled++,
+        );
+        expect(failed.success, isFalse);
+        expect(
+          scheduled,
+          0,
+          reason: 'a failed import must not queue a backup of a half state',
+        );
 
-      BackupRestoreService.afterSectionWriteForTest = null;
-      final ok = await importEmotionalSobriety(
-        scheduleCanonicalBackup: () => scheduled++,
-      );
-      expect(ok.success, isTrue, reason: ok.error);
-      expect(scheduled, 1);
-    });
+        BackupRestoreService.afterSectionWriteForTest = null;
+        final ok = await importEmotionalSobriety(
+          scheduleCanonicalBackup: () => scheduled++,
+        );
+        expect(ok.success, isTrue, reason: ok.error);
+        expect(scheduled, 1);
+      },
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -442,9 +493,9 @@ void main() {
     Future<Map<String, dynamic>> releasedNativeBackup() async {
       await clearAllDataBoxes();
       await Hive.box('settings').clear();
-      await Hive.box<IAmDefinition>('i_am_definitions').add(
-        IAmDefinition(id: 'released-def', name: 'From the store build'),
-      );
+      await Hive.box<IAmDefinition>(
+        'i_am_definitions',
+      ).add(IAmDefinition(id: 'released-def', name: 'From the store build'));
       await Hive.box<Person>('people_box').put(
         'released-person',
         Person(

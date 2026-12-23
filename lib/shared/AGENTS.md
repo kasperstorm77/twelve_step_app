@@ -10,6 +10,8 @@ backup, restore, app switching, settings, localization, help. See
   payload is built. It
   reads **every** box unguarded — keep its box list in sync with
   `main.dart`'s open set.
+- **Clear all:** `BackupRestoreService.clearAllData()` is the only one, for
+  both Data Management tabs. A new data box is cleared there too.
 - **Import/restore:** [`backup_restore_service.dart`](services/backup_restore_service.dart)
   is the only restore path. Validates permissively, takes a safety
   backup, then applies **atomically**: decode every section → pre-flight

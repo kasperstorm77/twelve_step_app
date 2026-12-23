@@ -473,7 +473,10 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
               child: Text(t(context, 'yes')),
             ),
           ],
@@ -640,9 +643,12 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
     // device-local in-progress draft so it can't be resumed.
     await MorningRitualService.clearProgress();
 
-    setState(() {
-      _ritualStarted = false;
-    });
+    // The person may have left the screen while this was saved.
+    if (mounted) {
+      setState(() {
+        _ritualStarted = false;
+      });
+    }
 
     // Notify parent that ritual has ended
     widget.onRitualStartedChanged?.call(false);
@@ -685,7 +691,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
 
   Widget _buildStartView() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1012,7 +1018,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
 
   Widget _buildPastDateView() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

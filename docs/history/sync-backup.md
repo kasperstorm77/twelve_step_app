@@ -25,6 +25,10 @@
 
 ## Done, newest first
 
+2026-12-23 | newer-data-fetch-hides-failure | A Fetch at start-up that fails says so and keeps uploads blocked; an upload by hand then asks the question again, so older data is not uploaded as the newest unasked; the status line follows at once; tried on a Samsung with the network cut; a failed roll-back has its own message; a safety backup is taken first | -
+2026-12-23 | mobile-read-token-recovery | Listing, downloading and checking backups renew a dead token and try once more, as uploads do | -
+2026-12-23 | settings-restore-rollback | A preference that cannot be written undoes the whole restore; one of the wrong kind is left out | -
+2026-12-23 | clear-all-keeps-reminders | "Clear All Entries" deletes and cancels the reminders too, with one function for phones and desktop | -
 2026-08-26 | atomic restore | A restore decodes, checks, snapshots, writes and rolls back by itself; a failed rollback is reported as its own outcome | 3548005
 2026-08-09 | origin check | Backups carry `product: twelve-steps`; files without a product need a key only this app writes, anything unclear is refused before a write | 17667ac
 2026-08-07 | dead token | The `invalid_token` error from `googleapis_auth` is recognized, so the app signs in again by itself | 127777f

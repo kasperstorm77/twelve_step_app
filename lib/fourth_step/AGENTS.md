@@ -21,7 +21,8 @@ original app, so it owns the lowest type IDs. See
   `'null'` everywhere.
 - **`category` serializes as the enum `.name`** (`resentment` / `fear`
   / `harms` / `sexualHarms`), not the index; missing/null → `resentment`.
-- **Order is higher = newer.** `reorderEntries` rebuilds every `order`;
+- **Order is higher = newer.** `reorderEntries` takes entry ids, because a
+  filtered list numbers only the rows it shows, and rebuilds every `order`;
   `InventoryService.migrateOrderValues()` runs at startup and after
   every restore — keep both calls.
 - **Restore imports `iAmDefinitions` before `entries`** (entries

@@ -15,6 +15,8 @@
 
 ## Done, newest first
 
+2026-12-23 | evening-day-rollover | Evening Ritual moves on to today when the app comes back, unless a day was picked or an entry is being written; a day opened from History shows its week in the calendar | -
+2026-12-23 | filtered-reorder | Dragging an entry in a filtered 4th Step list moves that entry; the hidden ones keep their order | -
 2026-12-23 | restore-keeps-old-reminders | After a restore, and at each start, the phone rings only the reminders in the list; a restore that rolls back leaves the schedule alone; tried on a Samsung and an iPhone | -
 2026-08-07 | 8th Step | The unreachable list was removed and the dialog got its own file | 458a2cb
 2026-01-18 | 4th Step | The CSV export opens correctly in a Danish Excel: semicolons and a byte order mark | c1e15fe

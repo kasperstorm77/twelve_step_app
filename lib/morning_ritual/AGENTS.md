@@ -34,10 +34,10 @@ days saved as `MorningRitualEntry`. See
 - **The calendar selection follows the clock on resume.** `MorningRitualHome`
   seeds `_selectedDay` from `DateTime.now()` once and lives for the app's
   lifetime, so on `AppLifecycleState.resumed` it runs
-  `services/selected_day_rollover.dart`: move to today only if the selection
+  `lib/shared/utils/selected_day_rollover.dart`, as Evening Ritual does: move to today only if the selection
   is still the auto-set one (never a day the user picked) and no ritual is
   running (a date change resets the runner).
-  [test/morning_ritual_day_rollover_test.dart](../../test/morning_ritual_day_rollover_test.dart)
+  [test/selected_day_rollover_test.dart](../../test/selected_day_rollover_test.dart)
   guards the rule.
 - **Early-completing a running timer records `skipped`**, not
   `completed`. Wake-lock is held **only** while a timer actively counts.

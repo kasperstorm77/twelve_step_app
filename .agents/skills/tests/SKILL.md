@@ -14,7 +14,7 @@ description: How to run, choose and write tests in this Flutter repository, with
 | Export, restore, a shared record or the reading catalogue changed | also `bash scripts/verify-cross-app-recovery.sh` |
 | Documents, history or memory changed | `python3 scripts/check-docs.py` |
 
-Every one ends with exit 0. The known unsteady test is in the plan as `runner-test-flake`; run its file alone before you blame a change, and never loosen its assertion.
+Every one ends with exit 0. When a test fails only sometimes, find the cause; never loosen its assertion.
 
 ## Which test guards what
 
@@ -25,8 +25,11 @@ Every one ends with exit 0. The known unsteady test is in the plan as `runner-te
 | Which side is newer, uploads | `sync_clock_catchup`, `no_auto_overwrite` |
 | Sign-in errors, file encoding | `drive_auth_error`, `drive_crud_decode` |
 | Local backup folder | `local_backup_directory` |
+| Newer data at start-up, dead tokens | `newer_data_prompt`, `drive_token_renewal` |
+| "Clear All Entries", reminders after a restore | `clear_all`, `restore_reminders` |
 | Morning Ritual | the `morning_ritual_*` and `morning_randomizer*` files |
-| Texts, dates, both languages | `localized_dates`, `naming_rule` |
+| Both rituals' calendar and day change | `ritual_calendar`, `selected_day_rollover` |
+| Texts, dates, both languages | `localized_dates`, `counted_texts`, `naming_rule` |
 | Screen edges, system bars | `edge_to_edge` |
 | Dragging rows, the calendar, page transitions | `reorder_by_drag`, `ritual_calendar`, `page_transition` |
 
@@ -42,7 +45,7 @@ Every one ends with exit 0. The known unsteady test is in the plan as `runner-te
 
 The test body runs on a fake clock; Hive's writes need the real one. A plain `tester.tap` that causes a write therefore hangs the tear-down.
 
-- Open boxes in `setUp`, and run every tap and seed write inside `tester.runAsync`. Copy the `act` helper from `test/morning_ritual_runner_test.dart`.
+- Open boxes in `setUp`, and run every press and seed write inside `tester.runAsync`. Copy the `act` and `press` helpers from `test/morning_ritual_runner_test.dart`: `press` runs the button's action, because a tap now and then does nothing in there. After a press that saves, wait with `writesDone` from the harness, not for a fixed time.
 - Draw Danish screens with the `GlobalMaterialLocalizations` delegates and `initializeDateFormatting()`.
 - Mock the channels for sound, vibration and keeping the screen awake; the same test shows how.
 

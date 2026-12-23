@@ -465,6 +465,39 @@ class BackupRestoreService {
   }
 
   // ---------------------------------------------------------------------------
+  // Clear All Data
+  // ---------------------------------------------------------------------------
+
+  /// Deletes everything the person has written, on this device only: the
+  /// backups in Drive stay, and nothing is uploaded. A safety backup is taken
+  /// first. Settings are kept.
+  static Future<void> clearAllData() async {
+    await createPreRestoreSafetyBackup();
+
+    await Hive.box<InventoryEntry>('entries').clear();
+    await Hive.box<IAmDefinition>('i_am_definitions').clear();
+    await Hive.box<Person>('people_box').clear();
+    await Hive.box<ReflectionEntry>('reflections_box').clear();
+    await Hive.box<GratitudeEntry>('gratitude_box').clear();
+    await Hive.box<BarrierPowerPair>('agnosticism_pairs').clear();
+    await Hive.box<RitualItem>('morning_ritual_items').clear();
+    await Hive.box<MorningRitualEntry>('morning_ritual_entries').clear();
+    await Hive.box<AppNotification>(
+      NotificationsService.notificationsBoxName,
+    ).clear();
+
+    // With no reminder left this cancels every one the phone still holds. A
+    // platform without the plugin throws; the next launch tries again.
+    try {
+      await NotificationsService.rescheduleAll();
+    } catch (e) {
+      if (kDebugMode) {
+        print('BackupRestoreService: rescheduleAll failed after clear - $e');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Full Restore Flow
   // ---------------------------------------------------------------------------
 

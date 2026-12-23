@@ -11,13 +11,18 @@
 #### The day
 - DO: move the calendar on resume only when the page chose the day itself and no ritual runs. A new date resets the runner, and a day the person picked is theirs.
 
-#### The test "start over keeps the day's reading"
+#### Tests that press a button of the runner
+- DO: run the button's `onPressed` inside `runAsync`, after checking that the button is in reach. A tap needs the test's clock and the Hive write the real one.
+- DO NOT: await what `onPressed` returns. "Start Over" waits for its dialog, so the test hangs.
+- DO NOT: write to a box in a test of `ritual_calendar_test.dart` when the page can be driven without. One such test made the file hang while closing the boxes; alone it passed.
 - DO NOT: tap the button again while waiting. The dialog closes on a tap beside it, and the second tap lands there.
 - DO NOT: only wait longer. Forty rounds (about 6 s) failed as often, so time is not the cause.
 - DO NOT: move the tap out of `runAsync`. The suite then hangs on the Hive write.
 
 ## Done, newest first
 
+2026-12-23 | finish-after-close | Leaving while a finished ritual is saved no longer gives an error, and the page still learns that it ended | -
+2026-12-23 | runner-test-flake | The runner's tests run the button's own action instead of a tap; tests that save wait for the boxes and not for a fixed time; twenty full runs in a row were green | -
 2026-08-27 | day rollover | The page follows the clock onto a new day when the app comes back | 53c2ad8
 2026-08-09 | Just for Today | The item editor offers Timer, Prayer and Just for Today side by side | 5a2fcaf
 2026-08-07 | sounds | The chosen sound is the one that plays; the default window is 05:00 to 09:00 everywhere; the reading catalogue is generated | 458a2cb

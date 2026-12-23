@@ -20,18 +20,12 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import '../../fourth_step/models/inventory_entry.dart';
-import '../../fourth_step/models/i_am_definition.dart';
-import '../../eighth_step/models/person.dart';
-import '../../evening_ritual/models/reflection_entry.dart';
-import '../../gratitude/models/gratitude_entry.dart';
-import '../../agnosticism/models/barrier_power_pair.dart';
-import '../../morning_ritual/models/ritual_item.dart';
-import '../../morning_ritual/models/morning_ritual_entry.dart';
 import '../localizations.dart';
 import '../services/all_apps_drive_service_impl.dart';
 import '../services/backup_restore_service.dart';
 import '../services/local_backup_service.dart';
 import '../services/sync_payload_builder.dart';
+import '../widgets/newer_data_prompt.dart';
 import 'foreign_import_dialog.dart';
 
 class DataManagementTab extends StatefulWidget {
@@ -289,9 +283,8 @@ class _DataManagementTabState extends State<DataManagementTab> {
       );
 
       if (shouldFetch == true && mounted) {
+        // Unblocks uploads itself, once the newer data is in place
         await _restoreFromBackup();
-        // After successful restore, unblock uploads
-        AllAppsDriveService.instance.unblockUploads();
       } else {
         // User chose to keep local data - unblock uploads so local changes sync
         AllAppsDriveService.instance.unblockUploads();
@@ -521,6 +514,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
 
   Future<void> _performSync() async {
     if (!_isSignedIn) return;
+    if (!await mayUploadNow(context) || !mounted) return;
 
     try {
       // Upload current data to Drive
@@ -580,7 +574,10 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             child: Text(t(context, 'continue')),
           ),
         ],
@@ -679,6 +676,11 @@ class _DataManagementTabState extends State<DataManagementTab> {
 
       final data = jsonDecode(content) as Map<String, dynamic>;
       final restoreResult = await _importData(data);
+
+      // Drive's data is in place, so the device may upload again
+      if (restoreResult.success && _isSignedIn) {
+        AllAppsDriveService.instance.unblockUploads();
+      }
 
       if (!mounted) return;
 
@@ -784,7 +786,10 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             child: Text(t(context, 'continue')),
           ),
         ],
@@ -1172,7 +1177,10 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
             child: Text(t(context, 'clear')),
           ),
         ],
@@ -1180,25 +1188,11 @@ class _DataManagementTabState extends State<DataManagementTab> {
     );
 
     if (confirmed == true) {
-      await _clearAllData();
+      await BackupRestoreService.clearAllData();
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(t(context, 'all_cleared'))));
     }
-  }
-
-  Future<void> _clearAllData() async {
-    // Create safety backup before destructive clear operation
-    await BackupRestoreService.createPreRestoreSafetyBackup();
-
-    await Hive.box<InventoryEntry>('entries').clear();
-    await Hive.box<IAmDefinition>('i_am_definitions').clear();
-    await Hive.box<Person>('people_box').clear();
-    await Hive.box<ReflectionEntry>('reflections_box').clear();
-    await Hive.box<GratitudeEntry>('gratitude_box').clear();
-    await Hive.box<BarrierPowerPair>('agnosticism_pairs').clear();
-    await Hive.box<RitualItem>('morning_ritual_items').clear();
-    await Hive.box<MorningRitualEntry>('morning_ritual_entries').clear();
   }
 }
