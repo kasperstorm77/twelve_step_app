@@ -21,6 +21,7 @@
 
 ## Done, newest first
 
+2026-12-23 | completed-day-reading | A finished day shows the reading in full on its own card, also when the step was skipped | -
 2026-12-23 | question-after-close | Answering "Start Over" or finishing a timer early after the page closed no longer gives an error | -
 2026-12-23 | finish-after-close | Leaving while a finished ritual is saved no longer gives an error, and the page still learns that it ended | -
 2026-12-23 | runner-test-flake | The runner's tests run the button's own action instead of a tap; tests that save wait for the boxes and not for a fixed time; twenty full runs in a row were green | -

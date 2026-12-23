@@ -14,10 +14,8 @@
 // --------------------------------------------------------------------------
 
 import 'dart:convert';
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import '../../fourth_step/models/inventory_entry.dart';
 import '../localizations.dart';
@@ -25,7 +23,9 @@ import '../services/all_apps_drive_service_impl.dart';
 import '../services/backup_restore_service.dart';
 import '../services/local_backup_service.dart';
 import '../services/sync_payload_builder.dart';
+import '../utils/file_dialogs.dart';
 import '../widgets/newer_data_prompt.dart';
+import '../widgets/privacy_policy_link.dart';
 import 'foreign_import_dialog.dart';
 
 class DataManagementTab extends StatefulWidget {
@@ -733,23 +733,17 @@ class _DataManagementTabState extends State<DataManagementTab> {
       final data = _prepareExportData();
       final jsonString = const JsonEncoder.withIndent('  ').convert(data);
 
-      final result = await FilePicker.platform.saveFile(
+      final result = await saveFileWithDialog(
         dialogTitle: t(context, 'export_data'),
         fileName:
             'twelve_steps_backup_${DateTime.now().toIso8601String().split('T')[0]}.json',
-        type: FileType.custom,
-        allowedExtensions: ['json'],
+        bytes: utf8.encode(jsonString),
       );
 
-      if (result != null) {
-        final file = File(result);
-        await file.writeAsString(jsonString);
-
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(t(context, 'export_success'))));
-        }
+      if (result != null && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(t(context, 'export_success'))));
       }
     } catch (e) {
       if (kDebugMode) print('Export failed: $e');
@@ -799,16 +793,8 @@ class _DataManagementTabState extends State<DataManagementTab> {
     if (confirmed != true) return;
 
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-      );
-
-      if (result == null) return;
-
-      final path = result.files.single.path!;
-      final file = File(path);
-      final jsonString = await file.readAsString();
+      final jsonString = await pickJsonFile();
+      if (jsonString == null) return;
       final data = jsonDecode(jsonString) as Map<String, dynamic>;
 
       // Classify before touching any box. Compatibility is available only for
@@ -1155,6 +1141,8 @@ class _DataManagementTabState extends State<DataManagementTab> {
           ),
           child: Text(t(context, 'clear_all')),
         ),
+        const SizedBox(height: 16),
+        const PrivacyPolicyLink(),
       ],
     );
   }

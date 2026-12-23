@@ -928,7 +928,21 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
     );
   }
 
+  /// The step of [entry] that offered the day's reading, done or skipped.
+  RitualItemRecord? _readingOfTheDay(MorningRitualEntry entry) {
+    for (final record in entry.items) {
+      if (record.selectedContentText == null ||
+          record.status == RitualItemStatus.missed) {
+        continue;
+      }
+      final item = MorningRitualService.getRitualItemById(record.ritualItemId);
+      if (item?.randomizerSourceId != null) return record;
+    }
+    return null;
+  }
+
   Widget _buildCompletedView(MorningRitualEntry entry) {
+    final reading = _readingOfTheDay(entry);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -971,6 +985,30 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
             ),
           ),
           const SizedBox(height: 16),
+          if (reading != null) ...[
+            Card(
+              key: const ValueKey('reading-of-the-day'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      reading.ritualItemName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _historyReadingText(reading),
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           ...entry.items.map(
             (record) => Card(
               margin: const EdgeInsets.only(bottom: 8),
@@ -999,7 +1037,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                     // language when the option is still in the catalog, so
                     // history follows the EN/DA switch; otherwise the stored
                     // snapshot stands (it may come from the other app).
-                    if (record.selectedContentText != null)
+                    if (record.selectedContentText != null && record != reading)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
@@ -1010,7 +1048,8 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                       ),
                   ],
                 ),
-                isThreeLine: record.selectedContentText != null,
+                isThreeLine:
+                    record.selectedContentText != null && record != reading,
               ),
             ),
           ),

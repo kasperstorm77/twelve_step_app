@@ -31,6 +31,7 @@ An ordered list of ritual items: *timer* (a countdown that rings at the end) and
 
 - One reading is drawn when the day's ritual starts and held in the draft; resume, previous and start over show the same one.
 - The completed or skipped record stores `selectedContentId` and `selectedContentText`, both or neither. Other items and missed days store neither.
+- A finished day shows its reading in full on a card of its own, done or skipped, as long as the item exists.
 - History shows a known reading in the current language and otherwise the stored text.
 - An unknown source is kept and falls back to the item's own text. A source is never blank, and only a prayer has one: changing the item to a timer clears it.
 - At most one item has a source, and `sortOrder` over all items is unique and contiguous from zero. Delete, reorder, startup and restore all keep it so.
@@ -53,7 +54,7 @@ Reminders, daily or on chosen weekdays, each with sound, vibration and an on/off
 
 ### 1.8 The shell (`lib/main.dart`, `lib/app/`, `lib/shared/`)
 
-Start-up, routing, the app switcher, Data Management (sign-in, backups, sync switch and status, and General Settings with the auto-load window), help, localization, and the backup engine.
+Start-up, routing, the app switcher, Data Management (sign-in, backups, sync switch and status, the link to the privacy policy, and General Settings with the auto-load window), help, localization, and the backup engine.
 
 The app has one name, **12 Steps App**, in [`appDisplayName`](../lib/shared/app_identity.dart); the Android label, `CFBundleDisplayName` and the window title are equal to it in both languages. In the stores it is "12 Steps App" in English and "12 Trins App" in Danish. No text the public can read names the fellowship. [`naming_rule_test.dart`](../test/naming_rule_test.dart) checks both.
 

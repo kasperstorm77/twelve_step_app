@@ -26,6 +26,7 @@
 
 ## Done, newest first
 
+2026-12-23 | export-without-4th-step | "Export to JSON" on phones no longer refuses when the 4th Step is empty; the file holds every tool, as on desktop | -
 2026-12-23 | failed-upload-as-success | An upload that did not reach Drive is stored as failed, on desktop and when a phone has no access; on desktop "sync complete" waits for Drive | -
 2026-12-23 | change-during-upload | A change made while an upload runs is sent right after it, or at the next start when the app was closed | -
 2026-12-23 | clear-all-empty-backup | "Clear All Entries" after a change that was not sent yet no longer sends an empty backup, neither at once nor at the next start, and the old upload error goes away | -

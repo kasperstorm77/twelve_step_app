@@ -7,7 +7,7 @@ description: Runs a whole production release of 12 Steps App from one commit - A
 
 A release goes to customers: Google Play production and the App Store. The closed Play track and TestFlight are steps on the way, never the goal. macOS, Windows and Linux are not released.
 
-The owner's order is the go for the whole release: the version, the commit, the push, the uploads and Play production. Go through without asking again. Two steps are the owner's own: "Submit for Review" at Apple, and a permission a store refuses.
+The owner's order is the go for the whole release: the version, the commit, the push, the uploads and Play production. "Submit for Review" at Apple is part of it. Go through without asking again. Only a permission a store refuses is the owner's own step.
 
 Facts about stores, keys and clients are in `docs/deployment.md`; what the stores hide is in `docs/research/play-api.md` and `docs/research/app-store-connect.md`. Each script explains itself with `-h`.
 
@@ -47,7 +47,8 @@ bash scripts/appstore-status.sh
 - **Version:** by R2, in `pubspec.yaml`.
 - **Notes:** a new block on top of `release.md`, `X.Y.Z - YYYY-MM-DD:` with `<en-GB>` and `<da-DK>`, at most 500 characters each. Take them from `docs/history/` and the commits since customers' version, not since the last upload. Say what the person notices, not what was wrong in the code.
 - **Store texts:** read `docs/play_store-retain/PLAY_STORE_DESCRIPTIONS.md` against the app. Each claim holds and each tool has the name the app shows.
-- **Pictures:** new ones only when a shown screen changed, see `docs/deployment.md` "Store pictures".
+- **Privacy policy:** read <https://storm-ish.dk/twelve-steps/privacy.html> line by line, in both languages, against what the app stores, sends and asks for, packages and permissions included. Correct the page before the release.
+- **Pictures:** look at every one on the store pages, both languages, phone and iPad, against this version. Take a changed screen again, see `docs/deployment.md` "Store pictures".
 - Commit on `main` as `release: X.Y.Z+BUILD` and push. This commit is the release commit.
 
 ## 3. Checks and builds
@@ -60,7 +61,7 @@ flutter test
 bash scripts/verify-cross-app-recovery.sh
 ```
 
-A red check stops the release: fix the cause, commit, and start step 3 again. `flutter test` has one known unsteady test, named in the plan; run its file alone, and count it as green only when it passes there.
+A red check stops the release: fix the cause, commit, and start step 3 again.
 
 Then the builds, one after the other because they share the build folder:
 
@@ -93,12 +94,14 @@ bash scripts/create-appstore-version.sh --yes
 bash scripts/attach-appstore-build.sh --yes
 bash scripts/set-appstore-release-notes.sh --yes
 bash scripts/appstore-status.sh
+bash scripts/submit-appstore-version.sh
+bash scripts/submit-appstore-version.sh --yes
 ```
 
 - Apple works on an upload for some minutes. `attach-appstore-build.sh` refuses a build that is not `VALID`; wait and run it again.
 - `create-appstore-version.sh` stops when an older version is still open, since Apple allows one. One in review keeps its place (R6): put this version in the plan as a task and send it when the other is on sale.
 - The status must show this version with this build, pictures in both languages and nothing missing. `bash scripts/publish-appstore-listing.sh` shows the texts, name and policy address against the document and `--yes` writes them on the open version; pictures are uploaded in App Store Connect.
-- Then the owner presses Submit for Review: App Store Connect, 12 Steps App, version X.Y.Z, "Add for Review", "Submit". Give exactly that path.
+- `submit-appstore-version.sh` names the version, build, notes and pictures and stops when one is missing. The dry run passes first; `--yes` submits and reads the state back. If the read-back fails, look in App Store Connect before you run it again.
 
 ## 6. Until Apple approves
 

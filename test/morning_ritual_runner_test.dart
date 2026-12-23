@@ -375,6 +375,15 @@ void main() {
     }
   });
 
+  /// The card with the day's reading: the practice's name above the text.
+  Finder readingCard(String text) => find.ancestor(
+    of: find.text(text),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Card && widget.key == const ValueKey('reading-of-the-day'),
+    ),
+  );
+
   testWidgets('skipping still records the reading that was offered', (
     tester,
   ) async {
@@ -397,9 +406,56 @@ void main() {
     await press(tester, 'Complete');
     await press(tester, 'Complete');
 
-    // The completed view replaces the runner for the same day.
+    // The completed view replaces the runner for the same day. The reading
+    // stands in full on its own card, and not once more in the list.
     expect(find.text(shown), findsOneWidget);
+    expect(readingCard(shown), findsOneWidget);
   });
+
+  testWidgets('a skipped reading stays to be read', (tester) async {
+    await pumpRunner(tester);
+    await press(tester, 'Start Ritual');
+    final shown = shownReading();
+    await press(tester, 'Skip');
+    await press(tester, 'Complete');
+
+    expect(readingCard(shown), findsOneWidget);
+  });
+
+  for (final (name, status, deleted) in [
+    ('a missed step', RitualItemStatus.missed, false),
+    ('a practice that was deleted', RitualItemStatus.completed, true),
+  ]) {
+    testWidgets('$name has no card of its own', (tester) async {
+      const text = 'What was read';
+      await tester.runAsync(() async {
+        if (deleted) {
+          await Hive.box<RitualItem>('morning_ritual_items').delete('jft');
+        }
+        final today = DateTime.now();
+        await Hive.box<MorningRitualEntry>('morning_ritual_entries').put(
+          'today',
+          MorningRitualEntry(
+            id: 'today',
+            date: DateTime(today.year, today.month, today.day),
+            items: [
+              RitualItemRecord(
+                ritualItemId: 'jft',
+                ritualItemName: 'Just for Today',
+                status: status,
+                selectedContentId: 'gone-from-the-catalog',
+                selectedContentText: text,
+              ),
+            ],
+          ),
+        );
+      });
+      await pumpRunner(tester);
+
+      expect(find.text(text), findsOneWidget, reason: 'the list keeps it');
+      expect(readingCard(text), findsNothing);
+    });
+  }
 
   testWidgets('a Danish ritual draws and records Danish text', (tester) async {
     await pumpRunner(tester, locale: 'da');

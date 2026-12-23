@@ -7,37 +7,58 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
+| [import-warning-text](#import-warning-text) | The import warning names the wrong data | all | routine | open |
 | **Need to have** | | | | |
-| [play-production-permission](#play-production-permission) | Let the script release to Play production | Android | routine | waits for the owner |
+| [policy-review](#policy-review) | Review the privacy policy before the next release | all | standard | open |
+| [picture-review](#picture-review) | Review the store pictures before the next release | Android, iOS | standard | open |
 | [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | waits for the owner |
 | [ipad-pictures](#ipad-pictures) | The iPad pictures on the App Store are empty | iOS | standard | built |
-| [policy-in-app](#policy-in-app) | A link to the privacy policy in the app | all | standard | open |
-| [old-kotlin-plugins](#old-kotlin-plugins) | Six packages use Kotlin's old plugin | Android | routine | open |
-| [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | waits for the owner |
+| [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | built |
 | **Nice to have** | | | | |
-| [completed-day-reading](#completed-day-reading) | Show the day's reading when the ritual is done | all | standard | open |
-| [reorder-coverage](#reorder-coverage) | Test two reorder paths on real boxes | tests | standard | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
-| [unused-code](#unused-code) | Remove unused code and packages | all | routine | open |
+| [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
 ## Questions for the owner
 
-- **play-production-permission:** grant the permission in Play Console, described in the task.
-- **app-store-submit:** may a script press "Submit for Review" once a release is ordered? Recommended: yes.
+None.
 
 ## Bugs
 
+### import-warning-text
+
+- [ ] **The import warning names the wrong data** (all, routine)
+  - **What:** the question before a JSON import says in English that entries and "I Am" definitions are replaced, and in Danish that the data comes from Google Drive. The import replaces every tool the file holds.
+  - **Why:** someone can say yes without knowing that the other tools are replaced too.
+  - **Done when:**
+    - [ ] both languages say that everything is replaced by what the file holds
+  - **State:** open.
+  - **Next:** reword the text in `localizations.dart`.
+
 ## Need to have
 
-### play-production-permission
+### policy-review
 
-- [ ] **Let the script release to Play production** (Android, routine)
-  - **What:** in Play Console, Users & permissions, give the service account "Release to production, exclude devices, and use Play App Signing" for this app.
-  - **Why:** without it `promote-play-release.sh` gets HTTP 403 and the owner releases by hand.
+- [ ] **Review the privacy policy before the next release** (all, standard)
+  - **What:** read <https://storm-ish.dk/twelve-steps/privacy.html> line by line against what the app stores, sends and asks for.
+  - **Why:** the owner's order of 2026-12-23. The release waits for it.
   - **Done when:**
-    - [ ] `bash scripts/promote-play-release.sh` (a dry run) passes validation
-  - **State:** waits for the owner.
-  - **Next:** the permission.
+    - [ ] each claim is held against the code, the Android manifest and the iOS `Info.plist`, packages included
+    - [ ] English and Danish say the same
+    - [ ] the data answers in Play Console and App Store Connect agree with it
+    - [ ] what is wrong is corrected on the page
+  - **State:** open.
+  - **Next:** list what the app stores, sends and asks for, on the commit to be released.
+
+### picture-review
+
+- [ ] **Review the store pictures before the next release** (Android, iOS, standard)
+  - **What:** hold every picture in both stores, both languages, phone and iPad, against the app that is released.
+  - **Why:** the owner's order of 2026-12-23. The release waits for it. The finished Morning Ritual and the buttons of a running one look different now.
+  - **Done when:**
+    - [ ] each picture is looked at on the page itself
+    - [ ] one that no longer matches is taken again, see [deployment.md](deployment.md#store-pictures)
+  - **State:** open.
+  - **Next:** after the last change to a screen; together with `ipad-pictures`.
 
 ### store-pages
 
@@ -65,63 +86,19 @@ Open work only: the index, the questions for the owner, then each task. How a ta
   - **State:** made, not uploaded.
   - **Next:** upload them in App Store Connect with the next version, beside the iPhone pictures. `build/` is not in Git, so `flutter clean` deletes them; [deployment.md](deployment.md#store-pictures) says how to make them again.
 
-### policy-in-app
-
-- [ ] **A link to the privacy policy in the app** (all, standard)
-  - **What:** Google Play asks for the policy inside the app as well as on the store page. The app has no such link.
-  - **Why:** Play can refuse an update without it.
-  - **Done when:**
-    - [ ] Data Management has a link, in both languages, that opens the page in the browser
-    - [ ] a widget test finds it
-  - **State:** open.
-  - **Next:** `url_launcher` is already used by the desktop sign-in.
-
-### old-kotlin-plugins
-
-- [ ] **Six packages use Kotlin's old plugin** (Android, routine)
-  - **What:** `device_info_plus`, `file_picker`, `flutter_file_dialog`, `flutter_timezone`, `package_info_plus` and `wakelock_plus` apply the Kotlin plugin themselves. Flutter warns that a later version refuses that. `android/gradle.properties` and `android/build.gradle.kts` hold settings for old packages, with the reason beside each.
-  - **Why:** a later Flutter stops the Android build.
-  - **Done when:**
-    - [ ] the packages are at versions without the warning, and the settings that are no longer needed are gone
-  - **State:** open.
-  - **Next:** `flutter pub outdated`.
-
 ### app-store-submit
 
 - [ ] **Submit to App Review by script** (iOS, standard)
-  - **What:** a script beside `attach-appstore-build.sh` that submits the prepared version, with a dry run and a read-back.
-  - **Why:** it is the one step of a release that is done by hand in App Store Connect.
+  - **What:** `submit-appstore-version.sh` submits the prepared version once the owner has ordered the release.
+  - **Why:** it was the one step of a release done by hand in App Store Connect.
   - **Done when:**
-    - [ ] the dry run names the version, its build, notes and pictures, and refuses when one is missing
-    - [ ] `--yes` submits and reads the state back
-    - [ ] the `release` skill uses it
-  - **State:** waits for the owner's answer above.
-  - **Next:** the answer. `../meloa/scripts/lib/asc-review.mjs` shows the calls.
+    - [x] the dry run names the version, its build, notes and pictures, and refuses when one is missing
+    - [x] the `release` skill uses it
+    - [ ] `--yes` has submitted a version and read the state back
+  - **State:** built and tried against a made-up App Store; no version is waiting to be submitted.
+  - **Next:** the next release.
 
 ## Nice to have
-
-### completed-day-reading
-
-- [ ] **Show the day's reading when the ritual is done** (all, standard)
-  - **What:** `_buildCompletedView` in `morning_ritual_today_tab.dart` shows the Just for Today text under the practice's name, as Emotional Sobriety does.
-  - **Why:** the text is meant to be carried into the day, and now it is a small line in a list.
-  - **Done when:**
-    - [ ] it shows the stored text through `_historyReadingText`, also when the step was skipped
-    - [ ] the item is found by its `randomizerSourceId`; a missed step or a deleted item shows nothing
-    - [ ] no stored field or key changes, and the cross-app gate passes
-  - **State:** open.
-  - **Next:** a widget test for a completed and a skipped step.
-
-### reorder-coverage
-
-- [ ] **Test two reorder paths on real boxes** (tests, standard)
-  - **What:** no test runs `InventoryService.reorderEntries` or Agnosticism's archive, restore and delete.
-  - **Why:** the order and the limit of five are rules, and only this code holds them.
-  - **Done when:**
-    - [ ] at least three rows, a middle one moved, on a real box, like `test/morning_ritual_reorder_test.dart`
-    - [ ] each test fails when the function does nothing
-  - **State:** open.
-  - **Next:** Agnosticism first.
 
 ### desktop-alarm-sound
 
@@ -133,12 +110,13 @@ Open work only: the index, the questions for the owner, then each task. How a ta
   - **State:** open; desktop is not released.
   - **Next:** wait until desktop is in scope.
 
-### unused-code
+### macos-file-dialogs
 
-- [ ] **Remove unused code and packages** (all, routine)
-  - **What:** nothing uses `lib/shared/utils/sync_utils.dart`, `lib/shared/services/app_version_service.dart` or `scripts/increment_version.dart`; some packages in `pubspec.yaml` have no import.
-  - **Why:** each is read, updated and shipped for nothing.
+- [ ] **Export and import on macOS** (desktop, routine)
+  - **What:** both files in `macos/Runner/*.entitlements` lack `com.apple.security.files.user-selected.read-write`, so `file_picker` stops with an error before the window opens. `flutter build macos` also moves the project to macOS 12 and Swift packages; those edits are not committed.
+  - **Why:** export, import and CSV cannot work on a Mac. The fault is older than `file_picker` 13.
   - **Done when:**
-    - [ ] the files and the unused packages are gone, and Android, iOS and macOS build
-  - **State:** open.
-  - **Next:** list the packages without an import.
+    - [ ] a backup is exported and imported on a Mac
+    - [ ] the project change is committed, with macOS 12 as the oldest version
+  - **State:** open; desktop is not released.
+  - **Next:** wait until desktop is in scope.

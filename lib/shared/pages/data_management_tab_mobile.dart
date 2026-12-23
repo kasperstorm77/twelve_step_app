@@ -2,14 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import '../../fourth_step/models/inventory_entry.dart';
 import '../localizations.dart';
+import '../utils/file_dialogs.dart';
 import '../utils/platform_helper.dart';
 
 // Platform-specific imports
-import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
 // Services
 import '../services/google_sign_in_wrapper.dart';
@@ -19,6 +18,7 @@ import 'foreign_import_dialog.dart';
 import '../services/local_backup_service.dart';
 import '../services/sync_payload_builder.dart';
 import '../widgets/newer_data_prompt.dart';
+import '../widgets/privacy_policy_link.dart';
 import '../widgets/sync_status.dart';
 
 // Google Drive scopes
@@ -946,46 +946,18 @@ class _DataManagementTabState extends State<DataManagementTab> {
 
   Future<void> _exportJson() async {
     final messenger = ScaffoldMessenger.of(context);
-    if (widget.box.isEmpty) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('${t(context, 'entries_title')}: 0')),
-      );
-      return;
-    }
-
     try {
       // Use centralized SyncPayloadBuilder for consistent export format
       final exportData = SyncPayloadBuilder.buildPayload();
       final jsonString = const JsonEncoder.withIndent('  ').convert(exportData);
       final bytes = Uint8List.fromList(utf8.encode(jsonString));
 
-      String? savedPath;
-
-      // Platform-specific file save dialog
-      if (PlatformHelper.isMobile) {
-        // Mobile: Use flutter_file_dialog
-        final params = SaveFileDialogParams(
-          data: bytes,
-          fileName:
-              'inventory_export_${DateTime.now().millisecondsSinceEpoch}.json',
-        );
-        savedPath = await FlutterFileDialog.saveFile(params: params);
-      } else if (PlatformHelper.isDesktop || PlatformHelper.isWeb) {
-        // Desktop/Web: Use file_picker
-        savedPath = await FilePicker.platform.saveFile(
-          dialogTitle: t(context, 'save_json_export'),
-          fileName:
-              'inventory_export_${DateTime.now().millisecondsSinceEpoch}.json',
-          type: FileType.custom,
-          allowedExtensions: ['json'],
-        );
-
-        // On desktop, file_picker returns path but doesn't write the file
-        if (savedPath != null &&
-            (PlatformHelper.isDesktop || PlatformHelper.isWeb)) {
-          await File(savedPath).writeAsBytes(bytes);
-        }
-      }
+      final savedPath = await saveFileWithDialog(
+        dialogTitle: t(context, 'save_json_export'),
+        fileName:
+            'inventory_export_${DateTime.now().millisecondsSinceEpoch}.json',
+        bytes: bytes,
+      );
 
       if (savedPath != null) {
         if (!mounted) return;
@@ -1040,19 +1012,12 @@ class _DataManagementTabState extends State<DataManagementTab> {
 
       if (confirmImport != true) return;
 
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-      );
-      if (result == null || result.files.isEmpty) {
+      final jsonString = await pickJsonFile();
+      if (jsonString == null) {
         if (!mounted) return;
         messenger.showSnackBar(SnackBar(content: Text(t(context, 'cancel'))));
         return;
       }
-
-      final path = result.files.single.path!;
-      final file = File(path);
-      final jsonString = await file.readAsString();
 
       final payload = BackupRestoreService.parseJson(jsonString);
       if (payload == null) {
@@ -1477,6 +1442,8 @@ class _DataManagementTabState extends State<DataManagementTab> {
             onPressed: _clearAllEntries,
             child: Text(t(context, 'clear_all')),
           ),
+          const SizedBox(height: 16),
+          const PrivacyPolicyLink(),
         ],
       ),
     );

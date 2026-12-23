@@ -68,9 +68,9 @@ The name is "12 Steps App" in English and "12 Trins App" in Danish in both store
 | Google Play | `scripts/publish-play-listing.sh --dry-run`, then `--yes` | at any time; `--pictures <folder>` replaces the pictures and `--remove <language>/<type>` empties a set |
 | App Store | `scripts/publish-appstore-listing.sh`, then `--yes` | the promotional text at any time; name, subtitle, policy address, description and keywords only on a version that is being prepared |
 
-By hand: the pictures in App Store Connect, and the policy address of Google Play in Play Console, App content. `scripts/appstore-status.sh` shows what a submission would contain.
+By hand: the pictures in App Store Connect, and the policy address of Google Play in Play Console, App content. `scripts/appstore-status.sh` shows what a submission would contain, and `scripts/submit-appstore-version.sh` sends it to Apple.
 
-The privacy policy is the page <https://storm-ish.dk/twelve-steps/privacy.html>, in English and Danish. A change in what the app stores or sends changes that page too.
+The privacy policy is the page <https://storm-ish.dk/twelve-steps/privacy.html>, in English and Danish; Data Management links to it. A change in what the app stores or sends changes that page too.
 
 ## Store pictures
 

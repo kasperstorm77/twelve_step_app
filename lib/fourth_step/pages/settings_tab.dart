@@ -1,15 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import '../../fourth_step/models/inventory_entry.dart';
 import '../../fourth_step/models/i_am_definition.dart';
 import '../services/i_am_service.dart';
 import '../../shared/localizations.dart';
-import '../../shared/utils/platform_helper.dart';
+import '../../shared/utils/file_dialogs.dart';
 import '../../shared/services/app_settings_service.dart';
 
 class SettingsTab extends StatefulWidget {
@@ -458,25 +455,11 @@ class _SettingsTabState extends State<SettingsTab> {
       final fileName =
           'fourth_step_export_${DateTime.now().millisecondsSinceEpoch}.csv';
 
-      String? savedPath;
-
-      if (PlatformHelper.isMobile) {
-        // Mobile: Use flutter_file_dialog
-        final params = SaveFileDialogParams(data: bytes, fileName: fileName);
-        savedPath = await FlutterFileDialog.saveFile(params: params);
-      } else if (PlatformHelper.isDesktop) {
-        // Desktop: Use file_picker
-        savedPath = await FilePicker.platform.saveFile(
-          dialogTitle: t(context, 'export_csv'),
-          fileName: fileName,
-          type: FileType.custom,
-          allowedExtensions: ['csv'],
-        );
-
-        if (savedPath != null) {
-          await File(savedPath).writeAsBytes(bytes);
-        }
-      }
+      final savedPath = await saveFileWithDialog(
+        dialogTitle: t(context, 'export_csv'),
+        fileName: fileName,
+        bytes: bytes,
+      );
 
       if (savedPath != null) {
         if (!context.mounted) return;

@@ -2,10 +2,8 @@
 # appstore-status.sh — read-only: what would I be submitting to the App Store?
 #
 # Prints every recent version, its state, the BUILD attached to it, and each
-# locale's screenshot count and keywords. Submitting is deliberately not
-# automated — it puts the app in front of reviewers and then the public, which
-# is the owner's call. This exists so that call is made with the facts, because
-# the pending version's attached build can quietly be several builds old.
+# locale's screenshot count and keywords, because the pending version's attached
+# build can quietly be several builds old. submit-appstore-version.sh submits.
 #
 # Usage: bash scripts/appstore-status.sh
 # Credentials: ./local_files/AuthKey_<KEYID>.p8 + ./local_files/asc_issuer (git-ignored), the same pair

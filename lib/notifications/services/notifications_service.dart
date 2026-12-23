@@ -26,7 +26,8 @@ class NotificationsService {
 
     // Get the device's actual timezone
     try {
-      final timezoneName = await FlutterTimezone.getLocalTimezone();
+      final timezoneName =
+          (await FlutterTimezone.getLocalTimezone()).identifier;
       tz.setLocalLocation(tz.getLocation(timezoneName));
       if (kDebugMode) {
         print('NotificationsService: Using timezone $timezoneName');

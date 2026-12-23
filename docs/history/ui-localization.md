@@ -25,6 +25,7 @@
 
 ## Done, newest first
 
+2026-12-23 | policy-in-app | Data Management links to the privacy policy on phones and desktop; without a browser the address is shown | -
 2026-12-23 | start-over-contrast | "Start Over", "Complete", "Skip" and the two import buttons have colours that can be read | -
 2026-12-23 | calendar-month-button | "Month" opens the month and picking a day closes it; both pages scroll below it on a small phone, and a phone on its side has only the week | -
 2026-12-23 | count-of-one | Texts with a number put it after a label ("Entries: 1") | -

@@ -20,12 +20,16 @@
 #### Builds
 - DO: look at the bundle's own time and version after a build. A failed build left an old bundle that looked new.
 - DO: keep `gradle-wrapper.properties` in Git. It holds the Gradle version, and an ignored one leaves the next machine with a build that fails.
+- DO NOT: raise `wakelock_plus` past 1.8.0 alone. 1.8.1 needs a newer `dbus` than `flutter_local_notifications` 18 takes, so both go together.
 
 #### Signing
 - DO: keep signing files in `local_files/`. The debug key there is the one registered with Google; with another, sign-in fails in debug builds.
 
 ## Done, newest first
 
+2026-12-23 | play-production-permission | The service account may release to production for this app; the dry run of `promote-play-release.sh` passes validation | -
+2026-12-23 | app-store-submit | `submit-appstore-version.sh` submits the prepared version, with a dry run | -
+2026-12-23 | old-kotlin-plugins, unused-code | No package applies the old Kotlin plugin and Android builds with the built-in one; six unused packages and three unused files are gone; one helper opens the file dialogs | -
 2026-12-23 | android-build-tools, r8-device-round | Android builds with Gradle 9.9.3, plugin 9.5.3 and Kotlin 2.4.21; the shrunk release build works on a Samsung with Android 16: a reminder rings and opens the closed app, Google sign-in, Fetch, upload and the timer's alarm | 8ad3112
 2026-12-23 | ios-scene-setup | The iPhone app uses Apple's scene life cycle and starts when built with the iOS 27 SDK; on an iPhone 17 Google sign-in, Fetch, upload and a reminder that opens the closed app work | 8ad3112
 2026-12-23 | Play page | Names, texts and seven phone pictures per language are live, the two old tablet pictures are gone; the App Store got its promotional text | -

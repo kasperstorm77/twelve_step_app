@@ -28,6 +28,9 @@ Every one ends with exit 0. When a test fails only sometimes, find the cause; ne
 | Newer data at start-up, dead tokens | `newer_data_prompt`, `drive_token_renewal` |
 | "Clear All Entries", reminders after a restore | `clear_all`, `restore_reminders` |
 | Morning Ritual | the `morning_ritual_*` and `morning_randomizer*` files |
+| Order in the 4th Step and Agnosticism | `reorder_by_drag`, `agnosticism_order` |
+| The privacy policy link | `privacy_policy_link` |
+| "Export to JSON" on the page | `json_export` |
 | Both rituals' calendar and day change | `ritual_calendar`, `selected_day_rollover` |
 | Texts, dates, both languages | `localized_dates`, `counted_texts`, `naming_rule` |
 | Screen edges, system bars | `edge_to_edge` |

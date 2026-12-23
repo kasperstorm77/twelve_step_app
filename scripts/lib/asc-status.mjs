@@ -1,11 +1,6 @@
 // asc-status.mjs — read-only: what state is the App Store version in, what
 // build is attached, and what is still missing before it can be submitted.
 //
-// Submitting is deliberately NOT automated. It is the one step that puts the
-// app in front of Apple's reviewers and then the public, and it is the owner's
-// call. This just answers "what would I be submitting, and is anything empty?"
-// so that call is made with the facts.
-//
 // Inputs (env): ASC_KEY (path to .p8), ASC_KEY_ID, ASC_ISSUER_ID,
 //   ASC_BUNDLE_ID (default dk.stormstyrken.twelvestepsapp).
 
@@ -115,5 +110,3 @@ for (const v of versions.data ?? []) {
     }
   }
 }
-
-console.log('\nSubmitting is a manual step in App Store Connect, on purpose.')

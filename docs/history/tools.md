@@ -15,6 +15,7 @@
 
 ## Done, newest first
 
+2026-12-23 | reorder-coverage | Agnosticism's archive, restore, delete and limit of five are tested on the real box; the drag tests hold the 4th Step | -
 2026-12-23 | evening-day-rollover | Evening Ritual moves on to today when the app comes back, unless a day was picked or an entry is being written; a day opened from History shows its week in the calendar | -
 2026-12-23 | filtered-reorder | Dragging an entry in a filtered 4th Step list moves that entry; the hidden ones keep their order | -
 2026-12-23 | restore-keeps-old-reminders | After a restore, and at each start, the phone rings only the reminders in the list; a restore that rolls back leaves the schedule alone; tried on a Samsung and an iPhone | -
