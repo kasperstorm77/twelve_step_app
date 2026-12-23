@@ -7,4 +7,4 @@
 - [The sibling app's checkout](sibling-checkout.md) — read it freely, change it only when the owner says so
 - [Several sessions, one folder](several-sessions.md) — look for others' edits, stage only your own paths
 - [Steps the session may not do](blocked-steps.md) — a push or a store upload can be refused; hand over the exact command
-- [iPhone, never a simulator](iphone-never-simulator.md) — try the app on the connected phone, and leave its data alone
+- [iPhone, never a simulator](iphone-never-simulator.md) — try the app on the connected phone, and leave the owner's data alone

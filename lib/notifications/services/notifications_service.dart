@@ -307,6 +307,13 @@ class NotificationsService {
     return safeBase + (weekday.clamp(1, 7));
   }
 
+  /// Every plugin id this reminder can be scheduled under.
+  static Set<int> _pluginIdsOf(AppNotification notification) => {
+    notification.notificationId,
+    for (var weekday = 1; weekday <= 7; weekday++)
+      _derivedNotificationId(notification.notificationId, weekday),
+  };
+
   static Future<void> cancel(AppNotification notification) async {
     await initialize();
 
@@ -318,11 +325,8 @@ class NotificationsService {
           'NotificationsService.cancel: Cancelling notification id=${notification.notificationId}',
         );
       }
-      await _plugin.cancel(notification.notificationId);
-      for (var weekday = 1; weekday <= 7; weekday++) {
-        await _plugin.cancel(
-          _derivedNotificationId(notification.notificationId, weekday),
-        );
+      for (final id in _pluginIdsOf(notification)) {
+        await _plugin.cancel(id);
       }
       if (kDebugMode) {
         print('NotificationsService.cancel: Successfully cancelled');
@@ -335,9 +339,28 @@ class NotificationsService {
     }
   }
 
+  /// Cancel what the phone still holds from reminders that are no longer in the
+  /// box. The phone keeps its own schedule, so a reminder a restore replaced
+  /// would ring on, and the person could not see or delete it.
+  static Future<void> _cancelUnlisted() async {
+    try {
+      final listed = box.values.expand(_pluginIdsOf).toSet();
+      for (final pending in await _plugin.pendingNotificationRequests()) {
+        if (!listed.contains(pending.id)) await _plugin.cancel(pending.id);
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('NotificationsService: cancelling old reminders failed: $e');
+      }
+      // The plugin's stored list can be stale; the listed ones still register.
+    }
+  }
+
+  /// Make the phone's schedule match the box.
   static Future<void> rescheduleAll() async {
     await initialize();
     await openBox();
+    await _cancelUnlisted();
 
     if (kDebugMode) {
       print(

@@ -23,8 +23,9 @@ weekdays, registered with the OS via `flutter_local_notifications`. See
 - **Alarms are inexact by design** (`inexactAllowWhileIdle`) — the app
   isn't an alarm clock and avoids `SCHEDULE_EXACT_ALARM`. Don't switch
   without a Play Store declaration.
-- **Restore must call `rescheduleAll()`** so imported reminders
-  re-register with the OS — `BackupRestoreService` does this; keep it.
+- **Restore must call `rescheduleAll()` after the data is committed,**
+  never inside the part that can roll back. It registers the list and
+  cancels every reminder the OS holds that is not in it.
 - `generateNotificationId()` must stay collision-free against the box.
 
 `AppHelpService` has a `notifications` case (purpose / creating a reminder /

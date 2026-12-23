@@ -49,7 +49,7 @@ Pairs of a *barrier* and a *power*, with the *connected fear* that holds the bar
 
 ### 1.7 Notifications (`lib/notifications/`)
 
-Reminders, daily or on chosen weekdays, each with sound, vibration and an on/off switch, registered with the operating system through `flutter_local_notifications` in the device's time zone. Alarms are inexact, so a reminder may arrive some minutes late. A restore registers every reminder again.
+Reminders, daily or on chosen weekdays, each with sound, vibration and an on/off switch, registered with the operating system through `flutter_local_notifications` in the device's time zone. Alarms are inexact, so a reminder may arrive some minutes late. The phone keeps its own schedule, so each start of the app and each finished restore makes it match the list: a reminder that is not in the list is cancelled, the others are registered again. A restore that rolls back does not touch the schedule.
 
 ### 1.8 The shell (`lib/main.dart`, `lib/app/`, `lib/shared/`)
 
@@ -170,7 +170,7 @@ Data Management lists Drive backups when signed in and local backups when not. A
 3. **Snapshot** every affected box, keys and values.
 4. **Write.** Each section in the file replaces its box; a section the file lacks leaves its box alone. "I Am" definitions go before entries. Sort orders are repaired. If a write throws, every box is put back.
 
-After success `lastModified` is saved, `DataRefreshService` rebuilds the screens, and reminders have been registered again; a failure to register is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup. `AppSettingsService.importFromSync` logs its own errors, so a failed preference write does not roll back.
+After success `lastModified` is saved, the phone's reminders are made to match the list, and `DataRefreshService` rebuilds the screens; a failure to register reminders is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup. `AppSettingsService.importFromSync` logs its own errors, so a failed preference write does not roll back.
 
 **Origin.** A native file is exactly `twelve-steps` / `8.0`, or has no `product` and at least one key only this app writes: `people`, `reflections`, `gratitude`, `gratitudeEntries`, `notifications` or `appSettings`. Anything else is refused before a safety backup or a write.
 

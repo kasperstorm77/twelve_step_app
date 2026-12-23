@@ -7,8 +7,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
-| [ios-scene-setup](#ios-scene-setup) | A new iPhone build closes at launch | iOS | hard | built |
-| [android-build-tools](#android-build-tools) | Android cannot be built with the current Flutter | Android | hard | built |
 | [newer-data-fetch-hides-failure](#newer-data-fetch-hides-failure) | A failed Fetch says it succeeded | all | hard | cause proven |
 | [mobile-read-token-recovery](#mobile-read-token-recovery) | Reading from Drive gives up on an expired token | Android, iOS | hard | cause proven |
 | [settings-restore-rollback](#settings-restore-rollback) | A failed preference write is not rolled back | all | hard | cause proven |
@@ -22,7 +20,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [runner-test-flake](#runner-test-flake) | The "start over" test fails now and then | tests | standard | cause proven |
 | **Need to have** | | | | |
 | [play-production-permission](#play-production-permission) | Let the script release to Play production | Android | routine | waits for the owner |
-| [r8-device-round](#r8-device-round) | Try the shrunk Android build on a phone | Android | standard | open |
 | [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | waits for the owner |
 | [ipad-pictures](#ipad-pictures) | The iPad pictures on the App Store are empty | iOS | standard | built |
 | [policy-in-app](#policy-in-app) | A link to the privacy policy in the app | all | standard | open |
@@ -43,30 +40,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 - **app-store-submit:** may a script press "Submit for Review" once a release is ordered? Recommended: yes.
 
 ## Bugs
-
-### ios-scene-setup
-
-- [ ] **A new iPhone build closes at launch** (iOS, hard)
-  - **What:** an app built with the iOS 27 SDK must use Apple's scene life cycle. `ios/Runner` does not, so iOS stops the app before the first screen (`UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption` in the phone's crash report).
-  - **Why:** no iPhone release can be built on this machine until it is done. Whether the App Store version starts on iOS 27 is not checked.
-  - **Done when:**
-    - [x] `Info.plist` has `UIApplicationSceneManifest`, and `AppDelegate` registers the plugins through `FlutterImplicitEngineDelegate`
-    - [x] a release build starts on the owner's iPhone and keeps running
-    - [ ] on the owner's iPhone: Google sign-in and back, and a reminder that opens the app
-    - [x] the project changes that Flutter's build makes in `ios/` and `android/gradle.properties` are read and kept or refused
-  - **State:** built; it starts on an iPhone 17 with iOS 27.2.1.
-  - **Next:** the owner signs in once on the iPhone, and one reminder is set and tapped.
-
-### android-build-tools
-
-- [ ] **Android cannot be built with the current Flutter** (Android, hard)
-  - **What:** Flutter 3.50.4 refuses Gradle older than 9.3.1. The build has Gradle 9.9.3, Android plugin 9.5.3 and Kotlin 2.4.21; no phone has run it.
-  - **Why:** no Android release can be built on this machine until it is done.
-  - **Done when:**
-    - [x] `bash scripts/build-aab.sh` ends with a release-signed bundle, without the flag that skips Flutter's check
-    - [ ] the app starts on an Android phone, with [r8-device-round](#r8-device-round)
-  - **State:** built.
-  - **Next:** [r8-device-round](#r8-device-round), with the next build that goes to `alpha`.
 
 ### newer-data-fetch-hides-failure
 
@@ -205,16 +178,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
     - [ ] `bash scripts/promote-play-release.sh` (a dry run) passes validation
   - **State:** waits for the owner.
   - **Next:** the permission.
-
-### r8-device-round
-
-- [ ] **Try the shrunk Android build on a phone** (Android, standard)
-  - **What:** build 118 is the first with R8. Shrinking can remove code that only runs on a device.
-  - **Why:** it must hold before customers get it.
-  - **Done when:**
-    - [ ] on a phone with a release build: a reminder rings, Google sign-in and a Drive backup work, a restore works, the timer's alarm sounds
-  - **State:** open, 118 is on the closed track.
-  - **Next:** install 118 from Play.
 
 ### store-pages
 

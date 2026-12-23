@@ -562,7 +562,25 @@ class BackupRestoreService {
         }
       }
 
-      // Step 5: Notify UI to refresh
+      // Step 5: Make the phone's schedule match the restored reminders. Only
+      // once the data is committed, so a restore that rolls back leaves the
+      // schedule alone. It can fail for reasons that have nothing to do with
+      // the backup (permission revoked, no timezone database, a platform with
+      // no plugin), and that is not a failed restore: the next launch tries
+      // again.
+      if (data['notifications'] is List) {
+        try {
+          await NotificationsService.rescheduleAll();
+        } catch (e) {
+          if (kDebugMode) {
+            print(
+              'BackupRestoreService: rescheduleAll failed after import - $e',
+            );
+          }
+        }
+      }
+
+      // Step 6: Notify UI to refresh
       try {
         Modular.get<DataRefreshService>().notifyDataRestored();
       } catch (e) {
@@ -572,7 +590,7 @@ class BackupRestoreService {
         }
       }
 
-      // Step 6: A compatibility import is now committed. Queue a fresh backup
+      // Step 7: A compatibility import is now committed. Queue a fresh backup
       // from the boxes so it carries this app's origin and combines the five
       // imported sections with every Twelve Steps-only section left intact.
       if (origin == BackupOrigin.emotionalSobriety) {
@@ -992,22 +1010,6 @@ class BackupRestoreService {
         }
         notificationsCount = notificationsBox.length;
         await afterSectionWriteForTest?.call('notifications');
-        // Re-register the imported reminders with the OS. This is a side
-        // effect, not part of storing the data: it can fail for reasons that
-        // have nothing to do with the backup (notification permission revoked,
-        // no timezone database, a platform with no plugin implementation).
-        // Unguarded, that would now roll back a restore whose DATA was
-        // perfectly good. The records are safe on disk either way; the worst
-        // case is a reminder that re-registers on next launch.
-        try {
-          await NotificationsService.rescheduleAll();
-        } catch (e) {
-          if (kDebugMode) {
-            print(
-              'BackupRestoreService: rescheduleAll failed after import - $e',
-            );
-          }
-        }
       }
 
       // App Settings (v8.0+)

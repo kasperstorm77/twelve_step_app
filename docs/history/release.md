@@ -26,6 +26,8 @@
 
 ## Done, newest first
 
+2026-12-23 | android-build-tools, r8-device-round | Android builds with Gradle 9.9.3, plugin 9.5.3 and Kotlin 2.4.21; the shrunk release build works on a Samsung with Android 16: a reminder rings and opens the closed app, Google sign-in, Fetch, upload and the timer's alarm | 8ad3112
+2026-12-23 | ios-scene-setup | The iPhone app uses Apple's scene life cycle and starts when built with the iOS 27 SDK; on an iPhone 17 Google sign-in, Fetch, upload and a reminder that opens the closed app work | 8ad3112
 2026-12-23 | Play page | Names, texts and seven phone pictures per language are live, the two old tablet pictures are gone; the App Store got its promotional text | -
 2026-12-23 | store texts for both | One document gives both stores their texts; `publish-appstore-listing.sh` compares and writes Apple's, `publish-play-listing.sh` also sends pictures | -
 2026-12-23 | aab-key-check-path | `build-aab.sh` checks the key file Gradle reads, `local_files/key.properties` | -
