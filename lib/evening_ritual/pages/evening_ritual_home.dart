@@ -1,12 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_modular/flutter_modular.dart';
 import '../services/reflection_service.dart';
 import '../../shared/localizations.dart';
-import '../../shared/services/app_switcher_service.dart';
-import '../../shared/services/app_help_service.dart';
+import '../../shared/widgets/app_bar_actions.dart';
 import '../../shared/models/app_entry.dart';
-import '../../shared/pages/data_management_page.dart';
-import '../../shared/services/locale_provider.dart';
 import '../../shared/utils/selected_day_rollover.dart';
 import '../../shared/widgets/day_calendar.dart';
 import 'evening_ritual_form_tab.dart';
@@ -44,7 +40,10 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed) _rollOverSelectedDay();
+    if (state != AppLifecycleState.resumed) return;
+    // Where an open form keeps yesterday, the rest of that day is locked now.
+    setState(() {});
+    _rollOverSelectedDay();
   }
 
   /// Follow the clock onto a new day. See [rolledOverSelectedDay] for the rule.
@@ -55,11 +54,15 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
       now: widget.now(),
       inProgress: _isEditing,
     );
-    if (today == null || !mounted) return;
+    if (today != null && mounted) _selectDay(today, today);
+  }
+
+  void _selectDay(DateTime day, DateTime focusedDay) {
     setState(() {
-      _selectedDay = today;
-      _focusedDay = today;
-      _autoSelectedDay = today;
+      _selectedDay = day;
+      _focusedDay = focusedDay;
+      // Picking today is no wish to stay on this date tomorrow.
+      if (sameDay(day, widget.now())) _autoSelectedDay = day;
     });
   }
 
@@ -71,98 +74,8 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
   }
 
   void _onDateSelected(DateTime date) {
-    setState(() {
-      _selectedDay = date;
-      _focusedDay = date;
-    });
+    _selectDay(date, date);
     _tabController.animateTo(0); // Go to form tab
-  }
-
-  void _changeLanguage(String langCode) {
-    final localeProvider = Modular.get<LocaleProvider>();
-    localeProvider.changeLocale(Locale(langCode));
-  }
-
-  void _openDataManagement() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const DataManagementPage()),
-    );
-    // Force rebuild after returning from Data Management
-    // to ensure restored data is displayed
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  Future<void> _showAppSwitcher() async {
-    final apps = AvailableApps.getAll(context);
-    final currentAppId = AppSwitcherService.getSelectedAppId();
-
-    await showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          t(context, 'select_app'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: apps.map((app) {
-              final isSelected = app.id == currentAppId;
-              return InkWell(
-                onTap: () async {
-                  if (app.id != currentAppId) {
-                    await AppSwitcherService.setSelectedAppId(app.id);
-                    if (!mounted) return;
-                  }
-                  if (!dialogContext.mounted) return;
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isSelected
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : null,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          app.name,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                fontWeight: isSelected ? FontWeight.w600 : null,
-                                color: isSelected
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -173,51 +86,11 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
           t(context, 'evening_ritual_title'),
           style: const TextStyle(fontSize: 18),
         ),
-        actions: [
-          // App Switcher Icon
-          IconButton(
-            icon: const Icon(Icons.apps),
-            tooltip: t(context, 'switch_app'),
-            onPressed: _showAppSwitcher,
-            visualDensity: VisualDensity.compact,
-          ),
-          // Help Icon
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: t(context, 'help'),
-            onPressed: () {
-              AppHelpService.showHelpDialog(
-                context,
-                AvailableApps.eveningRitual,
-              );
-            },
-            visualDensity: VisualDensity.compact,
-          ),
-          // Settings Icon
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () {
-              _openDataManagement();
-            },
-            visualDensity: VisualDensity.compact,
-          ),
-          // Language Selector
-          PopupMenuButton<String>(
-            onSelected: _changeLanguage,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'en',
-                child: Text(t(context, 'lang_english')),
-              ),
-              PopupMenuItem(
-                value: 'da',
-                child: Text(t(context, 'lang_danish')),
-              ),
-            ],
-            icon: const Icon(Icons.language),
-            padding: EdgeInsets.zero,
-          ),
-        ],
+        actions: appBarActions(
+          context,
+          appId: AvailableApps.eveningRitual,
+          onDataManagementClosed: () => setState(() {}),
+        ),
         bottom: TabBar(
           controller: _tabController,
           tabs: [
@@ -242,12 +115,7 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
                       focusedDay: _focusedDay,
                       selectedDay: _selectedDay,
                       hasEntry: ReflectionService.hasReflectionsForDate,
-                      onDaySelected: (selectedDay, focusedDay) {
-                        setState(() {
-                          _selectedDay = selectedDay;
-                          _focusedDay = focusedDay;
-                        });
-                      },
+                      onDaySelected: _selectDay,
                       onPageChanged: (focusedDay) {
                         setState(() {
                           _focusedDay = focusedDay;
@@ -257,11 +125,16 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
                   Expanded(
                     child: EveningRitualFormTab(
                       selectedDate: _selectedDay,
+                      now: widget.now,
                       onEditingChanged: (isEditing) {
-                        setState(() {
-                          _isEditing = isEditing;
-                        });
+                        setState(() => _isEditing = isEditing);
+                        // An entry begun yesterday held the page on that day.
+                        _rollOverSelectedDay();
                       },
+                      // Selected by the page: it moves on when that is done.
+                      onDraftOfEarlierDay: (day) => setState(() {
+                        _selectedDay = _focusedDay = _autoSelectedDay = day;
+                      }),
                     ),
                   ),
                 ],

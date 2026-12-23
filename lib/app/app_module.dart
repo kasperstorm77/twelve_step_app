@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import '../shared/services/locale_provider.dart';
 import '../shared/services/data_refresh_service.dart';
 import '../shared/pages/app_router.dart';
@@ -11,9 +10,6 @@ class AppModule extends Module {
     // Shared services - singleton instances
     i.addSingleton<LocaleProvider>(LocaleProvider.new);
     i.addSingleton<DataRefreshService>(DataRefreshService.new);
-
-    // Hive boxes - lazy singletons (shared across apps)
-    i.addLazySingleton<Box>(() => Hive.box('settings'));
   }
 
   @override
@@ -32,9 +28,11 @@ class AppHomePage extends StatelessWidget {
 
     return ValueListenableBuilder(
       valueListenable: dataRefreshService.revision,
-      builder: (context, _, __) {
-        return AppRouter();
-      },
+      // A new key builds the open tool anew. Hive numbers its records anew after
+      // a restore, so a page that kept the old number of the entry being edited
+      // would save over another entry. Dialogs and pages on top of the tool stay
+      // open: they find their record by its id when they save.
+      builder: (context, revision, _) => AppRouter(key: ValueKey(revision)),
     );
   }
 }

@@ -13,7 +13,8 @@ class GratitudeEntry extends HiveObject {
   @HiveField(2)
   late DateTime createdAt;
 
-  @HiveField(3)
+  // The first records were written without this field.
+  @HiveField(3, defaultValue: '')
   late String gratefulFor;
 
   GratitudeEntry({

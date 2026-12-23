@@ -11,8 +11,8 @@
 /// - `selected` differs from `autoSelected`: the user picked a day by hand —
 ///   never override that.
 /// - the calendar day has not changed: nothing to do.
-/// - the person is in the middle of something: changing the date would reset
-///   the running ritual or the form being filled in.
+/// - the person is in the middle of something: a running ritual and an open
+///   form belong to the day they were begun.
 DateTime? rolledOverSelectedDay({
   required DateTime selected,
   required DateTime autoSelected,
@@ -20,10 +20,11 @@ DateTime? rolledOverSelectedDay({
   required bool inProgress,
 }) {
   if (inProgress) return null;
-  if (!_sameDay(selected, autoSelected)) return null;
-  if (_sameDay(autoSelected, now)) return null;
+  if (!sameDay(selected, autoSelected)) return null;
+  if (sameDay(autoSelected, now)) return null;
   return now;
 }
 
-bool _sameDay(DateTime a, DateTime b) =>
+/// Whether both are on one calendar day, whatever the time.
+bool sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

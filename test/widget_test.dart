@@ -8,6 +8,10 @@
 
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show AndroidFlutterLocalNotificationsPlugin;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -24,6 +28,7 @@ import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
 import 'package:twelvestepsapp/gratitude/models/gratitude_entry.dart';
 import 'package:twelvestepsapp/agnosticism/models/barrier_power_pair.dart';
 import 'package:twelvestepsapp/notifications/models/app_notification.dart';
+import 'package:twelvestepsapp/notifications/services/notifications_service.dart';
 
 void _registerAdapter<T>(TypeAdapter<T> adapter) {
   if (!Hive.isAdapterRegistered(adapter.typeId)) {
@@ -92,5 +97,67 @@ void main() {
 
     // Basic smoke check: the app shell built without throwing.
     expect(find.byType(AppWidget), findsOneWidget);
+  });
+
+  testWidgets('coming back in another time zone moves the reminders', (
+    tester,
+  ) async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const plugin = MethodChannel('dexterous.com/flutter/local_notifications');
+    const timezone = MethodChannel('flutter_timezone');
+    var zone = 'Europe/Copenhagen';
+    final registeredIn = <Object?>[];
+    messenger
+      ..setMockMethodCallHandler(timezone, (_) async => zone)
+      ..setMockMethodCallHandler(plugin, (call) async {
+        if (call.method == 'zonedSchedule') {
+          registeredIn.add((call.arguments as Map)['timeZoneName']);
+        }
+        return switch (call.method) {
+          'initialize' => true,
+          'pendingNotificationRequests' => <Object?>[],
+          _ => null,
+        };
+      });
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(plugin, null)
+        ..setMockMethodCallHandler(timezone, null);
+    });
+    await tester.runAsync(() async {
+      await NotificationsService.box.add(
+        AppNotification(
+          notificationId: 1000,
+          title: 'Reminder',
+          body: '',
+          enabled: true,
+          scheduleType: NotificationScheduleType.daily,
+          timeMinutes: 8 * 60,
+        ),
+      );
+      await NotificationsService.initialize();
+    });
+    await tester.pumpWidget(
+      ModularApp(module: AppModule(), child: const AppWidget()),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    Future<void> leaveAndComeBack() async {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await leaveAndComeBack();
+    expect(registeredIn, isEmpty);
+    zone = 'America/New_York';
+    await leaveAndComeBack();
+    expect(registeredIn, ['America/New_York']);
   });
 }

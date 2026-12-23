@@ -80,27 +80,19 @@ class InventoryService {
   Future<void> addEntry(InventoryEntry entry) async {
     entry.order = _getNextOrder();
     await _box.add(entry);
-    AllAppsDriveService.instance.scheduleUploadFromBox(_box);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
-  // Update entry at index
-  Future<void> updateEntry(int index, InventoryEntry entry) async {
-    if (index >= 0 && index < _box.length) {
-      await _box.putAt(index, entry);
-      AllAppsDriveService.instance.scheduleUploadFromBox(_box);
-    }
+  /// Puts [entry] in the place of [old], which must be a record of the box.
+  Future<void> replaceEntry(InventoryEntry old, InventoryEntry entry) async {
+    await _box.put(old.key, entry);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
-  // Update entry by key (used for editing)
-  Future<void> updateEntryByKey(dynamic key, InventoryEntry entry) async {
-    await _box.put(key, entry);
-    AllAppsDriveService.instance.scheduleUploadFromBox(_box);
-  }
-
-  // Get entry by key
-  InventoryEntry? getEntryByKey(dynamic key) {
-    return _box.get(key);
-  }
+  /// The entry with [id], or null. Hive's own numbers are given out anew after
+  /// a restore; the id stays.
+  InventoryEntry? getEntryById(String? id) =>
+      _box.values.where((entry) => entry.id == id).firstOrNull;
 
   /// Moves the entry with id [movedId] to the place of the one with [targetId].
   ///
@@ -112,10 +104,6 @@ class InventoryService {
     final newIndex = entries.indexWhere((e) => e.id == targetId);
     if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
 
-    if (kDebugMode) {
-      print('InventoryService: Reordering from $oldIndex to $newIndex');
-    }
-
     // Reassign order values based on new positions
     // After reorder, rebuild order values from scratch
     final entry = entries.removeAt(oldIndex);
@@ -123,58 +111,16 @@ class InventoryService {
 
     // Assign new order values (highest to lowest)
     for (int i = 0; i < entries.length; i++) {
-      final newOrder = entries.length - i;
-      if (kDebugMode) {
-        print(
-          'InventoryService: Setting entry ${entries[i].id.substring(0, 8)} order to $newOrder (was ${entries[i].order})',
-        );
-      }
-      entries[i].order = newOrder;
+      entries[i].order = entries.length - i;
       await entries[i].save(); // HiveObject.save() updates in place
     }
 
-    if (kDebugMode) {
-      // Verify the save worked by reading back from box
-      final verifyEntries = getAllEntries();
-      print(
-        'InventoryService: After save, order values are: ${verifyEntries.map((e) => e.order).toList()}',
-      );
-    }
-
-    AllAppsDriveService.instance.scheduleUploadFromBox(_box);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
-  // Delete entry at index
-  Future<void> deleteEntry(int index) async {
-    if (index >= 0 && index < _box.length) {
-      await _box.deleteAt(index);
-      AllAppsDriveService.instance.scheduleUploadFromBox(_box);
-    }
+  Future<void> deleteEntry(InventoryEntry entry) async {
+    if (!entry.isInBox) return; // Replaced while the question was open.
+    await _box.delete(entry.key);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
-
-  // Delete entry by key
-  Future<void> deleteEntryByKey(dynamic key) async {
-    await _box.delete(key);
-    AllAppsDriveService.instance.scheduleUploadFromBox(_box);
-  }
-
-  // Clear all entries
-  Future<void> clearAllEntries() async {
-    await _box.clear();
-    AllAppsDriveService.instance.scheduleUploadFromBox(_box);
-  }
-
-  // Get entry at index
-  InventoryEntry? getEntryAt(int index) {
-    if (index >= 0 && index < _box.length) {
-      return _box.getAt(index);
-    }
-    return null;
-  }
-
-  // Get number of entries
-  int get entryCount => _box.length;
-
-  // Stream of entry changes
-  Stream<BoxEvent> get entriesStream => _box.watch();
 }

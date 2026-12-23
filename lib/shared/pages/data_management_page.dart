@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:hive_flutter/hive_flutter.dart';
-import '../../fourth_step/models/inventory_entry.dart';
 import 'data_management_tab.dart';
 import '../localizations.dart';
 import '../services/app_settings_service.dart';
@@ -22,13 +20,10 @@ class DataManagementPage extends StatelessWidget {
             ],
           ),
         ),
-        body: SafeArea(
+        body: const SafeArea(
           top: false,
           child: TabBarView(
-            children: [
-              DataManagementTab(box: Hive.box<InventoryEntry>('entries')),
-              const GeneralSettingsTab(),
-            ],
+            children: [DataManagementTab(), GeneralSettingsTab()],
           ),
         ),
       ),
@@ -43,7 +38,12 @@ class GeneralSettingsTab extends StatefulWidget {
   State<GeneralSettingsTab> createState() => _GeneralSettingsTabState();
 }
 
-class _GeneralSettingsTabState extends State<GeneralSettingsTab> {
+class _GeneralSettingsTabState extends State<GeneralSettingsTab>
+    with AutomaticKeepAliveClientMixin {
+  // A look at the other tab does not throw away what is not saved yet.
+  @override
+  bool get wantKeepAlive => true;
+
   bool _loadMorningRitualEnabled = false;
   // Same defaults the service uses — see AppSettingsService.
   TimeOfDay _morningStartTime = AppSettingsService.defaultMorningStartTime;
@@ -130,6 +130,7 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(

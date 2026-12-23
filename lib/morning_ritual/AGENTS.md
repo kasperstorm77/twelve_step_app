@@ -25,9 +25,20 @@ days saved as `MorningRitualEntry`. See
 - **The in-progress draft is device-local and NOT synced.** It lives in
   the `settings` box under `morning_ritual_progress`; only finished
   `MorningRitualEntry` records sync. `_resetRitual` must not clear the
-  draft; only `_finishRitual` does. `loadProgress` discards a previous
-  day's draft. [test/morning_ritual_progress_test.dart](../../test/morning_ritual_progress_test.dart)
+  draft: finishing does, and a ritual with no items left. `loadProgress`
+  discards a previous day's draft. [test/morning_ritual_progress_test.dart](../../test/morning_ritual_progress_test.dart)
   guards this — keep it green.
+- **A ritual belongs to the day it was started on** and is saved there, also
+  when it is finished after midnight. When the app comes back on a new day after
+  an hour or more and no timer runs, `dropRitualOfEarlierDay` ends it without
+  ringing. A look at the notifications or a message does not.
+- **Steps are known by item id, never by position:** Settings can move and
+  delete them in the middle of a ritual. The next step is the first item
+  without a record. The Today tab takes changes over when the person returns to
+  it, not while the box changes: a restore empties the box for a moment.
+- **The Today tab stays alive behind the other tabs,** or a look at History
+  would end the timer. It tells the page after every change of day whether a
+  ritual runs; the page hides the calendar by that.
 - **Auto-load fires at most once per calendar day** (`morning_ritual_last_forced_date`).
   Window is inclusive of start, exclusive of end. It runs in two places
   (main.dart after Drive sync, and `AppWidget` on resume) — keep both.
@@ -35,15 +46,19 @@ days saved as `MorningRitualEntry`. See
   seeds `_selectedDay` from `DateTime.now()` once and lives for the app's
   lifetime, so on `AppLifecycleState.resumed` it runs
   `lib/shared/utils/selected_day_rollover.dart`, as Evening Ritual does: move to today only if the selection
-  is still the auto-set one (never a day the user picked) and no ritual is
-  running (a date change resets the runner).
+  is still the auto-set one (never a day the user picked; today picked by hand
+  counts as auto-set) and no ritual is running.
   [test/selected_day_rollover_test.dart](../../test/selected_day_rollover_test.dart)
   guards the rule.
 - **Early-completing a running timer records `skipped`**, not
-  `completed`. Wake-lock is held **only** while a timer actively counts.
+  `completed`. Wake-lock is held **only** while a timer actively counts: every
+  way out of a running timer goes through `_releaseTimer`.
+- **The time left comes from the clock** (`_timerEnd`), not from counted ticks:
+  they stop while the phone sleeps. A timer that ended meanwhile rings when the
+  app is back. Stop puts back the full time, Pause keeps it.
 - **The timer-end alarm plays to its natural end** (`looping: false`) —
-  never force-stop it after a fixed delay. It is silenced by `_stopAlarmSound()` when the user advances
-  (complete/skip/previous/start over) or leaves the page (`dispose`).
+  never force-stop it after a fixed delay. It is silenced by `_stopAlarm()` when the user advances
+  (complete/skip/previous/start over) or leaves the page (`dispose`), which also ends the vibration.
 - **`soundId` selects the sound**, resolved by `services/alarm_sound.dart`
   (default / notification / alarm / ringtone). Only the alarm choice passes
   `asAlarm: true` — routing the quiet options through the alarm stream would
@@ -83,4 +98,6 @@ days saved as `MorningRitualEntry`. See
 
 ## Testing these screens
 Every step of the runner writes to Hive, so a plain `tester.tap` hangs the
-test. The `tests` skill has the way around it.
+test. The `tests` skill has the way around it. The timer's own buttons write
+nothing: press them on the fake clock, or its ticks need real seconds
+([test/morning_ritual_home_test.dart](../../test/morning_ritual_home_test.dart)).

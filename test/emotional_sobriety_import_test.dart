@@ -126,8 +126,6 @@ void main() {
 
     test('the summary names every dataset before anything is written', () {
       final summary = BackupRestoreService.describeForeignPayload(_fixture())!;
-      expect(summary.product, 'emotional-sobriety');
-      expect(summary.version, '1.0');
       expect(summary.sectionCounts, <String, int>{
         'iAmDefinitions': 1,
         'entries': 1,

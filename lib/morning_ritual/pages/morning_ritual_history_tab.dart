@@ -53,10 +53,6 @@ class MorningRitualHistoryTab extends StatelessWidget {
           );
         }
 
-        // Sort entries by date descending
-        final sortedEntries = allEntries.toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
-
         return ListView.builder(
           padding: EdgeInsets.fromLTRB(
             8,
@@ -64,9 +60,9 @@ class MorningRitualHistoryTab extends StatelessWidget {
             8,
             MediaQuery.of(context).padding.bottom + 32,
           ),
-          itemCount: sortedEntries.length,
+          itemCount: allEntries.length,
           itemBuilder: (context, index) {
-            final entry = sortedEntries[index];
+            final entry = allEntries[index];
             return _buildDateCard(context, entry);
           },
         );
@@ -294,12 +290,15 @@ class MorningRitualHistoryTab extends StatelessWidget {
           ),
           TextButton(
             onPressed: () async {
+              // The card and its context can be gone once it is deleted.
+              final messenger = ScaffoldMessenger.of(context);
+              final deleted = t(context, 'morning_ritual_entry_deleted');
               await MorningRitualService.deleteEntry(entry.id);
               if (!dialogContext.mounted) return;
               Navigator.of(dialogContext).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
+              messenger.showSnackBar(
                 SnackBar(
-                  content: Text(t(context, 'morning_ritual_entry_deleted')),
+                  content: Text(deleted),
                   duration: const Duration(seconds: 2),
                 ),
               );

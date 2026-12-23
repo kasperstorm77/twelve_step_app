@@ -25,6 +25,11 @@
 
 ## Done, newest first
 
+2026-12-23 | clear-all-data | "Clear All Entries" is called "Clear All Data", because it clears every tool; the question says what stays | -
+2026-12-23 | unused-texts | 56 texts that no screen shows are gone | -
+2026-12-23 | settings-tab-keeps | General Settings keeps what was typed after a look at the other tab | -
+2026-12-23 | language-after-restore | A restore shows the language of the backup at once; it came at the next start, as if the app changed by itself | -
+2026-12-23 | import-warning-text | The question before an import or a restore says in both languages that every tool the file or backup covers is replaced | -
 2026-12-23 | policy-in-app | Data Management links to the privacy policy on phones and desktop; without a browser the address is shown | -
 2026-12-23 | start-over-contrast | "Start Over", "Complete", "Skip" and the two import buttons have colours that can be read | -
 2026-12-23 | calendar-month-button | "Month" opens the month and picking a day closes it; both pages scroll below it on a small phone, and a phone on its side has only the week | -

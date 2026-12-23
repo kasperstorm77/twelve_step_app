@@ -4,48 +4,12 @@ import '../models/gratitude_entry.dart';
 import '../services/gratitude_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/date_formats.dart';
+import 'delete_gratitude.dart';
 
 class GratitudeListTab extends StatelessWidget {
-  final Function(DateTime) onDateSelected;
+  const GratitudeListTab({super.key, required this.today});
 
-  const GratitudeListTab({super.key, required this.onDateSelected});
-
-  Future<void> _deleteEntry(BuildContext context, GratitudeEntry entry) async {
-    if (!entry.canDelete) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          t(context, 'gratitude_delete_title'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: Text(t(context, 'gratitude_delete_confirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(t(context, 'delete')),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      final box = Hive.box<GratitudeEntry>('gratitude_box');
-      final index = box.values.toList().indexOf(entry);
-      if (index >= 0) {
-        final service = GratitudeService();
-        await service.deleteEntry(box, index);
-      }
-    }
-  }
+  final DateTime today;
 
   @override
   Widget build(BuildContext context) {
@@ -119,10 +83,7 @@ class GratitudeListTab extends StatelessWidget {
     DateTime date,
     List<GratitudeEntry> entries,
   ) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dateOnly = DateTime(date.year, date.month, date.day);
-    final isToday = dateOnly.isAtSameMomentAs(today);
+    final isToday = DateUtils.isSameDay(date, today);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -256,7 +217,8 @@ class GratitudeListTab extends StatelessWidget {
                     if (entry.canDelete)
                       IconButton(
                         icon: const Icon(Icons.delete_outline, size: 20),
-                        onPressed: () => _deleteEntry(context, entry),
+                        onPressed: () =>
+                            confirmAndDeleteGratitude(context, entry),
                         color: Colors.red,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),

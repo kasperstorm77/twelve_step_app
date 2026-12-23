@@ -18,12 +18,13 @@
 # both git-ignored — the same pair upload-ipa-to-testflight.sh uses.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib/common.sh
 
 apply=0
 while (( $# )); do
   case "$1" in
     -y|--yes) apply=1 ;;
-    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
   shift
@@ -31,14 +32,6 @@ done
 
 listing=$(python3 scripts/lib/store-listing.py --store app-store)
 
-key="${ASC_KEY:-$(ls local_files/AuthKey_*.p8 2>/dev/null | head -1)}"
-[ -n "$key" ] && [ -f "$key" ] || { echo "local_files/AuthKey_<KEYID>.p8 not found" >&2; exit 1; }
-[ -f local_files/asc_issuer ] || { echo "./local_files/asc_issuer not found" >&2; exit 1; }
-command -v node >/dev/null 2>&1 || { echo "node 18+ required" >&2; exit 1; }
-
-ASC_KEY="$key" \
-ASC_KEY_ID="$(basename "$key" | sed -E 's/^AuthKey_(.+)\.p8$/\1/')" \
-ASC_ISSUER_ID="$(tr -d ' \n' < local_files/asc_issuer)" \
-ASC_LISTING="$listing" \
-ASC_APPLY="$apply" \
+asc_credentials
+ASC_LISTING="$listing" ASC_APPLY="$apply" \
   node scripts/lib/asc-listing.mjs

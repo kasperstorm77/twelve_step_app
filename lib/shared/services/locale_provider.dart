@@ -1,17 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'data_refresh_service.dart';
+
 class LocaleProvider extends ChangeNotifier {
   Locale _locale = const Locale('en');
 
-  LocaleProvider() {
-    // Load saved locale immediately on construction
+  LocaleProvider(DataRefreshService dataRefresh) {
     _loadSavedLocale();
+    // A restore brings the language of the backup.
+    dataRefresh.revision.addListener(() {
+      final before = _locale;
+      _loadSavedLocale();
+      if (_locale != before) notifyListeners();
+    });
   }
 
   Locale get locale => _locale;
 
-  /// Load saved locale from Hive (called on construction)
+  /// Load saved locale from Hive
   void _loadSavedLocale() {
     try {
       if (Hive.isBoxOpen('settings')) {

@@ -3,22 +3,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:googleapis/drive/v3.dart' as drive_api;
 import 'package:hive/hive.dart';
 import 'package:material_ui/material_ui.dart' show TimeOfDay;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:twelvestepsapp/fourth_step/models/inventory_entry.dart';
 import 'package:twelvestepsapp/shared/services/all_apps_drive_service.dart';
 import 'package:twelvestepsapp/shared/services/app_settings_service.dart';
 import 'package:twelvestepsapp/shared/services/backup_restore_service.dart';
-import 'package:twelvestepsapp/shared/services/google_drive/drive_config.dart';
-import 'package:twelvestepsapp/shared/services/google_drive/drive_crud_client.dart';
-import 'package:twelvestepsapp/shared/services/google_drive/windows_drive_service.dart';
-import 'package:twelvestepsapp/shared/services/google_drive/windows_drive_service_wrapper.dart';
-import 'package:twelvestepsapp/shared/services/google_drive/windows_google_auth_service.dart';
+import 'package:twelvestepsapp/shared/services/google_drive/drive_backups.dart';
 import 'package:twelvestepsapp/shared/services/local_backup_service.dart';
 
+import 'support/fake_drive.dart';
 import 'support/hive_test_harness.dart';
 
 /// What the app remembers about an upload is what happened at Drive, and no
@@ -27,7 +22,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final service = AllAppsDriveService.instance;
   late Directory files;
-  late _Drive drive;
+  late FakeDrive drive;
 
   Box<InventoryEntry> entries() => Hive.box<InventoryEntry>('entries');
   Object? setting(String key) => Hive.box<dynamic>('settings').get(key);
@@ -54,21 +49,19 @@ void main() {
 
   setUp(() async {
     files = await Directory.systemTemp.createTemp('upload_outcome_');
-    PathProviderPlatform.instance = _TemporaryPaths(files.path);
+    PathProviderPlatform.instance = TemporaryPaths(files.path);
     LocalBackupService.instance.resetLegacyMigrationForTesting();
     await openAllBoxes();
-    drive = _Drive();
-    service.desktopServiceForTesting = WindowsDriveServiceWrapper(
-      driveService: WindowsDriveService(authService: _Account(drive)),
-      syncEnabled: true,
-    );
+    drive = FakeDrive();
+    service.driveForTesting = DriveBackups(FakeAccount(drive));
+    await service.initialize();
     await write('First');
   });
 
   tearDown(() async {
     // A local backup that still waits would read closed boxes.
-    await afterTheWait();
-    service.desktopServiceForTesting = null;
+    LocalBackupService.instance.cancelPendingBackup();
+    service.driveForTesting = null;
     await closeAllBoxes();
     await files.delete(recursive: true);
   });
@@ -88,19 +81,13 @@ void main() {
 
   test('an upload the person asks for reports that it failed', () async {
     drive.error = const SocketException('no network');
-    await expectLater(
-      service.uploadFromBoxWithNotification(entries()),
-      throwsA(isA<SocketException>()),
-    );
+    await expectLater(service.uploadNow(), throwsA(isA<SocketException>()));
     expect(setting('lastSyncError'), contains('no network'));
-    // The next start finds the device ahead of Drive and tries again.
-    drive.error = null;
-    expect(await service.uploadIfLocalNewer(), isTrue);
   });
 
   test('an upload the person asks for is done when Drive has it', () async {
     await Hive.box<dynamic>('settings').put('lastSyncError', 'an old one');
-    await service.uploadFromBoxWithNotification(entries());
+    expect(await service.uploadNow(), isTrue);
 
     expect(drive.uploads, hasLength(1));
     expect(setting('lastSyncError'), isNull);
@@ -111,27 +98,21 @@ void main() {
     drive.gate = Completer<void>();
     service.scheduleUploadFromBox();
     final first = service.flushPendingUpload();
-    await drive.started.future;
+    await drive.received.future;
 
     await write('Second');
     service.scheduleUploadFromBox();
-    await service.flushPendingUpload();
-    // The app may be closed right here. The next start has to see that the
-    // device is ahead of what this upload brings to Drive.
-    final sent =
-        (jsonDecode(drive.received!) as Map<String, dynamic>)['lastModified'];
-    expect(
-      DateTime.parse(
-        setting('lastModified')! as String,
-      ).isAfter(DateTime.parse(sent as String)),
-      isTrue,
-    );
+    final second = service.flushPendingUpload();
     drive.gate!.complete();
     await first;
+    // The app may be closed right here, so the change is still unsent.
+    expect(drive.uploads.single, isNot(contains('Second')));
+    expect(setting('unsentChanges'), isTrue);
+    await second;
 
     expect(drive.uploads, hasLength(2));
-    expect(drive.uploads.first, isNot(contains('Second')));
     expect(drive.uploads.last, contains('Second'));
+    expect(setting('unsentChanges'), isFalse);
   });
 
   test('"Clear all" sends no empty backup after itself', () async {
@@ -153,24 +134,28 @@ void main() {
 
     expect(setting('lastSyncError'), isNotNull);
     await BackupRestoreService.clearAllData();
-    expect(await service.uploadIfLocalNewer(), isFalse);
     // Its refresh button would upload the empty app.
     expect(setting('lastSyncError'), isNull);
+    await service.syncWithDrive();
+    expect(drive.uploads, isEmpty);
 
-    // A new entry is work again, and so is data that was brought back.
-    await write('New');
-    drive.error = const SocketException('no network');
-    service.scheduleUploadFromBox();
-    await service.flushPendingUpload();
-    expect(await service.uploadIfLocalNewer(), isTrue);
-
-    await BackupRestoreService.clearAllData();
+    // Data that was brought back is work again.
     final restored = await BackupRestoreService.restoreFromPayload(
       localBackups().first,
       createSafetyBackup: false,
     );
     expect(restored.success, isTrue);
-    expect(await service.uploadIfLocalNewer(), isTrue);
+    await service.syncWithDrive();
+    expect(drive.uploads.single, contains('First'));
+  });
+
+  test('two local backups at once are both made, each of its moment', () async {
+    final first = LocalBackupService.instance.createBackupNow();
+    final second = LocalBackupService.instance.createBackupNow();
+    await write('Second'); // Before the second one is written
+    await first;
+    await second;
+    expect(localBackups().last['entries'], hasLength(2));
   });
 
   group('a preference is backed up when it is saved, signed out too', () {
@@ -193,7 +178,7 @@ void main() {
     for (final MapEntry(key: name, value: (change, key, value))
         in changes.entries) {
       test(name, () async {
-        service.desktopServiceForTesting = null;
+        service.driveForTesting = null;
         await change();
         await afterTheWait();
         expect(localBackups(), hasLength(1));
@@ -201,61 +186,4 @@ void main() {
       });
     }
   });
-}
-
-class _TemporaryPaths extends PathProviderPlatform
-    with MockPlatformInterfaceMixin {
-  _TemporaryPaths(this.path);
-  final String path;
-
-  @override
-  Future<String?> getApplicationDocumentsPath() async => path;
-  @override
-  Future<String?> getApplicationSupportPath() async => path;
-}
-
-/// A signed-in account on a computer.
-class _Account extends Fake implements WindowsGoogleAuthService {
-  _Account(this.drive);
-  final _Drive drive;
-
-  @override
-  final config = const GoogleDriveConfig(
-    fileName: 'twelve_steps_backup.json',
-    mimeType: 'application/json',
-    scope: 'https://www.googleapis.com/auth/drive.appdata',
-    parentFolder: 'appDataFolder',
-  );
-
-  @override
-  bool get isSignedIn => true;
-
-  @override
-  Future<bool> refreshTokenIfNeeded() async => true;
-
-  @override
-  Future<GoogleDriveCrudClient?> createDriveClient() async => drive;
-}
-
-/// A Drive that can refuse an upload or keep it waiting.
-class _Drive extends Fake implements GoogleDriveCrudClient {
-  final uploads = <String>[];
-  final started = Completer<void>();
-  String? received;
-  Object? error;
-  Completer<void>? gate;
-
-  @override
-  Future<List<drive_api.File>> findBackupFiles(String fileNamePattern) async =>
-      [];
-
-  @override
-  Future<String> createDatedBackupFile(String content, DateTime date) async {
-    received = content;
-    if (!started.isCompleted) started.complete();
-    await gate?.future;
-    if (error case final error?) throw error;
-    uploads.add(content);
-    return 'id';
-  }
 }

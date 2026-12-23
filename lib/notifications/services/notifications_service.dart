@@ -7,7 +7,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../fourth_step/models/inventory_entry.dart';
+import '../../shared/localizations.dart';
 import '../../shared/services/all_apps_drive_service.dart';
 import '../../shared/utils/platform_helper.dart';
 import '../models/app_notification.dart';
@@ -19,26 +19,15 @@ class NotificationsService {
       FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
 
+  /// The clock, so that a test can stand on the day before a change of the hour.
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
   static Future<void> initialize() async {
     if (_initialized) return;
 
     tz.initializeTimeZones();
-
-    // Get the device's actual timezone
-    try {
-      final timezoneName =
-          (await FlutterTimezone.getLocalTimezone()).identifier;
-      tz.setLocalLocation(tz.getLocation(timezoneName));
-      if (kDebugMode) {
-        print('NotificationsService: Using timezone $timezoneName');
-      }
-    } catch (e) {
-      // Fallback to UTC if timezone detection fails
-      tz.setLocalLocation(tz.getLocation('UTC'));
-      if (kDebugMode) {
-        print('NotificationsService: Failed to get timezone, using UTC: $e');
-      }
-    }
+    tz.setLocalLocation(await _deviceLocation() ?? tz.getLocation('UTC'));
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwinInit = DarwinInitializationSettings(
@@ -60,65 +49,41 @@ class NotificationsService {
     _initialized = true;
   }
 
-  static Future<void> requestPermissionsIfNeeded() async {
-    if (!PlatformHelper.isMobile) return;
-
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (android != null) {
-      await android.requestNotificationsPermission();
-      // Note: We use USE_EXACT_ALARM permission (auto-granted for alarm/reminder apps)
-      // instead of SCHEDULE_EXACT_ALARM (requires Play Store declaration)
-    }
-
-    final ios = _plugin
-        .resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin
-        >();
-    if (ios != null) {
-      final granted = await ios.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-        critical:
-            true, // Request critical alerts for time-sensitive notifications
-      );
-      if (kDebugMode) {
-        print('NotificationsService: iOS permissions granted = $granted');
-      }
+  /// The device's time zone, or null when it cannot be read or is not known.
+  static Future<tz.Location?> _deviceLocation() async {
+    try {
+      final zone = await FlutterTimezone.getLocalTimezone();
+      return tz.getLocation(zone.identifier);
+    } catch (e) {
+      if (kDebugMode) print('NotificationsService: no time zone: $e');
+      return null;
     }
   }
 
-  /// Check and print iOS notification permission status (for debugging)
-  static Future<void> checkPermissionStatus() async {
+  /// Moves the reminders along when the device has changed time zone. The phone
+  /// repeats a reminder in the zone it was registered with, so after a flight
+  /// it would ring at the old hour until the app is started again.
+  static Future<void> followDeviceTimeZone() async {
+    if (!_initialized) return; // The start of the app registers them
+    final location = await _deviceLocation();
+    if (location == null || location == tz.local) return;
+    tz.setLocalLocation(location);
+    await rescheduleAll();
+  }
+
+  static Future<void> requestPermissionsIfNeeded() async {
     if (!PlatformHelper.isMobile) return;
 
-    final ios = _plugin
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.requestNotificationsPermission();
+    await _plugin
         .resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin
-        >();
-    if (ios != null) {
-      final settings = await ios.checkPermissions();
-      if (kDebugMode) {
-        print('NotificationsService: iOS permission status:');
-        print('  - isEnabled: ${settings?.isEnabled}');
-        print('  - isAlertEnabled: ${settings?.isAlertEnabled}');
-        print('  - isBadgeEnabled: ${settings?.isBadgeEnabled}');
-        print('  - isSoundEnabled: ${settings?.isSoundEnabled}');
-        print('  - isProvisionalEnabled: ${settings?.isProvisionalEnabled}');
-      }
-    }
-
-    // Also show pending notifications
-    final pending = await _plugin.pendingNotificationRequests();
-    if (kDebugMode) {
-      print('NotificationsService: ${pending.length} pending notifications:');
-      for (final p in pending) {
-        print('  - ID: ${p.id}, Title: ${p.title}, Body: ${p.body}');
-      }
-    }
+        >()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
   static Box<AppNotification> get box =>
@@ -139,58 +104,68 @@ class NotificationsService {
     return id;
   }
 
-  static tz.TZDateTime _nextInstanceOfTime(int timeMinutes) {
-    final now = tz.TZDateTime.now(tz.local);
-    final target = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      timeMinutes ~/ 60,
-      timeMinutes % 60,
-    );
-    if (target.isAfter(now)) return target;
-    return target.add(const Duration(days: 1));
+  /// The next time the clock shows [timeMinutes], on [weekday] when one is
+  /// given.
+  ///
+  /// Counts in calendar days: a day of 24 hours is one hour off when the clock
+  /// changes. The phone repeats from the hour it is given here, so a day on
+  /// which the change skips the time is passed over.
+  static tz.TZDateTime _nextInstance(int timeMinutes, int? weekday) {
+    final from = tz.TZDateTime.from(now(), tz.local);
+    final time = timeMinutes % Duration.minutesPerDay;
+    var day = from.day + (weekday == null ? 0 : (weekday - from.weekday) % 7);
+    while (true) {
+      final next = tz.TZDateTime(
+        tz.local,
+        from.year,
+        from.month,
+        day,
+        time ~/ 60,
+        time % 60,
+      );
+      if (next.isAfter(from) && next.hour * 60 + next.minute == time) {
+        return next;
+      }
+      day += weekday == null ? 1 : 7;
+    }
   }
 
-  static tz.TZDateTime _nextInstanceOfWeekday(int weekday, int timeMinutes) {
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      timeMinutes ~/ 60,
-      timeMinutes % 60,
+  /// Android fixes a channel's sound and vibration when it is made, so each
+  /// combination has its own. The ids without a suffix are the oldest ones.
+  static AndroidNotificationChannel _channelOf(AppNotification notification) {
+    final sound = notification.soundEnabled;
+    final vibrate = notification.vibrateEnabled;
+    // There is no page here to take the language from.
+    final language = Hive.box<dynamic>('settings').get('language') ?? 'en';
+    final texts = localizedValues[language] ?? localizedValues['en']!;
+    return AndroidNotificationChannel(
+      (sound ? 'daily_notifications_sound' : 'daily_notifications_silent') +
+          (vibrate ? '' : '_novibrate'),
+      [
+        texts[sound
+            ? 'notifications_channel_sound'
+            : 'notifications_channel_silent'],
+        if (!vibrate) texts['notifications_channel_no_vibration'],
+      ].join(', '),
+      importance: Importance.max,
+      playSound: sound,
+      enableVibration: vibrate,
     );
-
-    while (scheduled.weekday != weekday || !scheduled.isAfter(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-
-    return scheduled;
   }
 
   static NotificationDetails _details(AppNotification notification) {
-    // Use different channel IDs for sound/no-sound to avoid Android channel caching issues
-    // Once a channel is created, its sound setting is fixed and can't be changed
-    final channelId = notification.soundEnabled
-        ? 'daily_notifications_sound'
-        : 'daily_notifications_silent';
-    final channelName = notification.soundEnabled
-        ? 'Daily notifications (with sound)'
-        : 'Daily notifications (silent)';
-
+    final channel = _channelOf(notification);
     final androidDetails = AndroidNotificationDetails(
-      channelId,
-      channelName,
-      channelDescription: 'Reminders scheduled by the Notifications app',
-      importance: Importance.max,
+      channel.id,
+      channel.name,
+      importance: channel.importance,
       priority: Priority.high,
-      playSound: notification.soundEnabled,
-      enableVibration: notification.vibrateEnabled,
-      fullScreenIntent: true, // This helps wake the device
-      category: AndroidNotificationCategory.alarm, // Mark as alarm category
+      playSound: channel.playSound,
+      enableVibration: channel.enableVibration,
+      // Works on Android 7 to 9 only. Later versions ask for a permission that
+      // the app does not have, and show an ordinary reminder.
+      fullScreenIntent: true,
+      category: AndroidNotificationCategory.alarm,
     );
 
     // For iOS: presentSound controls whether sound plays
@@ -206,106 +181,68 @@ class NotificationsService {
   }
 
   static Future<void> schedule(AppNotification notification) async {
-    await initialize();
-
     await cancel(notification);
+    await _register(notification);
+  }
 
-    if (!notification.enabled) {
-      if (kDebugMode) {
-        print('NotificationsService.schedule: notification disabled, skipping');
-      }
-      return;
-    }
-
-    // Disregard Windows: the plugin supports it, but repeating limitations exist.
-    if (!PlatformHelper.isMobile && !PlatformHelper.isDesktop) {
-      if (kDebugMode) {
-        print('NotificationsService.schedule: unsupported platform, skipping');
-      }
-      return;
-    }
-
+  /// Hand [notification] to the phone. An id it already holds is replaced, and
+  /// a reminder that is showing under that id stays in the shade.
+  static Future<void> _register(AppNotification notification) async {
+    final slots = _slotsOf(notification);
+    if (slots.isEmpty) return;
     try {
-      // Using inexact alarms - app is not primarily an alarm clock so can't use exact alarms
-      // Inexact alarms may fire a few minutes early/late but are acceptable for reminders
-
-      if (notification.scheduleType == NotificationScheduleType.daily) {
-        final scheduledTime = _nextInstanceOfTime(notification.timeMinutes);
-        if (kDebugMode) {
-          print('NotificationsService.schedule: scheduling daily notification');
-          print('  - ID: ${notification.notificationId}');
-          print('  - Title: ${notification.title}');
-          print('  - Scheduled for: $scheduledTime');
-          print('  - Now is: ${tz.TZDateTime.now(tz.local)}');
-        }
+      // Making a channel that is there gives it the name of today's language.
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.createNotificationChannel(_channelOf(notification));
+    } catch (e) {
+      if (kDebugMode) print('NotificationsService: channel not named: $e');
+    }
+    try {
+      for (final MapEntry(key: id, value: weekday) in slots.entries) {
         await _plugin.zonedSchedule(
-          notification.notificationId,
+          id,
           notification.title,
           notification.body,
-          scheduledTime,
+          _nextInstance(notification.timeMinutes, weekday),
           _details(notification),
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents:
-              DateTimeComponents.time, // Repeat daily at same time
+          matchDateTimeComponents: weekday == null
+              ? DateTimeComponents.time
+              : DateTimeComponents.dayOfWeekAndTime,
           payload: notification.id,
         );
-        if (kDebugMode) {
-          print(
-            'NotificationsService.schedule: zonedSchedule call completed (daily repeating)',
-          );
-          // Verify it was scheduled
-          final pending = await _plugin.pendingNotificationRequests();
-          final found = pending.any((p) => p.id == notification.notificationId);
-          print(
-            'NotificationsService.schedule: Verified in pending list: $found',
-          );
-        }
-      } else {
-        // Weekly: schedule one per weekday. We allocate derived IDs.
-        for (final weekday in notification.weekdays.toSet()) {
-          final derivedId = _derivedNotificationId(
-            notification.notificationId,
-            weekday,
-          );
-          final scheduledTime = _nextInstanceOfWeekday(
-            weekday,
-            notification.timeMinutes,
-          );
-          if (kDebugMode) {
-            print(
-              'NotificationsService.schedule: scheduling weekly notification for weekday $weekday',
-            );
-            print('  - Derived ID: $derivedId');
-            print('  - Scheduled for: $scheduledTime');
-          }
-          await _plugin.zonedSchedule(
-            derivedId,
-            notification.title,
-            notification.body,
-            scheduledTime,
-            _details(notification),
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-            payload: notification.id,
-          );
-        }
       }
     } catch (e) {
-      if (kDebugMode) {
-        print('NotificationsService.schedule: failed $e');
-      }
+      if (kDebugMode) print('NotificationsService: scheduling failed: $e');
     }
+  }
+
+  /// The plugin ids this reminder rings under now, each with its weekday, or
+  /// null for every day. All seven weekdays are one daily reminder, because
+  /// iOS keeps no more than 64 in all.
+  static Map<int, int?> _slotsOf(AppNotification notification) {
+    if (!notification.enabled) return const {};
+    final weekdays = notification.weekdays.toSet();
+    if (notification.scheduleType == NotificationScheduleType.daily ||
+        weekdays.length == 7) {
+      return {notification.notificationId: null};
+    }
+    return {
+      for (final weekday in weekdays)
+        _derivedNotificationId(notification.notificationId, weekday): weekday,
+    };
   }
 
   static int _derivedNotificationId(int base, int weekday) {
     // Keep IDs stable and distinct: base in high range, offset by weekday.
     // Weekday is 1..7.
     final safeBase = base & 0x7FFFFFF8;
-    return safeBase + (weekday.clamp(1, 7));
+    return safeBase + weekday;
   }
 
   /// Every plugin id this reminder can be scheduled under.
@@ -318,34 +255,22 @@ class NotificationsService {
   static Future<void> cancel(AppNotification notification) async {
     await initialize();
 
-    // Wrap cancel calls in try-catch to handle corrupted plugin cache
-    // (can happen after app reinstall when stale data exists)
+    // After a reinstall the plugin's stored list can be stale, and it throws.
     try {
-      if (kDebugMode) {
-        print(
-          'NotificationsService.cancel: Cancelling notification id=${notification.notificationId}',
-        );
-      }
       for (final id in _pluginIdsOf(notification)) {
         await _plugin.cancel(id);
       }
-      if (kDebugMode) {
-        print('NotificationsService.cancel: Successfully cancelled');
-      }
     } catch (e) {
-      if (kDebugMode) {
-        print('NotificationsService.cancel: failed (likely stale cache): $e');
-      }
-      // Ignore errors - the notification may not exist or cache is corrupted
+      if (kDebugMode) print('NotificationsService: cancelling failed: $e');
     }
   }
 
-  /// Cancel what the phone still holds from reminders that are no longer in the
-  /// box. The phone keeps its own schedule, so a reminder a restore replaced
-  /// would ring on, and the person could not see or delete it.
+  /// Cancel what the phone still holds that no reminder in the box rings under.
+  /// The phone keeps its own schedule, so a reminder a restore replaced would
+  /// ring on, and the person could not see or delete it.
   static Future<void> _cancelUnlisted() async {
     try {
-      final listed = box.values.expand(_pluginIdsOf).toSet();
+      final listed = box.values.expand((n) => _slotsOf(n).keys).toSet();
       for (final pending in await _plugin.pendingNotificationRequests()) {
         if (!listed.contains(pending.id)) await _plugin.cancel(pending.id);
       }
@@ -358,68 +283,17 @@ class NotificationsService {
   }
 
   /// Make the phone's schedule match the box.
+  ///
+  /// Registers every reminder again, also one the plugin lists as pending: on
+  /// Android that list is the plugin's own and outlives the alarms, which a
+  /// force stop removes. It does not cancel them first, because that would take
+  /// the reminders the person has not read yet out of the shade.
   static Future<void> rescheduleAll() async {
     await initialize();
     await openBox();
     await _cancelUnlisted();
-
-    if (kDebugMode) {
-      print(
-        'NotificationsService.rescheduleAll: Scheduling ${box.values.length} notifications',
-      );
-    }
-
-    for (final notification in box.values) {
-      await schedule(notification);
-    }
-
-    // Debug: List all pending notifications
-    if (kDebugMode) {
-      final pending = await _plugin.pendingNotificationRequests();
-      print(
-        'NotificationsService.rescheduleAll: ${pending.length} pending notifications:',
-      );
-      for (final p in pending) {
-        print('  - ID: ${p.id}, Title: ${p.title}');
-      }
-    }
-  }
-
-  /// Show a test notification immediately (for debugging)
-  static Future<void> showTestNotification() async {
-    await initialize();
-
-    const androidDetails = AndroidNotificationDetails(
-      'test_channel_sound',
-      'Test notifications',
-      channelDescription: 'Test channel for debugging',
-      importance: Importance.max,
-      priority: Priority.high,
-      playSound: true,
-    );
-
-    const iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const details = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
-    await _plugin.show(
-      0,
-      'Test Notification',
-      'If you see this, notifications are working!',
-      details,
-    );
-
-    if (kDebugMode) {
-      print(
-        'NotificationsService.showTestNotification: Showed test notification',
-      );
+    for (final notification in box.values.toList()) {
+      await _register(notification);
     }
   }
 
@@ -433,42 +307,11 @@ class NotificationsService {
 
   static Future<void> delete(AppNotification notification) async {
     await openBox();
-
-    if (kDebugMode) {
-      print(
-        'NotificationsService.delete: Deleting notification id=${notification.id}',
-      );
-      print('NotificationsService.delete: Box contains ${box.length} items');
-      print('NotificationsService.delete: Box keys: ${box.keys.toList()}');
-      print(
-        'NotificationsService.delete: Key exists: ${box.containsKey(notification.id)}',
-      );
-    }
-
     await cancel(notification);
     await box.delete(notification.id);
-
-    if (kDebugMode) {
-      print(
-        'NotificationsService.delete: After delete, box contains ${box.length} items',
-      );
-    }
-
     _triggerSync();
   }
 
-  /// Trigger background sync after changes
-  static void _triggerSync() {
-    try {
-      // Trigger sync using the centralized AllAppsDriveService
-      // Note: Uses entries box as trigger, but syncs all apps
-      final entriesBox = Hive.box<InventoryEntry>('entries');
-      AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Sync not available or failed: $e');
-      }
-      // Sync not available or failed, silently continue
-    }
-  }
+  static void _triggerSync() =>
+      AllAppsDriveService.instance.scheduleUploadFromBox();
 }

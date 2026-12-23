@@ -2,44 +2,19 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/reflection_entry.dart';
 import '../../shared/services/all_apps_drive_service.dart';
-import '../../fourth_step/models/inventory_entry.dart';
+import '../../shared/utils/selected_day_rollover.dart';
 
 class ReflectionService {
-  static final Box<ReflectionEntry> _box = Hive.box<ReflectionEntry>(
-    'reflections_box',
-  );
+  // Looked up every time: a box that was damaged is deleted and opened anew.
+  static Box<ReflectionEntry> get _box =>
+      Hive.box<ReflectionEntry>('reflections_box');
 
   static List<ReflectionEntry> getAllReflections() {
     return _box.values.toList()..sort((a, b) => b.date.compareTo(a.date));
   }
 
-  static List<ReflectionEntry> getReflectionsByDate(DateTime date) {
-    final dateOnly = DateTime(date.year, date.month, date.day);
-    return _box.values
-        .where(
-          (reflection) =>
-              reflection.date.year == dateOnly.year &&
-              reflection.date.month == dateOnly.month &&
-              reflection.date.day == dateOnly.day,
-        )
-        .toList();
-  }
-
-  static List<ReflectionEntry> getReflectionsByMonth(DateTime month) {
-    final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0);
-
-    return _box.values
-        .where(
-          (reflection) =>
-              reflection.date.isAfter(
-                startOfMonth.subtract(const Duration(days: 1)),
-              ) &&
-              reflection.date.isBefore(endOfMonth.add(const Duration(days: 1))),
-        )
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-  }
+  static List<ReflectionEntry> getReflectionsByDate(DateTime date) =>
+      _box.values.where((entry) => sameDay(entry.date, date)).toList();
 
   static Future<void> addReflection(ReflectionEntry reflection) async {
     await _box.put(reflection.internalId, reflection);
@@ -52,8 +27,13 @@ class ReflectionService {
     _triggerSync();
   }
 
+  /// Changes when the person deleted a reflection. The box cannot tell: a
+  /// restore empties it for a moment too.
+  static final deletions = ValueNotifier<int>(0);
+
   static Future<void> deleteReflection(String internalId) async {
     await _box.delete(internalId);
+    deletions.value++;
     _triggerSync();
   }
 
@@ -65,40 +45,9 @@ class ReflectionService {
     return _box;
   }
 
-  static Map<DateTime, List<ReflectionEntry>> getReflectionsByDay() {
-    final Map<DateTime, List<ReflectionEntry>> map = {};
-    for (var reflection in _box.values) {
-      final dateKey = DateTime(
-        reflection.date.year,
-        reflection.date.month,
-        reflection.date.day,
-      );
-      map.putIfAbsent(dateKey, () => []).add(reflection);
-    }
-    return map;
-  }
+  static bool hasReflectionsForDate(DateTime date) =>
+      _box.values.any((entry) => sameDay(entry.date, date));
 
-  static bool hasReflectionsForDate(DateTime date) {
-    final dateOnly = DateTime(date.year, date.month, date.day);
-    return _box.values.any(
-      (reflection) =>
-          reflection.date.year == dateOnly.year &&
-          reflection.date.month == dateOnly.month &&
-          reflection.date.day == dateOnly.day,
-    );
-  }
-
-  /// Trigger background sync after changes
-  static void _triggerSync() {
-    try {
-      // Trigger sync using the centralized AllAppsDriveService
-      final entriesBox = Hive.box<InventoryEntry>('entries');
-      AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Sync not available or failed: $e');
-      }
-      // Sync not available or failed, silently continue
-    }
-  }
+  static void _triggerSync() =>
+      AllAppsDriveService.instance.scheduleUploadFromBox();
 }

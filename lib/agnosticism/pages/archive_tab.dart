@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/barrier_power_pair.dart';
 import '../services/agnosticism_service.dart';
 import '../../shared/localizations.dart';
+import '../../shared/utils/date_formats.dart';
 
 class ArchiveTab extends StatefulWidget {
   const ArchiveTab({super.key, this.onSwipeToBack});
@@ -22,19 +23,8 @@ class _ArchiveTabState extends State<ArchiveTab> {
     Box<BarrierPowerPair> box,
     BarrierPowerPair pair,
   ) async {
-    if (!_service.canAddPair(box)) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t(context, 'agnosticism_max_pairs_error')),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-      return;
-    }
-
-    await _service.restorePair(box, pair.id);
-    if (!context.mounted) return;
+    final restored = await _service.restorePair(box, pair.id);
+    if (!restored || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(t(context, 'agnosticism_pair_restored'))),
     );
@@ -149,7 +139,7 @@ class _ArchiveTabState extends State<ArchiveTab> {
     // or a pair archived shortly after local midnight shows the previous day.
     final archivedLocal = pair.archivedAt?.toLocal();
     final archivedDate = archivedLocal != null
-        ? '${archivedLocal.day}/${archivedLocal.month}/${archivedLocal.year}'
+        ? formatLongDate(context, archivedLocal)
         : '';
 
     return Card(

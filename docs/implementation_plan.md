@@ -7,7 +7,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
-| [import-warning-text](#import-warning-text) | The import warning names the wrong data | all | routine | open |
 | **Need to have** | | | | |
 | [policy-review](#policy-review) | Review the privacy policy before the next release | all | standard | open |
 | [picture-review](#picture-review) | Review the store pictures before the next release | Android, iOS | standard | open |
@@ -15,6 +14,8 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [ipad-pictures](#ipad-pictures) | The iPad pictures on the App Store are empty | iOS | standard | built |
 | [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | built |
 | **Nice to have** | | | | |
+| [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
+| [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android, iOS | routine | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -23,16 +24,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 None.
 
 ## Bugs
-
-### import-warning-text
-
-- [ ] **The import warning names the wrong data** (all, routine)
-  - **What:** the question before a JSON import says in English that entries and "I Am" definitions are replaced, and in Danish that the data comes from Google Drive. The import replaces every tool the file holds.
-  - **Why:** someone can say yes without knowing that the other tools are replaced too.
-  - **Done when:**
-    - [ ] both languages say that everything is replaced by what the file holds
-  - **State:** open.
-  - **Next:** reword the text in `localizations.dart`.
 
 ## Need to have
 
@@ -46,7 +37,7 @@ None.
     - [ ] English and Danish say the same
     - [ ] the data answers in Play Console and App Store Connect agree with it
     - [ ] what is wrong is corrected on the page
-  - **State:** open.
+  - **State:** open. On 2026-12-23 two sentences were corrected in both languages: the app stores no version number, and the button is no longer called "Clear All Entries".
   - **Next:** list what the app stores, sends and asks for, on the commit to be released.
 
 ### picture-review
@@ -99,6 +90,27 @@ None.
   - **Next:** the next release.
 
 ## Nice to have
+
+### timer-while-suspended
+
+- [ ] **A ritual timer that rings while the app is closed** (Android, iOS, standard)
+  - **What:** a timer rings only while the app is on the screen. When the phone is locked by hand, it rings when the app is opened again.
+  - **Why:** someone who meditates with the phone locked does not hear the end.
+  - **Done when:**
+    - [ ] a timer that ends while the app is suspended rings, on both phones
+    - [ ] stop, pause and skip cancel it
+  - **State:** open. Android needs the exact-alarm permission for it, which [ADR-0008] leaves out, so it is a product choice.
+  - **Next:** ask the owner whether an inexact ring, some minutes late, is worth having.
+
+### skipped-hour-reminder
+
+- [ ] **A reminder in the hour the clock skips** (Android, iOS, routine)
+  - **What:** a reminder between 02:00 and 03:00 does not ring on the night the clock goes forward, and after it rings at the next hour until the app is opened.
+  - **Why:** one reminder a year comes late; the hour is rare.
+  - **Done when:**
+    - [ ] the reminder has its own hour the day after, without the app being opened
+  - **State:** open.
+  - **Next:** see whether the plugin can register the hour by calendar parts instead of by time.
 
 ### desktop-alarm-sound
 

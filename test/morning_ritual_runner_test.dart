@@ -303,6 +303,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(started, [false], reason: 'the page is told the state at the start');
+    started.clear();
     await press(tester, 'Start Ritual');
     await press(tester, 'Complete');
 
@@ -474,6 +476,41 @@ void main() {
     await press(tester, 'Fuldfør');
     await press(tester, 'Fuldfør');
     expect(recordFor('jft').selectedContentText, danish);
+  });
+
+  testWidgets('a finished reading follows the language after a restart', (
+    tester,
+  ) async {
+    const source = MorningRandomizerContract.justForTodaySourceId;
+    final english = MorningRandomizerSource.optionsFor(source, 'en').first;
+    final danish = MorningRandomizerSource.textForOption(
+      source,
+      english.id,
+      'da',
+    )!;
+    await tester.runAsync(() async {
+      await Hive.box<MorningRitualEntry>('morning_ritual_entries').put(
+        'today',
+        MorningRitualEntry(
+          id: 'today',
+          date: DateTime.now(),
+          items: [
+            RitualItemRecord(
+              ritualItemId: 'jft',
+              ritualItemName: 'Just for Today',
+              status: RitualItemStatus.completed,
+              selectedContentId: english.id,
+              selectedContentText: english.text,
+            ),
+          ],
+        ),
+      );
+    });
+    // A restarted app has not read the catalogue yet.
+    MorningRandomizerSource.resetForTest();
+    await act(tester, () => pumpRunner(tester, locale: 'da'));
+
+    expect(readingCard(danish), findsOneWidget);
   });
 
   testWidgets('a ritual with no randomized item behaves exactly as before', (

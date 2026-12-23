@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../shared/models/app_entry.dart';
 
@@ -78,26 +77,5 @@ class AppSwitcherService {
         print('AppSwitcherService: Error setting selected app - $e');
       }
     }
-  }
-
-  /// Get the currently selected app (requires context for localization)
-  static AppEntry? getSelectedApp(BuildContext? context) {
-    final selectedId = getSelectedAppId();
-    if (context == null) return null;
-    final apps = AvailableApps.getAll(context);
-    return apps.firstWhere(
-      (app) => app.id == selectedId,
-      orElse: () => AvailableApps.getDefault(context)!,
-    );
-  }
-
-  /// Check if a specific app is currently selected
-  static bool isAppSelected(String appId) {
-    return getSelectedAppId() == appId;
-  }
-
-  /// Check if the 4th Step Inventory app is selected
-  static bool is4thStepInventorySelected() {
-    return isAppSelected(AvailableApps.fourthStepInventory);
   }
 }

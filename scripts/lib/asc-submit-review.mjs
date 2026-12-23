@@ -5,56 +5,17 @@
 // version Apple sent back goes in its own submission again: Apple refuses it in
 // a new one.
 //
-// Inputs (env): ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID,
-//   ASC_BUNDLE_ID (default dk.stormstyrken.twelvestepsapp),
+// Inputs (env): those of asc.mjs, and
 //   ASC_VERSION   (versionString, e.g. "2.3.5"),
-//   ASC_BUILD     (CFBundleVersion, e.g. "113"),
-//   ASC_APPLY     ("1" to submit; anything else is a dry run).
+//   ASC_BUILD     (CFBundleVersion, e.g. "113").
 
-import crypto from 'node:crypto'
-import fs from 'node:fs'
+import { APPLY, EDITABLE, asc as call, findApp, need } from './asc.mjs'
 
-const need = (k) => {
-  const v = process.env[k]
-  if (!v) {
-    console.error(`asc-submit-review: missing ${k}`)
-    process.exit(2)
-  }
-  return v
-}
-const KEY_PATH = need('ASC_KEY')
-const KEY_ID = need('ASC_KEY_ID')
-const ISSUER = need('ASC_ISSUER_ID')
-const BUNDLE_ID = process.env.ASC_BUNDLE_ID || 'dk.stormstyrken.twelvestepsapp'
 const VERSION = need('ASC_VERSION')
 const BUILD = need('ASC_BUILD')
-const APPLY = process.env.ASC_APPLY === '1'
 const LOCALES = ['en-GB', 'da']
 
-const b64url = (b) =>
-  Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const now = Math.floor(Date.now() / 1000)
-const input = `${b64url(JSON.stringify({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' }))}.${b64url(
-  JSON.stringify({ iss: ISSUER, iat: now, exp: now + 1200, aud: 'appstoreconnect-v1' }),
-)}`
-const TOKEN = `${input}.${b64url(
-  crypto.sign('SHA256', Buffer.from(input), {
-    key: fs.readFileSync(KEY_PATH, 'utf8'),
-    dsaEncoding: 'ieee-p1363',
-  }),
-)}`
-
-const API = 'https://api.appstoreconnect.apple.com/v1'
-async function asc(path, method = 'GET', data) {
-  const r = await fetch(`${API}${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
-    body: data && JSON.stringify({ data }),
-  })
-  const t = await r.text()
-  if (!r.ok) throw new Error(`ASC ${method} ${path} → ${r.status}: ${t.slice(0, 400)}`)
-  return t ? JSON.parse(t).data : undefined
-}
+const asc = async (...args) => (await call(...args)).data
 const stop = (lines) => {
   for (const line of [lines].flat()) console.error(`  ✗ ${line}`)
   console.error('Stopped.')
@@ -62,18 +23,14 @@ const stop = (lines) => {
 }
 
 // ─── the version ─────────────────────────────────────────────────────────────
-const appId = (await asc(`/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}&limit=1`))[0]?.id
-if (!appId) stop(`no app for ${BUNDLE_ID}`)
+const { id: appId } = await findApp()
 const versions = await asc(`/apps/${appId}/appStoreVersions?filter[platform]=IOS&limit=50`)
 const version = versions.find((v) => v.attributes.versionString === VERSION)
 if (!version) stop(`no App Store version ${VERSION}: run create-appstore-version.sh`)
 const { appStoreState: state, releaseType } = version.attributes
 console.log(`version ${VERSION} [${state}]`)
-const editable = [
-  'PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'REJECTED', 'METADATA_REJECTED',
-  'DEVELOPER_REJECTED', 'INVALID_BINARY',
-]
-if (!editable.includes(state)) stop(`${VERSION} is ${state}: it is already at Apple or on sale`)
+// READY_FOR_REVIEW is a version put in a submission that was never sent.
+if (![...EDITABLE, 'READY_FOR_REVIEW'].includes(state)) stop(`${VERSION} is ${state}: it is already at Apple or on sale`)
 
 // ─── what is missing ─────────────────────────────────────────────────────────
 const missing = []

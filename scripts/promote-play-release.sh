@@ -22,18 +22,7 @@
 #   bash scripts/promote-play-release.sh --draft --yes    # stage a DRAFT on production; press "Start rollout" in the Console
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-if [[ -t 1 ]]; then
-  c_reset=$'\033[0m'; c_bold=$'\033[1m'
-  c_red=$'\033[31m'; c_green=$'\033[32m'; c_yellow=$'\033[33m'; c_blue=$'\033[34m'; c_cyan=$'\033[36m'
-else
-  c_reset=""; c_bold=""; c_red=""; c_green=""; c_yellow=""; c_blue=""; c_cyan=""
-fi
-say()    { printf "%s→%s %s\n" "$c_blue"   "$c_reset" "$*"; }
-ok()     { printf "%s✓%s %s\n" "$c_green"  "$c_reset" "$*"; }
-warn()   { printf "%s!%s %s\n" "$c_yellow" "$c_reset" "$*"; }
-err()    { printf "%s✗%s %s\n" "$c_red"    "$c_reset" "$*" >&2; }
-header() { printf "\n%s%s%s\n" "$c_bold$c_cyan" "$1" "$c_reset"; printf "%s%s%s\n" "$c_bold$c_cyan" "────────────────────────────────────────────────────────────" "$c_reset"; }
+source scripts/lib/common.sh
 
 readonly track="production"
 key="${PLAY_SERVICE_ACCOUNT_JSON:-local_files/play-service-account.json}"
@@ -55,7 +44,7 @@ while (( $# )); do
     --notes)        shift; notes_file="${1:?--notes needs a path}" ;;
     --package)      shift; package="${1:?--package needs a value}" ;;
     -y|--yes)       assume_yes=1 ;;
-    -h|--help)      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)      usage; exit 0 ;;
     --track)        err "--track is not a flag: this script promotes to production only."; exit 2 ;;
     *) err "unknown flag: $1"; exit 2 ;;
   esac
@@ -69,8 +58,7 @@ done
 
 # ─── version + notes ─────────────────────────────────────────────────────────
 header "Release"
-ssot=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//')
-[ -n "$version_code" ] || version_code="${ssot##*+}"
+[ -n "$version_code" ] || version_code=$(pubspec_build)
 [[ "$version_code" =~ ^[0-9]+$ ]] || { err "versionCode must be numeric, got '$version_code'"; exit 1; }
 
 status="completed"; fraction_json="null"
@@ -81,59 +69,11 @@ if [ -n "$rollout" ]; then
   status="inProgress"; fraction_json="$rollout"
 fi
 
-extract_block() {
-  awk -v tag="$1" '
-    $0=="<" tag ">"  {grab=1; next}
-    $0=="</" tag ">" {if(grab) exit}
-    grab {print}
-  ' "$notes_file"
-}
-[ -f "$notes_file" ] || { err "release notes file not found: $notes_file"; exit 1; }
-version=$(awk '/^[0-9]+\.[0-9]+\.[0-9]+ - /{print $1; exit}' "$notes_file")
-notes_en=$(extract_block "en-GB"); notes_da=$(extract_block "da-DK")
-[ -n "$version" ]  || { err "No 'X.Y.Z - DATE:' line in $notes_file"; exit 1; }
-[ -n "$notes_en" ] || { err "No <en-GB> block under the top version in $notes_file"; exit 1; }
-[ -n "$notes_da" ] || { err "No <da-DK> block under the top version in $notes_file"; exit 1; }
-if [ "$version" != "${ssot%%+*}" ]; then
-  warn "release.md top block is $version but pubspec.yaml is ${ssot%%+*} — notes may be stale."
-fi
-for pair in "en-GB:$(printf '%s' "$notes_en" | wc -m | tr -d ' ')" "da-DK:$(printf '%s' "$notes_da" | wc -m | tr -d ' ')"; do
-  [ "${pair##*:}" -le 500 ] || { err "${pair%%:*} notes are ${pair##*:} chars — Play's limit is 500."; exit 1; }
-done
+read_play_notes "$notes_file"
 ok "v$version → versionCode $version_code → '$track' ($status${rollout:+, $rollout of users})"
 
-# ─── authenticate ────────────────────────────────────────────────────────────
-header "Authenticate"
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-now=$(date +%s); exp=$((now + 3600))
-client_email=$(jq -r .client_email "$key")
-token_uri=$(jq -r '.token_uri // "https://oauth2.googleapis.com/token"' "$key")
-jwt_claim=$(jq -cn --arg iss "$client_email" --arg aud "$token_uri" --argjson iat "$now" --argjson exp "$exp" \
-  '{iss:$iss, scope:"https://www.googleapis.com/auth/androidpublisher", aud:$aud, iat:$iat, exp:$exp}')
-pk_file=$(mktemp); trap 'rm -f "$pk_file"' EXIT
-jq -r .private_key "$key" > "$pk_file"
-signing_input="$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '%s' "$jwt_claim" | b64url)"
-jwt="${signing_input}.$(printf '%s' "$signing_input" | openssl dgst -sha256 -sign "$pk_file" | b64url)"
-access_token=$(curl -sS -X POST "$token_uri" \
-  --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
-  --data-urlencode "assertion=$jwt" | jq -r '.access_token // empty')
-[ -n "$access_token" ] || { err "Token exchange failed"; exit 1; }
-ok "Access token acquired"
+play_sign_in "$key" "$package"
 
-api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
-auth=(-H "Authorization: Bearer $access_token")
-http() {
-  local method="$1" url="$2"; shift 2
-  local out code body
-  out=$(curl -sS -X "$method" "${auth[@]}" "$@" -w $'\n%{http_code}' "$url")
-  code=${out##*$'\n'}; body=${out%$'\n'*}
-  if [[ "$code" != 2* ]]; then
-    err "Play API $method ${url##*/} → HTTP $code"
-    jq . <<<"$body" >&2 2>/dev/null || printf '%s\n' "$body" >&2
-    exit 1
-  fi
-  printf '%s' "$body"
-}
 print_track_report() {
   jq -r '.tracks[]? | .track as $t | (.releases // []) | if length == 0 then "  \($t)\t(no releases)" else
     .[] | "  \($t)\t\(.status // "?")  versionCode=\((.versionCodes // []) | join(",") | if . == "" then "-" else . end)  \(.name // "")" end' <<<"$1" \
@@ -141,7 +81,8 @@ print_track_report() {
 }
 serves() { # $1=tracks json $2=track $3=code $4=status-set → count of matching releases carrying the code
   jq -r --arg t "$2" --arg vc "$3" --arg want "$4" '[.tracks[]? | select(.track == $t) | (.releases // [])[]
-    | select(($want | split(",")) | index(.status)) | select((.versionCodes // []) | index($vc))] | length' <<<"$1"
+    | select(.status as $s | $want | split(",") | index($s))
+    | select((.versionCodes // []) | map(tostring) | index($vc))] | length' <<<"$1"
 }
 
 # ─── 1. open an edit and prove Play already holds the bundle ─────────────────
@@ -193,9 +134,14 @@ ok "Committed. v$version (versionCode $version_code) is on '$track' ($status)."
 
 # ─── 4. read back ────────────────────────────────────────────────────────────
 header "Read back"
-eid=$(http POST "$api/edits" | jq -r .id)
-after=$(http GET "$api/edits/$eid/tracks")
-http DELETE "$api/edits/$eid" >/dev/null
+read_back_failed() {
+  err "The promotion was sent, but the tracks could not be read back. Look at Play Console → Production."
+  exit 4
+}
+eid=$(http POST "$api/edits" | jq -r .id) || read_back_failed
+after=$(http GET "$api/edits/$eid/tracks") || read_back_failed
+# An edit that is not discarded expires by itself.
+(http DELETE "$api/edits/$eid" >/dev/null) || true
 print_track_report "$after"
 echo
 if [ "$status" = "draft" ]; then

@@ -14,7 +14,4 @@ class IAmDefinition extends HiveObject {
   String? reasonToExist;
 
   IAmDefinition({required this.id, required this.name, this.reasonToExist});
-
-  // Safe getter for reason to exist
-  String get safeReasonToExist => reasonToExist ?? '';
 }

@@ -47,14 +47,6 @@ class Person extends HiveObject {
        sortOrder = sortOrder ?? DateTime.now().millisecondsSinceEpoch,
        lastModified = DateTime.now();
 
-  factory Person.create({
-    required String name,
-    String? amends,
-    required ColumnType column,
-  }) {
-    return Person(name: name, amends: amends, column: column);
-  }
-
   Person copyWith({
     String? name,
     String? amends,

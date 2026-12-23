@@ -16,7 +16,6 @@ import 'support/hive_test_harness.dart';
 /// same library. The app's own widgets come from `material_ui`, so the header
 /// has to be the app's own; this fails when it is not.
 void main() {
-  // Once for the file: `ReflectionService` keeps the box it opened first.
   setUpAll(() async {
     await initializeDateFormatting();
     // Morning Ritual stops its alarm and lets the screen sleep when it closes.

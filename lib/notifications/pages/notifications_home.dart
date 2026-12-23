@@ -1,12 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_modular/flutter_modular.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../shared/localizations.dart';
+import '../../shared/widgets/app_bar_actions.dart';
 import '../../shared/models/app_entry.dart';
-import '../../shared/pages/data_management_page.dart';
-import '../../shared/services/app_help_service.dart';
-import '../../shared/services/app_switcher_service.dart';
-import '../../shared/services/locale_provider.dart';
 import '../services/notifications_service.dart';
 import '../models/app_notification.dart';
 
@@ -32,6 +29,20 @@ class _NotificationFormResult {
   });
 }
 
+/// Short name of [weekday], 1 for Monday to 7 for Sunday.
+String _weekdayLabel(BuildContext context, int weekday) => t(
+  context,
+  const [
+    'weekday_mon',
+    'weekday_tue',
+    'weekday_wed',
+    'weekday_thu',
+    'weekday_fri',
+    'weekday_sat',
+    'weekday_sun',
+  ][weekday - 1],
+);
+
 class NotificationsHome extends StatefulWidget {
   const NotificationsHome({super.key});
 
@@ -40,104 +51,6 @@ class NotificationsHome extends StatefulWidget {
 }
 
 class _NotificationsHomeState extends State<NotificationsHome> {
-  @override
-  void initState() {
-    super.initState();
-    // Ensure box is opened so the page can render existing notifications.
-    NotificationsService.openBox();
-    // Check and log permission status for debugging
-    NotificationsService.checkPermissionStatus();
-  }
-
-  void _changeLanguage(String langCode) {
-    final localeProvider = Modular.get<LocaleProvider>();
-    localeProvider.changeLocale(Locale(langCode));
-  }
-
-  void _openDataManagement() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const DataManagementPage()),
-    );
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  Future<void> _showAppSwitcher() async {
-    final apps = AvailableApps.getAll(context);
-    final currentAppId = AppSwitcherService.getSelectedAppId();
-
-    await showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          t(context, 'select_app'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: apps.map((app) {
-              final isSelected = app.id == currentAppId;
-              return InkWell(
-                onTap: () async {
-                  if (app.id != currentAppId) {
-                    await AppSwitcherService.setSelectedAppId(app.id);
-                    if (!mounted) return;
-                  }
-                  if (!dialogContext.mounted) return;
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isSelected
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : null,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          app.name,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                fontWeight: isSelected ? FontWeight.w600 : null,
-                                color: isSelected
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(t(context, 'close')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showHelp() async {
-    AppHelpService.showHelpDialog(context, AvailableApps.notifications);
-  }
-
   Future<void> _createNotification() async {
     final result = await _openNotificationEditor();
     if (result == null) return;
@@ -165,7 +78,7 @@ class _NotificationsHomeState extends State<NotificationsHome> {
     );
 
     final result = await _openNotificationEditor(
-      initial: _NotificationFormResult(
+      _NotificationFormResult(
         title: existing.title,
         body: existing.body,
         scheduleType: existing.scheduleType,
@@ -224,40 +137,12 @@ class _NotificationsHomeState extends State<NotificationsHome> {
     await NotificationsService.delete(notification);
   }
 
-  String _weekdayLabel(BuildContext context, int weekday) {
-    switch (weekday) {
-      case DateTime.monday:
-        return t(context, 'weekday_mon');
-      case DateTime.tuesday:
-        return t(context, 'weekday_tue');
-      case DateTime.wednesday:
-        return t(context, 'weekday_wed');
-      case DateTime.thursday:
-        return t(context, 'weekday_thu');
-      case DateTime.friday:
-        return t(context, 'weekday_fri');
-      case DateTime.saturday:
-        return t(context, 'weekday_sat');
-      case DateTime.sunday:
-        return t(context, 'weekday_sun');
-      default:
-        return weekday.toString();
-    }
-  }
-
-  Future<_NotificationFormResult?> _openNotificationEditor({
+  Future<_NotificationFormResult?> _openNotificationEditor([
     _NotificationFormResult? initial,
-  }) async {
-    return showDialog<_NotificationFormResult>(
-      context: context,
-      builder: (dialogContext) {
-        return _NotificationEditorDialog(
-          initial: initial,
-          parentContext: context,
-        );
-      },
-    );
-  }
+  ]) => showDialog<_NotificationFormResult>(
+    context: context,
+    builder: (_) => _NotificationEditorDialog(initial: initial),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -269,41 +154,11 @@ class _NotificationsHomeState extends State<NotificationsHome> {
           t(context, 'notifications_title'),
           style: const TextStyle(fontSize: 18),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.apps),
-            tooltip: t(context, 'switch_app'),
-            onPressed: _showAppSwitcher,
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: t(context, 'help'),
-            onPressed: _showHelp,
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: t(context, 'data_management'),
-            onPressed: _openDataManagement,
-            visualDensity: VisualDensity.compact,
-          ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.language),
-            onSelected: _changeLanguage,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'en',
-                child: Text(t(context, 'lang_english')),
-              ),
-              PopupMenuItem(
-                value: 'da',
-                child: Text(t(context, 'lang_danish')),
-              ),
-            ],
-            padding: EdgeInsets.zero,
-          ),
-        ],
+        actions: appBarActions(
+          context,
+          appId: AvailableApps.notifications,
+          onDataManagementClosed: () => setState(() {}),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _createNotification,
@@ -462,12 +317,8 @@ class _NotificationsHomeState extends State<NotificationsHome> {
 
 class _NotificationEditorDialog extends StatefulWidget {
   final _NotificationFormResult? initial;
-  final BuildContext parentContext;
 
-  const _NotificationEditorDialog({
-    required this.initial,
-    required this.parentContext,
-  });
+  const _NotificationEditorDialog({required this.initial});
 
   @override
   State<_NotificationEditorDialog> createState() =>
@@ -521,27 +372,6 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
     });
   }
 
-  String _weekdayLabel(int weekday) {
-    switch (weekday) {
-      case DateTime.monday:
-        return t(widget.parentContext, 'weekday_mon');
-      case DateTime.tuesday:
-        return t(widget.parentContext, 'weekday_tue');
-      case DateTime.wednesday:
-        return t(widget.parentContext, 'weekday_wed');
-      case DateTime.thursday:
-        return t(widget.parentContext, 'weekday_thu');
-      case DateTime.friday:
-        return t(widget.parentContext, 'weekday_fri');
-      case DateTime.saturday:
-        return t(widget.parentContext, 'weekday_sat');
-      case DateTime.sunday:
-        return t(widget.parentContext, 'weekday_sun');
-      default:
-        return weekday.toString();
-    }
-  }
-
   Widget _weekdayToggle(int weekday) {
     final theme = Theme.of(context);
     final selected = _weekdays.contains(weekday);
@@ -569,7 +399,7 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
         ),
         child: Center(
           child: Text(
-            _weekdayLabel(weekday),
+            _weekdayLabel(context, weekday),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -591,8 +421,8 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
       scrollable: true,
       title: Text(
         widget.initial == null
-            ? t(widget.parentContext, 'notifications_add_title')
-            : t(widget.parentContext, 'notifications_edit_title'),
+            ? t(context, 'notifications_add')
+            : t(context, 'notifications_edit_title'),
         style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.bold,
         ),
@@ -604,7 +434,7 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
           TextField(
             controller: _titleController,
             decoration: InputDecoration(
-              labelText: t(widget.parentContext, 'notifications_field_title'),
+              labelText: t(context, 'notifications_field_title'),
               border: const OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
@@ -613,7 +443,7 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
           TextField(
             controller: _bodyController,
             decoration: InputDecoration(
-              labelText: t(widget.parentContext, 'notifications_field_body'),
+              labelText: t(context, 'notifications_field_body'),
               border: const OutlineInputBorder(),
             ),
           ),
@@ -621,24 +451,17 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
           DropdownButtonFormField<NotificationScheduleType>(
             initialValue: _scheduleType,
             decoration: InputDecoration(
-              labelText: t(
-                widget.parentContext,
-                'notifications_field_schedule',
-              ),
+              labelText: t(context, 'notifications_field_schedule'),
               border: const OutlineInputBorder(),
             ),
             items: [
               DropdownMenuItem(
                 value: NotificationScheduleType.daily,
-                child: Text(
-                  t(widget.parentContext, 'notifications_schedule_daily'),
-                ),
+                child: Text(t(context, 'notifications_schedule_daily')),
               ),
               DropdownMenuItem(
                 value: NotificationScheduleType.weekly,
-                child: Text(
-                  t(widget.parentContext, 'notifications_schedule_weekly'),
-                ),
+                child: Text(t(context, 'notifications_schedule_weekly')),
               ),
             ],
             onChanged: (value) {
@@ -655,14 +478,14 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
               onPressed: _pickTime,
               icon: const Icon(Icons.access_time),
               label: Text(
-                '${t(widget.parentContext, 'notifications_field_time')}: ${MaterialLocalizations.of(context).formatTimeOfDay(_time, alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat)}',
+                '${t(context, 'notifications_field_time')}: ${MaterialLocalizations.of(context).formatTimeOfDay(_time, alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat)}',
               ),
             ),
           ),
           const SizedBox(height: 12),
           if (_scheduleType == NotificationScheduleType.weekly) ...[
             Text(
-              t(widget.parentContext, 'notifications_field_weekdays'),
+              t(context, 'notifications_field_weekdays'),
               style: TextStyle(
                 color: theme.colorScheme.primary,
                 fontWeight: FontWeight.w600,
@@ -695,7 +518,7 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
           ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(t(widget.parentContext, 'notifications_field_enabled')),
+            title: Text(t(context, 'notifications_field_enabled')),
             value: _enabled,
             onChanged: (v) {
               setState(() {
@@ -705,25 +528,27 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
           ),
           const SizedBox(height: 8),
           Text(
-            t(widget.parentContext, 'notifications_alert_settings'),
+            t(context, 'notifications_alert_settings'),
             style: TextStyle(
               color: theme.colorScheme.primary,
               fontWeight: FontWeight.w600,
             ),
           ),
+          // On iOS the phone's own settings decide it, not the app
+          if (defaultTargetPlatform != TargetPlatform.iOS)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t(context, 'notifications_field_vibrate')),
+              value: _vibrateEnabled,
+              onChanged: (v) {
+                setState(() {
+                  _vibrateEnabled = v;
+                });
+              },
+            ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(t(widget.parentContext, 'notifications_field_vibrate')),
-            value: _vibrateEnabled,
-            onChanged: (v) {
-              setState(() {
-                _vibrateEnabled = v;
-              });
-            },
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(t(widget.parentContext, 'notifications_field_sound')),
+            title: Text(t(context, 'notifications_field_sound')),
             value: _soundEnabled,
             onChanged: (v) {
               setState(() {
@@ -736,8 +561,8 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
             Text(
               _scheduleType == NotificationScheduleType.weekly &&
                       _weekdays.isEmpty
-                  ? t(widget.parentContext, 'notifications_validation_weekdays')
-                  : t(widget.parentContext, 'notifications_validation_title'),
+                  ? t(context, 'notifications_validation_weekdays')
+                  : t(context, 'notifications_validation_title'),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.error,
               ),
@@ -748,7 +573,7 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t(widget.parentContext, 'cancel')),
+          child: Text(t(context, 'cancel')),
         ),
         TextButton(
           onPressed: _isValid()
@@ -767,7 +592,7 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
                   );
                 }
               : null,
-          child: Text(t(widget.parentContext, 'save')),
+          child: Text(t(context, 'save')),
         ),
       ],
     );

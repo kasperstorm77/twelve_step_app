@@ -223,7 +223,6 @@ void main() {
 
       await MorningRitualService.saveProgress(
         date: today,
-        currentItemIndex: 0,
         startedAt: today,
         records: const [],
         randomizerSelections: drawn,
@@ -285,40 +284,6 @@ void main() {
       final decoded = RitualItemRecord.fromJson(record.toJson());
       expect(decoded.selectedContentId, 'quiet_half_hour');
       expect(decoded.selectedContentText, record.selectedContentText);
-    });
-
-    test('a missed day snapshots nothing', () async {
-      final tempDir = await Directory.systemTemp.createTemp('mr_missed');
-      addTearDown(() async {
-        await Hive.close();
-        await tempDir.delete(recursive: true);
-      });
-      Hive.init(tempDir.path);
-      if (!Hive.isAdapterRegistered(9)) {
-        Hive.registerAdapter(RitualItemTypeAdapter());
-      }
-      if (!Hive.isAdapterRegistered(10)) {
-        Hive.registerAdapter(RitualItemAdapter());
-      }
-      if (!Hive.isAdapterRegistered(11)) {
-        Hive.registerAdapter(RitualItemStatusAdapter());
-      }
-      if (!Hive.isAdapterRegistered(12)) {
-        Hive.registerAdapter(RitualItemRecordAdapter());
-      }
-      if (!Hive.isAdapterRegistered(13)) {
-        Hive.registerAdapter(MorningRitualEntryAdapter());
-      }
-      final items = await Hive.openBox<RitualItem>('morning_ritual_items');
-      await Hive.openBox<MorningRitualEntry>('morning_ritual_entries');
-      await items.put('jft', _justForTodayItem());
-
-      final entry = await MorningRitualService.createMissedEntry(
-        DateTime(2026, 8, 5),
-      );
-      expect(entry.items.single.status, RitualItemStatus.missed);
-      expect(entry.items.single.selectedContentId, isNull);
-      expect(entry.items.single.selectedContentText, isNull);
     });
   });
 }

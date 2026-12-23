@@ -24,26 +24,14 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-# ─── style helpers ───────────────────────────────────────────────────────────
-if [[ -t 1 ]]; then
-  c_reset=$'\033[0m'; c_bold=$'\033[1m'
-  c_red=$'\033[31m'; c_green=$'\033[32m'; c_yellow=$'\033[33m'; c_blue=$'\033[34m'; c_cyan=$'\033[36m'
-else
-  c_reset=""; c_bold=""; c_red=""; c_green=""; c_yellow=""; c_blue=""; c_cyan=""
-fi
-say()    { printf "%s→%s %s\n" "$c_blue"   "$c_reset" "$*"; }
-ok()     { printf "%s✓%s %s\n" "$c_green"  "$c_reset" "$*"; }
-warn()   { printf "%s!%s %s\n" "$c_yellow" "$c_reset" "$*"; }
-err()    { printf "%s✗%s %s\n" "$c_red"    "$c_reset" "$*" >&2; }
-header() { printf "\n%s%s%s\n" "$c_bold$c_cyan" "$1" "$c_reset"; printf "%s%s%s\n" "$c_bold$c_cyan" "────────────────────────────────────────────────────────────" "$c_reset"; }
+source scripts/lib/common.sh
 
 # ─── args ────────────────────────────────────────────────────────────────────
 do_build=1
 while (( $# )); do
   case "$1" in
     --no-build) do_build=0 ;;
-    -h|--help)  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)  usage; exit 0 ;;
     *) err "unknown flag: $1"; exit 2 ;;
   esac
   shift
@@ -57,10 +45,8 @@ header "Pre-flight"
 command -v flutter >/dev/null 2>&1 || { err "flutter not on PATH."; exit 1; }
 ok "flutter $(flutter --version 2>/dev/null | head -1 | awk '{print $2}')"
 
-version_line=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//')
-version="${version_line%%+*}"
-build_no="${version_line##*+}"
-[ -n "$version" ] && [ -n "$build_no" ] || { err "Couldn't parse 'version: X.Y.Z+BUILD' from pubspec.yaml"; exit 1; }
+version=$(pubspec_version)
+build_no=$(pubspec_build)
 ok "pubspec version: $version (versionCode $build_no)"
 
 # Release keystore — without it Gradle silently signs with the debug key and

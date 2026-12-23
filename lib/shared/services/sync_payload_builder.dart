@@ -30,9 +30,8 @@ class SyncPayloadBuilder {
 
   /// Build the complete export payload from all Hive boxes.
   ///
-  /// [entriesBox] is optional; if null, uses the default 'entries' box.
   /// Returns a Map that can be encoded to JSON.
-  static Map<String, dynamic> buildPayload({Box<InventoryEntry>? entriesBox}) {
+  static Map<String, dynamic> buildPayload() {
     final now = DateTime.now().toUtc();
 
     return {
@@ -41,7 +40,7 @@ class SyncPayloadBuilder {
       'exportDate': now.toIso8601String(),
       'lastModified': now.toIso8601String(),
       'iAmDefinitions': _exportIAmDefinitions(),
-      'entries': _exportEntries(entriesBox),
+      'entries': _exportEntries(),
       'people': _exportPeople(),
       'reflections': _exportReflections(),
       'gratitude': _exportGratitude(),
@@ -53,26 +52,23 @@ class SyncPayloadBuilder {
     };
   }
 
-  /// Build payload with a specific timestamp (useful for testing or forced timestamps)
-  static Map<String, dynamic> buildPayloadWithTimestamp({
-    Box<InventoryEntry>? entriesBox,
-    required DateTime timestamp,
-  }) {
-    final payload = buildPayload(entriesBox: entriesBox);
-    payload['exportDate'] = timestamp.toIso8601String();
-    payload['lastModified'] = timestamp.toIso8601String();
-    return payload;
-  }
-
   /// Build and serialize to JSON string
-  static String buildJsonString({Box<InventoryEntry>? entriesBox}) {
-    return json.encode(buildPayload(entriesBox: entriesBox));
-  }
+  static String buildJsonString() => json.encode(buildPayload());
 
-  /// Get the timestamp from a payload (for saving locally after upload)
-  static DateTime getPayloadTimestamp(Map<String, dynamic> payload) {
-    return DateTime.parse(payload['lastModified'] as String);
-  }
+  /// Whether the person has written anything. The "I Am" list does not count,
+  /// because every installation starts with one.
+  static bool get hasData =>
+      Hive.box<InventoryEntry>('entries').isNotEmpty ||
+      Hive.box<Person>('people_box').isNotEmpty ||
+      // Evening Ritual stores the middle of its slider when it is only opened.
+      Hive.box<ReflectionEntry>(
+        'reflections_box',
+      ).values.any((entry) => entry.thinkingFocus != 5) ||
+      Hive.box<GratitudeEntry>('gratitude_box').isNotEmpty ||
+      Hive.box<BarrierPowerPair>('agnosticism_pairs').isNotEmpty ||
+      Hive.box<RitualItem>('morning_ritual_items').isNotEmpty ||
+      Hive.box<MorningRitualEntry>('morning_ritual_entries').isNotEmpty ||
+      Hive.box<AppNotification>('notifications_box').isNotEmpty;
 
   // ---------------------------------------------------------------------------
   // Private export helpers - one per app/data type
@@ -89,9 +85,10 @@ class SyncPayloadBuilder {
     }).toList();
   }
 
-  static List<Map<String, dynamic>> _exportEntries(Box<InventoryEntry>? box) {
-    final entriesBox = box ?? Hive.box<InventoryEntry>('entries');
-    return entriesBox.values.map((e) => e.toJson()).toList();
+  static List<Map<String, dynamic>> _exportEntries() {
+    return Hive.box<InventoryEntry>(
+      'entries',
+    ).values.map((e) => e.toJson()).toList();
   }
 
   static List<Map<String, dynamic>> _exportPeople() {

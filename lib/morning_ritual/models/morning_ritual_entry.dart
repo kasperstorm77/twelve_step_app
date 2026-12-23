@@ -137,9 +137,6 @@ class MorningRitualEntry extends HiveObject {
       items.isNotEmpty &&
       items.every((item) => item.status == RitualItemStatus.completed);
 
-  /// Check if the ritual was started (not just missed)
-  bool get wasStarted => startedAt != null;
-
   /// Count of completed items
   int get completedCount =>
       items.where((i) => i.status == RitualItemStatus.completed).length;
@@ -147,26 +144,6 @@ class MorningRitualEntry extends HiveObject {
   /// Count of skipped items
   int get skippedCount =>
       items.where((i) => i.status == RitualItemStatus.skipped).length;
-
-  /// Count of missed items
-  int get missedCount =>
-      items.where((i) => i.status == RitualItemStatus.missed).length;
-
-  MorningRitualEntry copyWith({
-    DateTime? date,
-    List<RitualItemRecord>? items,
-    DateTime? startedAt,
-    DateTime? completedAt,
-  }) {
-    return MorningRitualEntry(
-      id: id,
-      date: date ?? this.date,
-      items: items ?? this.items,
-      startedAt: startedAt ?? this.startedAt,
-      completedAt: completedAt ?? this.completedAt,
-      lastModified: DateTime.now(),
-    );
-  }
 
   Map<String, dynamic> toJson() => {
     'id': id,

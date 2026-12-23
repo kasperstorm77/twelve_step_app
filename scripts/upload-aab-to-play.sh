@@ -42,8 +42,10 @@
 # hands out. The sibling app lost hours to this three times.
 #
 # After committing, this script therefore re-reads the tracks and fails if
-# `internal` holds an active release. Draft releases are ignored: a draft serves
-# nobody, so an empty draft track must not trip the gate.
+# `internal` holds an active release (exit 3), or if it cannot see the build on
+# alpha (exit 4). Play has the bundle in both cases: never upload it again.
+# Draft releases are ignored: a draft serves nobody, so an empty draft track
+# must not trip the gate.
 #
 # Known blind spot: the API does NOT report whether a track is *paused* — a
 # paused track still returns its last release with status "completed". The gate
@@ -64,19 +66,7 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-# ─── style helpers (shared shape with build-aab.sh) ──────────────────────────
-if [[ -t 1 ]]; then
-  c_reset=$'\033[0m'; c_bold=$'\033[1m'
-  c_red=$'\033[31m'; c_green=$'\033[32m'; c_yellow=$'\033[33m'; c_blue=$'\033[34m'; c_cyan=$'\033[36m'
-else
-  c_reset=""; c_bold=""; c_red=""; c_green=""; c_yellow=""; c_blue=""; c_cyan=""
-fi
-say()    { printf "%s→%s %s\n" "$c_blue"   "$c_reset" "$*"; }
-ok()     { printf "%s✓%s %s\n" "$c_green"  "$c_reset" "$*"; }
-warn()   { printf "%s!%s %s\n" "$c_yellow" "$c_reset" "$*"; }
-err()    { printf "%s✗%s %s\n" "$c_red"    "$c_reset" "$*" >&2; }
-header() { printf "\n%s%s%s\n" "$c_bold$c_cyan" "$1" "$c_reset"; printf "%s%s%s\n" "$c_bold$c_cyan" "────────────────────────────────────────────────────────────" "$c_reset"; }
+source scripts/lib/common.sh
 
 # ─── args ────────────────────────────────────────────────────────────────────
 # The destination is CLOSED ALPHA and nothing else. Not a variable you pass in —
@@ -94,6 +84,7 @@ readonly all_tracks=(internal alpha beta production)
 
 status="completed"       # completed = released to all testers; draft = staged for Console review
 aab="build/app/outputs/bundle/release/app-release.aab"
+aab_given=0
 key="${PLAY_SERVICE_ACCOUNT_JSON:-local_files/play-service-account.json}"
 notes_file="release.md"
 package="dk.stormstyrken.twelvestepsapp"   # the Android applicationId (override with --package)
@@ -107,7 +98,7 @@ while (( $# )); do
   case "$1" in
     --status)   shift; status="${1:?--status needs a value}" ;;
     --draft)    status="draft" ;;
-    --aab)      shift; aab="${1:?--aab needs a path}" ;;
+    --aab)      shift; aab="${1:?--aab needs a path}"; aab_given=1 ;;
     --key)      shift; key="${1:?--key needs a path}" ;;
     --notes)    shift; notes_file="${1:?--notes needs a path}" ;;
     --package)  shift; package="${1:?--package needs a value}" ;;
@@ -116,7 +107,7 @@ while (( $# )); do
     --raw)          raw_tracks=1 ;;
     --self-test)    self_test=1 ;;
     -y|--yes)   assume_yes=1 ;;
-    -h|--help)  sed -n '2,62p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)  usage; exit 0 ;;
     --track)
       err "There is no --track flag: this app publishes to closed '$track' only."
       err "Open testing and production are not destinations for this script."
@@ -198,6 +189,23 @@ assert_no_outranking_release() { # $1=tracks json
   return 0
 }
 
+# Reading tracks needs an edit, and a committed edit can no longer be read — so
+# the post-commit check opens a fresh throwaway edit and discards it. A failed
+# read returns 1: an empty answer would look like "nothing outranks alpha".
+read_tracks_json() { # → the tracks resource, via a short-lived edit
+  local eid body failed=0
+  eid=$(http POST "$api/edits" | jq -r .id) || return 1
+  body=$(http GET "$api/edits/$eid/tracks") || failed=1
+  # An edit that is not discarded expires by itself.
+  (http DELETE "$api/edits/$eid" >/dev/null) || true
+  [ "$failed" -eq 0 ] || return 1
+  if ! jq -e '.tracks | type == "array"' >/dev/null 2>&1 <<<"$body"; then
+    err "Play's answer holds no list of tracks."
+    return 1
+  fi
+  printf '%s' "$body"
+}
+
 # ─── --self-test: prove the gate's query before trusting it ──────────────────
 # The live tracks only ever exercise one branch (whatever they happen to hold),
 # so the cases that matter — a draft-only track, a halted release, an absent
@@ -234,6 +242,34 @@ if [ "$self_test" -eq 1 ]; then
     '{"tracks":[{"track":"alpha","releases":[{"status":"draft","versionCodes":["110"]}]}]}'
   expect_served "numeric versionCodes match too" 1 110 \
     '{"tracks":[{"track":"alpha","releases":[{"status":"completed","versionCodes":[110]}]}]}'
+
+  # A read that failed is no answer: it must never reach the gate as "no releases".
+  api="" tracks_answer=""
+  http() { # stands in for Play; an empty answer is a failed request
+    case "$1" in
+      POST) printf '{"id":"e1"}' ;;
+      GET)  [ -n "$tracks_answer" ] || exit 1; printf '%s' "$tracks_answer" ;;
+    esac
+  }
+  expect_read() { # $1=label $2=expected(read|refused) $3=answer
+    local verdict
+    tracks_answer="$3"
+    read_tracks_json >/dev/null 2>&1 && verdict=read || verdict=refused
+    if [ "$verdict" = "$2" ]; then ok "$1 → $verdict"; else err "$1 → $verdict (expected $2)"; fails=$((fails+1)); fi
+  }
+  expect_read "tracks that were read"       read    "$alpha110"
+  expect_read "the read failed"             refused ''
+  expect_read "an answer without tracks"    refused '{}'
+
+  # Notes come from the top version block, never from an older one.
+  notes=$'2.0.0 - 2026-01-02:\n<en-GB>\nnew\n</en-GB>\n\n1.0.0 - 2026-01-01:\n<en-GB>\nold\n</en-GB>\n<da-DK>\ngammel\n</da-DK>'
+  expect_notes() { # $1=label $2=tag $3=expected
+    local got
+    got=$(notes_block /dev/stdin "$2" <<<"$notes")
+    if [ "$got" = "$3" ]; then ok "$1"; else err "$1: got '$got'"; fails=$((fails+1)); fi
+  }
+  expect_notes "notes come from the top block"           en-GB new
+  expect_notes "a language it lacks is not taken below"  da-DK ''
   echo
   if [ "$fails" -eq 0 ]; then ok "gate self-test passed"; exit 0; fi
   err "$fails self-test case(s) failed"; exit 1
@@ -279,107 +315,19 @@ ok "Play package: $package"
 if [ "$audit_only" -eq 0 ]; then
 header "Release notes"
 
-extract_block() { # $1=tag → inner text of the FIRST <tag>…</tag> in $notes_file
-  awk -v tag="$1" '
-    $0=="<" tag ">"  {grab=1; next}
-    $0=="</" tag ">" {if(grab) exit}
-    grab {print}
-  ' "$notes_file"
-}
-
-[ -f "$notes_file" ] || { err "release notes file not found: $notes_file"; exit 1; }
-version=$(awk '/^[0-9]+\.[0-9]+\.[0-9]+ - /{print $1; exit}' "$notes_file")
-notes_en=$(extract_block "en-GB")
-notes_da=$(extract_block "da-DK")
-
-[ -n "$version" ]   || { err "Couldn't find a 'X.Y.Z - DATE:' version line in $notes_file"; exit 1; }
-[ -n "$notes_en" ]  || { err "No <en-GB>…</en-GB> block under the top version in $notes_file"; exit 1; }
-[ -n "$notes_da" ]  || { err "No <da-DK>…</da-DK> block under the top version in $notes_file"; exit 1; }
-
-# Cross-check the notes version against the build SSOT (pubspec.yaml) so stale
-# notes can't ship.
-conf_version=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+)\+.*/\1/')
-if [ "$version" != "$conf_version" ]; then
-  warn "release.md top block is $version but pubspec.yaml is $conf_version — notes may be stale."
-fi
-
-# Play caps each locale's notes at 500 characters (locale-aware count).
-len_en=$(printf '%s' "$notes_en" | wc -m | tr -d ' ')
-len_da=$(printf '%s' "$notes_da" | wc -m | tr -d ' ')
-for pair in "en-GB:$len_en" "da-DK:$len_da"; do
-  loc=${pair%%:*}; n=${pair##*:}
-  if [ "$n" -gt 500 ]; then
-    err "$loc release notes are $n chars — Play's limit is 500. Trim release.md."
-    exit 1
-  fi
-done
+read_play_notes "$notes_file"
 ok "v$version — en-GB ${len_en} chars, da-DK ${len_da} chars (≤ 500)"
 fi
 
-# ─── authenticate (service-account JWT → OAuth access token) ──────────────────
-header "Authenticate"
-
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-
-now=$(date +%s); exp=$((now + 3600))
-client_email=$(jq -r .client_email "$key")
-token_uri=$(jq -r '.token_uri // "https://oauth2.googleapis.com/token"' "$key")
-
-jwt_header='{"alg":"RS256","typ":"JWT"}'
-jwt_claim=$(jq -cn --arg iss "$client_email" --arg aud "$token_uri" \
-  --argjson iat "$now" --argjson exp "$exp" \
-  '{iss:$iss, scope:"https://www.googleapis.com/auth/androidpublisher", aud:$aud, iat:$iat, exp:$exp}')
-
-pk_file=$(mktemp); trap 'rm -f "$pk_file"' EXIT
-jq -r .private_key "$key" > "$pk_file"
-
-signing_input="$(printf '%s' "$jwt_header" | b64url).$(printf '%s' "$jwt_claim" | b64url)"
-signature=$(printf '%s' "$signing_input" | openssl dgst -sha256 -sign "$pk_file" | b64url)
-jwt="${signing_input}.${signature}"
-
-token_resp=$(curl -sS -X POST "$token_uri" \
-  --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
-  --data-urlencode "assertion=$jwt")
-access_token=$(jq -r '.access_token // empty' <<<"$token_resp")
-if [ -z "$access_token" ]; then
-  err "Token exchange failed:"
-  jq . <<<"$token_resp" >&2 2>/dev/null || printf '%s\n' "$token_resp" >&2
-  exit 1
-fi
-ok "Access token acquired"
-
-# ─── Play API helper ─────────────────────────────────────────────────────────
-api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
-upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
-auth=(-H "Authorization: Bearer $access_token")
-
-# Reading tracks needs an edit, and a committed edit can no longer be read — so
-# the post-commit check opens a fresh throwaway edit and discards it.
-read_tracks_json() { # → the tracks resource, via a short-lived edit
-  local eid body
-  eid=$(http POST "$api/edits" | jq -r .id)
-  body=$(http GET "$api/edits/$eid/tracks")
-  http DELETE "$api/edits/$eid" >/dev/null
-  printf '%s' "$body"
-}
-
-http() { # http METHOD URL [extra curl args…] → body on stdout; aborts on non-2xx
-  local method="$1" url="$2"; shift 2
-  local out code body
-  out=$(curl -sS -X "$method" "${auth[@]}" "$@" -w $'\n%{http_code}' "$url")
-  code=${out##*$'\n'}; body=${out%$'\n'*}
-  if [[ "$code" != 2* ]]; then
-    err "Play API $method ${url##*/} → HTTP $code"
-    jq . <<<"$body" >&2 2>/dev/null || printf '%s\n' "$body" >&2
-    exit 1
-  fi
-  printf '%s' "$body"
-}
+play_sign_in "$key" "$package"
 
 # ─── audit-only mode: report every track, run the gate, upload nothing ───────
 if [ "$audit_only" -eq 1 ]; then
   header "Track audit"
-  tracks_json=$(read_tracks_json)
+  tracks_json=$(read_tracks_json) || {
+    err "The tracks could not be read, so nothing is known about them. Run it again."
+    exit 1
+  }
   if [ "$raw_tracks" -eq 1 ]; then
     jq . <<<"$tracks_json"
     echo
@@ -389,13 +337,11 @@ if [ "$audit_only" -eq 1 ]; then
 
   # Exercise the same read-back the post-commit step uses, against the build
   # SSOT, so the audit reports what the store hands out — not just what exists.
-  want_code=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/.*\+([0-9]+).*/\1/')
-  if [ -n "$want_code" ]; then
-    if [ "$(track_serves_version "$tracks_json" "$track" "$want_code")" -gt 0 ]; then
-      ok "'$track' serves versionCode $want_code (pubspec.yaml's current build)."
-    else
-      warn "'$track' does not serve versionCode $want_code — pubspec.yaml is ahead of the store."
-    fi
+  want_code=$(pubspec_build)
+  if [ "$(track_serves_version "$tracks_json" "$track" "$want_code")" -gt 0 ]; then
+    ok "'$track' serves versionCode $want_code (pubspec.yaml's current build)."
+  else
+    warn "'$track' does not serve versionCode $want_code — pubspec.yaml is ahead of the store."
   fi
 
   if assert_no_outranking_release "$tracks_json"; then
@@ -423,6 +369,18 @@ upload_resp=$(http POST "$upload_api/edits/$edit_id/bundles?uploadType=media" \
 version_code=$(jq -r .versionCode <<<"$upload_resp")
 [ -n "$version_code" ] && [ "$version_code" != "null" ] || { err "Upload returned no versionCode."; exit 1; }
 ok "Uploaded — versionCode $version_code"
+
+# An old bundle left in the build folder would go out with the new notes.
+want_code=$(pubspec_build)
+if [ "$version_code" != "$want_code" ]; then
+  if [ "$aab_given" -eq 0 ]; then
+    err "The bundle is build $version_code, but pubspec.yaml names $want_code: it is an old build."
+    err "Nothing was published. Build it again: bash scripts/build-aab.sh"
+    http DELETE "$api/edits/$edit_id" >/dev/null
+    exit 1
+  fi
+  warn "The bundle is build $version_code, pubspec.yaml names $want_code — going on, because --aab names it."
+fi
 
 # ─── 2b. attach the R8 mapping file ──────────────────────────────────────────
 # Without it Play flags the bundle ("no deobfuscation file") and shows
@@ -479,7 +437,11 @@ echo "  ${c_bold}Track:${c_reset} $track    ${c_bold}versionCode:${c_reset} $ver
 # ─── 5. read back what the store actually holds ──────────────────────────────
 # Everything above verified what was *uploaded*. This verifies what testers get.
 header "Read back"
-tracks_json=$(read_tracks_json)
+tracks_json=$(read_tracks_json) || {
+  err "Play HAS the bundle, but the tracks could not be read, so it is not known what testers get."
+  err "Do not upload again. Look later: bash scripts/upload-aab-to-play.sh --audit-tracks"
+  exit 4
+}
 print_track_report "$tracks_json"
 echo
 

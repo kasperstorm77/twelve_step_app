@@ -1,21 +1,3 @@
-// --------------------------------------------------------------------------
-// Windows Google Authentication Service - Windows Only
-// --------------------------------------------------------------------------
-//
-// PLATFORM SUPPORT: Windows only
-// This service provides automatic OAuth with credential caching,
-// similar to the mobile google_sign_in experience.
-//
-// Features:
-// - Loopback IP OAuth redirect (required by Google for desktop apps)
-// - Local HTTP server for OAuth callback
-// - Secure credential caching in Hive
-// - Silent sign-in support
-// - Automatic token refresh
-//
-// Usage: Only import and use when PlatformHelper.isWindows returns true.
-// --------------------------------------------------------------------------
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -25,17 +7,19 @@ import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'desktop_oauth_config.dart';
+import 'drive_account.dart';
 import 'drive_config.dart';
 import 'drive_crud_client.dart';
 
-/// Windows-specific Google authentication service
-/// Provides automatic OAuth with credential caching using loopback IP method
-class WindowsGoogleAuthService {
+/// Google sign-in on Windows, macOS and Linux.
+///
+/// Google sends the person back to a small server on this computer, the only
+/// way it allows for desktop apps. The credentials are kept in Hive.
+class WindowsGoogleAuthService implements DriveAccount {
   // OAuth credentials from desktop_oauth_config.dart
   static const String _clientId = desktopOAuthClientId;
   static const String _clientSecret = desktopOAuthClientSecret;
 
-  final GoogleDriveConfig _config;
   final Box _credentialsBox;
 
   auth.AccessCredentials? _credentials;
@@ -43,61 +27,34 @@ class WindowsGoogleAuthService {
 
   static const String _credentialsKey = 'windows_google_credentials';
 
-  WindowsGoogleAuthService({
-    required GoogleDriveConfig config,
-    required Box credentialsBox,
-  }) : _config = config,
-       _credentialsBox = credentialsBox;
+  WindowsGoogleAuthService(this._credentialsBox);
 
-  /// Current access token
-  String? get accessToken => _credentials?.accessToken.data;
+  /// An expired token is renewed when it is needed.
+  @override
+  bool get isSignedIn => _credentials != null;
 
-  /// Get drive config
-  GoogleDriveConfig get config => _config;
+  // The only scope is the app's own folder, so Google does not say who it is.
+  @override
+  String? get id => null;
+  @override
+  String? get name => null;
 
-  /// Check if user is signed in
-  bool get isSignedIn {
-    final hasCredentials = _credentials != null;
-    final tokenExpired = _isTokenExpired();
-    if (kDebugMode) {
-      print(
-        'WindowsGoogleAuthService: isSignedIn check - hasCredentials=$hasCredentials, tokenExpired=$tokenExpired',
-      );
-    }
-    return hasCredentials && !tokenExpired;
-  }
-
-  /// Check if user has cached credentials (even if expired)
-  bool get hasCachedCredentials => _credentialsBox.containsKey(_credentialsKey);
-
-  /// Initialize and attempt silent sign-in from cached credentials
-  Future<bool> initializeAuth() async {
+  /// Takes the credentials that were kept, if any.
+  @override
+  Future<bool> signInSilently() async {
     try {
-      // Try to load cached credentials
       final cached = _credentialsBox.get(_credentialsKey);
-      if (cached != null) {
-        _credentials = _deserializeCredentials(cached);
-
-        // Check if token is expired and refresh if needed
-        if (_isTokenExpired() && _credentials!.refreshToken != null) {
-          final refreshed = await _refreshAccessToken();
-          if (refreshed) {
-            await _cacheCredentials();
-            return true;
-          }
-        } else if (!_isTokenExpired()) {
-          return true;
-        }
-      }
+      if (cached != null) _credentials = _deserializeCredentials(cached);
     } catch (e) {
       if (kDebugMode) print('Silent sign-in failed: $e');
       _credentials = null;
     }
-    return false;
+    return isSignedIn;
   }
 
   /// Interactive sign-in with automatic OAuth flow using loopback HTTP server
   /// Google requires desktop apps to use loopback IP (127.0.0.1) redirect
+  @override
   Future<bool> signIn() async {
     try {
       // Start local HTTP server on loopback address
@@ -115,7 +72,7 @@ class WindowsGoogleAuthService {
         'client_id': _clientId,
         'redirect_uri': redirectUri,
         'response_type': 'code',
-        'scope': _config.scope,
+        'scope': driveScope,
         'access_type': 'offline',
         'prompt': 'consent', // Force consent to get refresh token
       });
@@ -262,6 +219,7 @@ class WindowsGoogleAuthService {
   }
 
   /// Sign out and clear cached credentials
+  @override
   Future<void> signOut() async {
     _credentials = null;
     await _credentialsBox.delete(_credentialsKey);
@@ -269,32 +227,11 @@ class WindowsGoogleAuthService {
     if (kDebugMode) print('Windows OAuth: Signed out');
   }
 
-  /// Create authenticated Drive client
+  @override
   Future<GoogleDriveCrudClient?> createDriveClient() async {
     if (!isSignedIn) return null;
-
-    // Refresh token if expired
-    if (_isTokenExpired() && _credentials!.refreshToken != null) {
-      await _refreshAccessToken();
-    }
-
-    return GoogleDriveCrudClient.create(
-      accessToken: _credentials!.accessToken.data,
-      config: _config,
-    );
-  }
-
-  /// Refresh access token if needed
-  Future<bool> refreshTokenIfNeeded() async {
-    if (_credentials == null || _credentials!.refreshToken == null) {
-      return false;
-    }
-
-    if (_isTokenExpired()) {
-      return await _refreshAccessToken();
-    }
-
-    return true;
+    if (_isTokenExpired() && !await renewToken()) return null;
+    return GoogleDriveCrudClient(accessToken: _credentials!.accessToken.data);
   }
 
   /// Exchange authorization code for tokens
@@ -332,7 +269,7 @@ class WindowsGoogleAuthService {
           ),
         ),
         tokens['refresh_token'] as String?,
-        [_config.scope],
+        [driveScope],
       );
 
       return true;
@@ -343,7 +280,8 @@ class WindowsGoogleAuthService {
   }
 
   /// Refresh the access token using refresh token
-  Future<bool> _refreshAccessToken() async {
+  @override
+  Future<bool> renewToken() async {
     if (_credentials?.refreshToken == null) return false;
 
     try {
@@ -379,7 +317,7 @@ class WindowsGoogleAuthService {
           ),
         ),
         _credentials!.refreshToken, // Keep existing refresh token
-        [_config.scope],
+        [driveScope],
       );
 
       await _cacheCredentials();

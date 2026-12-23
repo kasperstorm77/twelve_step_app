@@ -25,21 +25,6 @@ class AppEntry extends HiveObject {
     required this.description,
     this.isActive = true,
   });
-
-  /// Create a copy with updated fields
-  AppEntry copyWith({
-    String? id,
-    String? name,
-    String? description,
-    bool? isActive,
-  }) {
-    return AppEntry(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      description: description ?? this.description,
-      isActive: isActive ?? this.isActive,
-    );
-  }
 }
 
 /// Available apps in the system
@@ -97,18 +82,5 @@ class AvailableApps {
         isActive: true,
       ),
     ];
-  }
-
-  static AppEntry? getDefault(BuildContext? context) {
-    if (context == null) {
-      // Return non-localized default if no context available
-      return AppEntry(
-        id: fourthStepInventory,
-        name: '4th Step Inventory',
-        description: '4th Step resentment inventory',
-        isActive: true,
-      );
-    }
-    return getAll(context).first;
   }
 }

@@ -14,8 +14,12 @@
 - DO: send the description with its lines joined. Pasted from the document it broke in the middle of sentences.
 - DO: check which build the pending version carries with `appstore-status.sh`. It once held build 108 while TestFlight had 112.
 - DO: write the store page's notes with `set-appstore-release-notes.sh`. The TestFlight upload does not, and the Danish page once showed English notes.
-
 - DO: write only to a version in preparation or sent back. A script that called everything but the live one open would have changed one in review.
+
+#### Scripts
+- DO: treat a failed read-back as unknown. An empty answer passed the check that testers get the new build.
+- DO: run the real path of a store script against a made-up store, not only its dry run. The read-back after a promotion could never succeed, and a release that was live would have looked failed.
+- DO: put what two scripts share in `scripts/lib/common.sh` or `scripts/lib/asc.mjs`.
 
 #### Builds
 - DO: look at the bundle's own time and version after a build. A failed build left an old bundle that looked new.
@@ -27,6 +31,11 @@
 
 ## Done, newest first
 
+2026-12-23 | promotion-read-back | `promote-play-release.sh` reports a successful promotion as one; it always ended as failed | -
+2026-12-23 | testflight-notes | `upload-ipa-to-testflight.sh` refuses notes of another version and ends with 4 when Apple has the build but not its notes | -
+2026-12-23 | store-script-checks | The store scripts refuse an old build, notes of another version, a version that cannot be changed and an answer they could not read; tried against made-up stores, 183 cases | -
+2026-12-23 | store-script-library | The store scripts share their sign-in, output and notes in `scripts/lib/`, about 370 lines less | -
+2026-12-23 | unused-build-steps | Android no longer copies two Google files nothing reads, and iOS no longer asks for background fetch | -
 2026-12-23 | play-production-permission | The service account may release to production for this app; the dry run of `promote-play-release.sh` passes validation | -
 2026-12-23 | app-store-submit | `submit-appstore-version.sh` submits the prepared version, with a dry run | -
 2026-12-23 | old-kotlin-plugins, unused-code | No package applies the old Kotlin plugin and Android builds with the built-in one; six unused packages and three unused files are gone; one helper opens the file dialogs | -

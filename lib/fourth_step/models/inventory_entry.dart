@@ -98,26 +98,6 @@ class InventoryEntry extends HiveObject {
     return _iAmId;
   }
 
-  /// Set a single I Am ID (for backwards compatibility)
-  /// This sets the first item in iAmIds
-  set iAmId(String? value) {
-    if (value == null || value.isEmpty || value == 'null') {
-      // If clearing, keep other iAmIds if any
-      if (iAmIds != null && iAmIds!.isNotEmpty) {
-        iAmIds!.removeAt(0);
-        if (iAmIds!.isEmpty) iAmIds = null;
-      }
-      _iAmId = null;
-    } else {
-      if (iAmIds == null || iAmIds!.isEmpty) {
-        iAmIds = [value];
-      } else {
-        iAmIds![0] = value;
-      }
-      _iAmId = value; // Keep in sync for backwards compatibility
-    }
-  }
-
   /// Get all I Am IDs (returns empty list if none)
   List<String> get effectiveIAmIds =>
       iAmIds ??
@@ -135,13 +115,6 @@ class InventoryEntry extends HiveObject {
   String get safeAffect => affect ?? '';
   String get safePart => part ?? '';
   String get safeDefect => defect ?? '';
-
-  // Convenience getters with new names
-  String? get myTake => part;
-  set myTake(String? value) => part = value;
-
-  String? get shortcomings => defect;
-  set shortcomings(String? value) => defect = value;
 
   // JSON serialization
   // NOTE: We export BOTH iAmId (first ID for backwards compatibility) AND iAmIds (full list)

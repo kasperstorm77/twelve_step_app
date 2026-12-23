@@ -16,11 +16,6 @@ class MorningRitualSettingsTab extends StatefulWidget {
 }
 
 class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
-  /// Public method to show the add item dialog (called from parent via GlobalKey)
-  void showAddItemDialog() {
-    _showItemDialog();
-  }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
@@ -112,7 +107,7 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                               children: [
                                 IconButton(
                                   icon: const Icon(Icons.edit, size: 20),
-                                  onPressed: () => _showItemDialog(item: item),
+                                  onPressed: () => showItemDialog(item: item),
                                 ),
                                 IconButton(
                                   icon: const Icon(
@@ -139,7 +134,8 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
     );
   }
 
-  void _showItemDialog({RitualItem? item}) {
+  /// Edits [item], or adds one. The page's add button calls it too.
+  void showItemDialog({RitualItem? item}) {
     final isEdit = item != null;
     final nameController = TextEditingController(text: item?.name ?? '');
     final prayerTextController = TextEditingController(
@@ -420,6 +416,11 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                 // Only a prayer can draw from a reading source, and Emotional
                 // Sobriety rejects a backup carrying two of them.
                 final persistedType = selectedKind.persistedType;
+                // Null is the default sound.
+                final chosenSound =
+                    selectedKind == MorningRitualDefinitionKind.timer
+                    ? soundId
+                    : null;
                 final wantsRandomizer =
                     selectedKind == MorningRitualDefinitionKind.justForToday;
                 if (wantsRandomizer &&
@@ -461,9 +462,8 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                         selectedKind == MorningRitualDefinitionKind.timer
                         ? soundEnabled
                         : true,
-                    soundId: selectedKind == MorningRitualDefinitionKind.timer
-                        ? soundId
-                        : null,
+                    soundId: chosenSound,
+                    clearSoundId: chosenSound == null,
                     randomizerSourceId: selectedKind.randomizerSourceId,
                     clearRandomizerSourceId: !wantsRandomizer,
                   );
@@ -488,9 +488,7 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                         selectedKind == MorningRitualDefinitionKind.timer
                         ? soundEnabled
                         : true,
-                    soundId: selectedKind == MorningRitualDefinitionKind.timer
-                        ? soundId
-                        : null,
+                    soundId: chosenSound,
                     randomizerSourceId: selectedKind.randomizerSourceId,
                   );
                   await MorningRitualService.addRitualItem(newItem);

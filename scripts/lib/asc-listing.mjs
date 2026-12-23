@@ -6,79 +6,18 @@
 // exists twice: the live one, which is frozen, and one being prepared for the
 // next version. Only the promotional text of a live version can be changed.
 //
-// Inputs (env): ASC_KEY (path to .p8), ASC_KEY_ID, ASC_ISSUER_ID,
-//   ASC_BUNDLE_ID (default dk.stormstyrken.twelvestepsapp),
-//   ASC_LISTING    (JSON from store-listing.py --store app-store),
-//   ASC_APPLY      ("1" to write; anything else only reports).
-//
-// Dependency-free: Node 18+, same ES256 JWT as asc-testflight-notes.mjs.
+// Inputs (env): those of asc.mjs, and
+//   ASC_LISTING   (JSON from store-listing.py --store app-store).
 
-import crypto from 'node:crypto'
-import fs from 'node:fs'
+import { APPLY, BUNDLE_ID, EDITABLE, asc, findApp, need } from './asc.mjs'
 
-const need = (k) => {
-  const v = process.env[k]
-  if (!v) {
-    console.error(`asc-listing: missing ${k}`)
-    process.exit(2)
-  }
-  return v
-}
-const KEY_PATH = need('ASC_KEY')
-const KEY_ID = need('ASC_KEY_ID')
-const ISSUER = need('ASC_ISSUER_ID')
-const BUNDLE_ID = process.env.ASC_BUNDLE_ID || 'dk.stormstyrken.twelvestepsapp'
 const WANT = JSON.parse(need('ASC_LISTING'))
-const APPLY = process.env.ASC_APPLY === '1'
 
-const b64url = (buf) =>
-  Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-
-function makeJwt() {
-  const header = b64url(JSON.stringify({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' }))
-  const now = Math.floor(Date.now() / 1000)
-  const payload = b64url(
-    JSON.stringify({ iss: ISSUER, iat: now, exp: now + 1200, aud: 'appstoreconnect-v1' }),
-  )
-  const input = `${header}.${payload}`
-  const key = fs.readFileSync(KEY_PATH, 'utf8')
-  const sig = crypto.sign('SHA256', Buffer.from(input), { key, dsaEncoding: 'ieee-p1363' })
-  return `${input}.${b64url(sig)}`
-}
-
-const TOKEN = makeJwt()
-const API = 'https://api.appstoreconnect.apple.com/v1'
-async function asc(path, opts = {}) {
-  const r = await fetch(path.startsWith('http') ? path : `${API}${path}`, {
-    ...opts,
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      'Content-Type': 'application/json',
-      ...(opts.headers || {}),
-    },
-  })
-  const text = await r.text()
-  if (!r.ok) {
-    throw new Error(`ASC ${opts.method || 'GET'} ${path} → ${r.status}: ${text.slice(0, 500)}`)
-  }
-  return text ? JSON.parse(text) : {}
-}
-
-const apps = await asc(`/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}&limit=1`)
-const appId = apps.data?.[0]?.id
-if (!appId) throw new Error(`no app found for bundleId ${BUNDLE_ID}`)
+const { id: appId } = await findApp()
 console.log(`app ${BUNDLE_ID} → ${appId}`)
 
-// Only a version nobody at Apple holds is written. One that is waiting, in
-// review or approved keeps its texts; an older, replaced one is not looked at.
-const EDITABLE = [
-  'PREPARE_FOR_SUBMISSION',
-  'DEVELOPER_REJECTED',
-  'REJECTED',
-  'METADATA_REJECTED',
-  'INVALID_BINARY',
-]
 const LIVE = 'READY_FOR_SALE'
+// An older, replaced version is not looked at.
 const PAST = /^(REPLACED_WITH_NEW_(VERSION|INFO)|(DEVELOPER_)?REMOVED_FROM_SALE)$/
 let changed = 0
 let frozen = 0
@@ -116,10 +55,7 @@ async function compare(type, state, loc, fields, always = []) {
     else frozen++
   }
   if (!APPLY || Object.keys(patch).length === 0) return
-  await asc(`/${type}/${loc.id}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ data: { type, id: loc.id, attributes: patch } }),
-  })
+  await asc(`/${type}/${loc.id}`, 'PATCH', { type, id: loc.id, attributes: patch })
   // Read back rather than trusting the 200.
   const after = await asc(`/${type}/${loc.id}`)
   for (const field of Object.keys(patch)) {

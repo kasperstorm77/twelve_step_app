@@ -4,9 +4,10 @@ import '../../fourth_step/models/inventory_entry.dart';
 import '../../fourth_step/models/i_am_definition.dart';
 import '../../fourth_step/services/i_am_service.dart';
 import '../../shared/localizations.dart';
+import 'i_am_dialog.dart';
+import 'inventory_category_texts.dart';
 
 class FormTab extends StatefulWidget {
-  final Box<InventoryEntry> box;
   final TextEditingController resentmentController;
   final TextEditingController reasonController;
   final TextEditingController affectController;
@@ -23,7 +24,6 @@ class FormTab extends StatefulWidget {
 
   const FormTab({
     super.key,
-    required this.box,
     required this.resentmentController,
     required this.reasonController,
     required this.affectController,
@@ -43,75 +43,18 @@ class FormTab extends StatefulWidget {
 }
 
 class _FormTabState extends State<FormTab> {
-  /// Get the localization key for field 1 based on category
-  String _getField1LabelKey(InventoryCategory category) {
-    switch (category) {
-      case InventoryCategory.resentment:
-        return 'resentment_field1';
-      case InventoryCategory.fear:
-        return 'fear_field1';
-      case InventoryCategory.harms:
-        return 'harms_field1';
-      case InventoryCategory.sexualHarms:
-        return 'sexual_harms_field1';
-    }
-  }
+  List<TextEditingController> get _controllers => [
+    widget.resentmentController,
+    widget.reasonController,
+    widget.affectController,
+    widget.partController,
+    widget.defectController,
+  ];
 
-  /// Get the localization key for field 2 based on category
-  String _getField2LabelKey(InventoryCategory category) {
-    switch (category) {
-      case InventoryCategory.resentment:
-        return 'resentment_field2';
-      case InventoryCategory.fear:
-        return 'fear_field2';
-      case InventoryCategory.harms:
-        return 'harms_field2';
-      case InventoryCategory.sexualHarms:
-        return 'sexual_harms_field2';
-    }
-  }
-
-  /// Get the localization key for category name
-  String _getCategoryLabelKey(InventoryCategory category) {
-    switch (category) {
-      case InventoryCategory.resentment:
-        return 'category_resentment';
-      case InventoryCategory.fear:
-        return 'category_fear';
-      case InventoryCategory.harms:
-        return 'category_harms';
-      case InventoryCategory.sexualHarms:
-        return 'category_sexual_harms';
-    }
-  }
-
-  /// Get the tooltip key for "Affects my" field based on category
-  String _getAffectsMyTooltipKey(InventoryCategory category) {
-    switch (category) {
-      case InventoryCategory.resentment:
-        return 'affects_my_tooltip_resentment';
-      case InventoryCategory.fear:
-        return 'affects_my_tooltip_fear';
-      case InventoryCategory.harms:
-        return 'affects_my_tooltip_harms';
-      case InventoryCategory.sexualHarms:
-        return 'affects_my_tooltip_sexual_harms';
-    }
-  }
-
-  /// Get icon for category
-  IconData _getCategoryIcon(InventoryCategory category) {
-    switch (category) {
-      case InventoryCategory.resentment:
-        return Icons.sentiment_very_dissatisfied;
-      case InventoryCategory.fear:
-        return Icons.warning_amber;
-      case InventoryCategory.harms:
-        return Icons.heart_broken;
-      case InventoryCategory.sexualHarms:
-        return Icons.privacy_tip;
-    }
-  }
+  /// An entry without a word and without an "I Am" says nothing.
+  bool get _isEmpty =>
+      widget.selectedIAmIds.isEmpty &&
+      _controllers.every((controller) => controller.text.trim().isEmpty);
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +84,7 @@ class _FormTabState extends State<FormTab> {
             _buildTextField(
               context,
               widget.resentmentController,
-              _getField1LabelKey(widget.selectedCategory),
+              widget.selectedCategory.field1Key,
             ),
 
             // I Am selections + Field 2 (Reason/Cause/What did I do)
@@ -150,7 +93,7 @@ class _FormTabState extends State<FormTab> {
               iAmBox,
               selectedIAms,
               widget.reasonController,
-              _getField2LabelKey(widget.selectedCategory),
+              widget.selectedCategory.field2Key,
             ),
 
             // Field 3: Affects my (with category-specific tooltip)
@@ -158,7 +101,7 @@ class _FormTabState extends State<FormTab> {
               context,
               widget.affectController,
               'affects_my',
-              tooltipKey: _getAffectsMyTooltipKey(widget.selectedCategory),
+              tooltipKey: widget.selectedCategory.affectsTooltipKey,
             ),
 
             // Field 4: My part (same for all categories)
@@ -177,13 +120,16 @@ class _FormTabState extends State<FormTab> {
             ),
 
             const SizedBox(height: 20),
-            ElevatedButton.icon(
-              icon: Icon(widget.isEditing ? Icons.save : Icons.add),
-              onPressed: widget.onSave,
-              label: Text(
-                widget.isEditing
-                    ? t(context, 'save_changes')
-                    : t(context, 'add_entry'),
+            ListenableBuilder(
+              listenable: Listenable.merge(_controllers),
+              builder: (context, _) => ElevatedButton.icon(
+                icon: Icon(widget.isEditing ? Icons.save : Icons.add),
+                onPressed: _isEmpty ? null : widget.onSave,
+                label: Text(
+                  widget.isEditing
+                      ? t(context, 'save_changes')
+                      : t(context, 'add_entry'),
+                ),
               ),
             ),
             if (widget.isEditing && widget.onCancel != null)
@@ -222,12 +168,12 @@ class _FormTabState extends State<FormTab> {
               child: Row(
                 children: [
                   Icon(
-                    _getCategoryIcon(category),
+                    category.icon,
                     size: 20,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 12),
-                  Text(t(context, _getCategoryLabelKey(category))),
+                  Text(t(context, category.nameKey)),
                 ],
               ),
             );
@@ -256,9 +202,7 @@ class _FormTabState extends State<FormTab> {
         children: [
           // Display all selected I Ams above the field (stacked vertically)
           if (selectedIAms.isNotEmpty)
-            ...selectedIAms.asMap().entries.map((entry) {
-              final index = entry.key;
-              final selectedIAm = entry.value;
+            ...selectedIAms.map((selectedIAm) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(
@@ -329,10 +273,12 @@ class _FormTabState extends State<FormTab> {
                       tooltip: t(context, 'remove_i_am'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
-                        // Remove this specific I Am from the list
-                        final newIds = List<String>.from(widget.selectedIAmIds);
-                        newIds.removeAt(index);
-                        widget.onIAmIdsChanged?.call(newIds);
+                        // By id: the list can hold an id whose definition was
+                        // deleted, which has no row here.
+                        widget.onIAmIdsChanged?.call([
+                          for (final id in widget.selectedIAmIds)
+                            if (id != selectedIAm.id) id,
+                        ]);
                       },
                     ),
                   ],
@@ -441,7 +387,7 @@ class _FormTabState extends State<FormTab> {
                               ),
                               onTap: () {
                                 Navigator.of(dialogContext).pop();
-                                _showAddIAmDialog(context, iAmBox);
+                                _addIAm(iAmBox);
                               },
                             ),
                           );
@@ -523,81 +469,13 @@ class _FormTabState extends State<FormTab> {
     );
   }
 
-  void _showAddIAmDialog(BuildContext context, Box<IAmDefinition> iAmBox) {
-    final nameController = TextEditingController();
-    final reasonController = TextEditingController();
-    final iAmService = IAmService();
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(t(context, 'add_i_am')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: t(context, 'i_am_name'),
-                  border: const OutlineInputBorder(),
-                ),
-                autofocus: true,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: reasonController,
-                decoration: InputDecoration(
-                  labelText: t(context, 'reason_to_exist_optional'),
-                  border: const OutlineInputBorder(),
-                ),
-                minLines: 1,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = nameController.text.trim();
-              if (name.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(t(context, 'i_am_name_required'))),
-                );
-                return;
-              }
-
-              final newId = iAmService.generateId();
-              final newDefinition = IAmDefinition(
-                id: newId,
-                name: name,
-                reasonToExist: reasonController.text.trim().isEmpty
-                    ? null
-                    : reasonController.text.trim(),
-              );
-
-              await iAmService.addDefinition(iAmBox, newDefinition);
-
-              // Auto-add the newly created I Am to selection
-              final newIds = List<String>.from(widget.selectedIAmIds);
-              newIds.add(newId);
-              widget.onIAmIdsChanged?.call(newIds);
-
-              if (dialogContext.mounted) {
-                Navigator.of(dialogContext).pop();
-              }
-            },
-            child: Text(t(context, 'save_changes')),
-          ),
-        ],
-      ),
-    );
+  /// Makes a new "I Am" and chooses it for this entry.
+  Future<void> _addIAm(Box<IAmDefinition> iAmBox) async {
+    final definition = await showIAmDialog(context);
+    if (definition == null) return;
+    await IAmService().addDefinition(iAmBox, definition);
+    if (!mounted) return;
+    widget.onIAmIdsChanged?.call([...widget.selectedIAmIds, definition.id]);
   }
 
   Widget _buildTextField(

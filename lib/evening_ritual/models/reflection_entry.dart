@@ -59,21 +59,6 @@ class ReflectionEntry extends HiveObject {
   // Safe getters
   String get safeDetail => detail ?? '';
 
-  ReflectionEntry copyWith({
-    DateTime? date,
-    ReflectionType? type,
-    String? detail,
-    int? thinkingFocus,
-  }) {
-    return ReflectionEntry(
-      internalId: internalId,
-      date: date ?? this.date,
-      type: type ?? this.type,
-      detail: detail ?? this.detail,
-      thinkingFocus: thinkingFocus ?? this.thinkingFocus,
-    );
-  }
-
   // JSON serialization for Drive sync
   Map<String, dynamic> toJson() => {
     'internalId': internalId,
@@ -120,4 +105,15 @@ extension ReflectionTypeExtension on ReflectionType {
         return 'reflection_type_corrective_measures';
     }
   }
+}
+
+/// The words for a place on the "thinking focus" slider, 0 to 10.
+String thinkingFocusLabelKey(int value) {
+  if (value <= 0) return 'slider_completely_self';
+  if (value <= 2) return 'slider_mostly_self';
+  if (value < 5) return 'slider_leaning_self';
+  if (value == 5) return 'slider_balanced';
+  if (value < 8) return 'slider_leaning_others';
+  if (value < 10) return 'slider_mostly_others';
+  return 'slider_completely_others';
 }

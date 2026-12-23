@@ -1,14 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:twelvestepsapp/fourth_step/models/inventory_entry.dart';
-import 'package:twelvestepsapp/shared/pages/data_management_tab_mobile.dart'
-    as phone;
-import 'package:twelvestepsapp/shared/pages/data_management_tab_windows.dart'
-    as desktop;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:twelvestepsapp/shared/pages/data_management_tab.dart';
 
+import 'support/fake_drive.dart';
 import 'support/hive_test_harness.dart';
 
 const _address = 'https://storm-ish.dk/twelve-steps/privacy.html';
@@ -21,6 +20,7 @@ void main() {
 
   final opened = <String>[];
   late Object? Function() answer;
+  late Directory files;
 
   setUpAll(initializeDateFormatting);
 
@@ -35,14 +35,17 @@ void main() {
       return answer();
     });
     await openAllBoxes();
+    files = await Directory.systemTemp.createTemp('privacy_link_');
+    PathProviderPlatform.instance = TemporaryPaths(files.path);
   });
 
   tearDown(() async {
     messenger.setMockMethodCallHandler(launcher, null);
     await closeAllBoxes();
+    await files.delete(recursive: true);
   });
 
-  Future<void> tapLink(WidgetTester tester, Widget page, String locale) async {
+  Future<void> tapLink(WidgetTester tester, String locale) async {
     tester.view
       ..physicalSize = const Size(900, 2400)
       ..devicePixelRatio = 1;
@@ -62,7 +65,7 @@ void main() {
           locale: Locale(locale),
           supportedLocales: const [Locale('en'), Locale('da')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: Scaffold(body: page),
+          home: const Scaffold(body: DataManagementTab()),
         ),
       ),
     );
@@ -72,20 +75,12 @@ void main() {
     await settle();
   }
 
-  Box<InventoryEntry> box() => Hive.box<InventoryEntry>('entries');
-  final pages = <String, Widget Function()>{
-    'phones': () => phone.DataManagementTab(box: box()),
-    'desktop': () => desktop.DataManagementTab(box: box()),
-  };
-
-  for (final MapEntry(key: name, value: page) in pages.entries) {
-    for (final locale in ['en', 'da']) {
-      testWidgets('$name, $locale: the link opens the policy', (tester) async {
-        await tapLink(tester, page(), locale);
-        expect(opened, [_address]);
-        expect(find.byType(SnackBar), findsNothing);
-      });
-    }
+  for (final locale in ['en', 'da']) {
+    testWidgets('$locale: the link opens the policy', (tester) async {
+      await tapLink(tester, locale);
+      expect(opened, [_address]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
   }
 
   final failures = <String, Object? Function()>{
@@ -95,7 +90,7 @@ void main() {
   for (final MapEntry(key: name, value: failure) in failures.entries) {
     testWidgets('a device that $name is given the address', (tester) async {
       answer = failure;
-      await tapLink(tester, pages['phones']!(), 'en');
+      await tapLink(tester, 'en');
       expect(
         find.descendant(
           of: find.byType(SnackBar),

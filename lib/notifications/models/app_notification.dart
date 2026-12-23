@@ -66,7 +66,11 @@ class AppNotification extends HiveObject {
     this.vibrateEnabled = true,
     this.soundEnabled = true,
   }) : id = id ?? const Uuid().v4(),
-       weekdays = weekdays ?? <int>[],
+       // A changed file can hold a day that does not exist
+       weekdays = [
+         for (final day in weekdays ?? const <int>[])
+           if (day >= DateTime.monday && day <= DateTime.sunday) day,
+       ],
        createdAt = createdAt ?? DateTime.now(),
        lastModified = lastModified ?? DateTime.now();
 
@@ -88,7 +92,7 @@ class AppNotification extends HiveObject {
       enabled: enabled ?? this.enabled,
       scheduleType: scheduleType ?? this.scheduleType,
       timeMinutes: timeMinutes ?? this.timeMinutes,
-      weekdays: weekdays ?? List<int>.from(this.weekdays),
+      weekdays: weekdays ?? this.weekdays,
       createdAt: createdAt,
       lastModified: DateTime.now(),
       vibrateEnabled: vibrateEnabled ?? this.vibrateEnabled,

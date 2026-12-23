@@ -35,18 +35,7 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-if [[ -t 1 ]]; then
-  c_reset=$'\033[0m'; c_bold=$'\033[1m'
-  c_red=$'\033[31m'; c_green=$'\033[32m'; c_yellow=$'\033[33m'; c_blue=$'\033[34m'; c_cyan=$'\033[36m'
-else
-  c_reset=""; c_bold=""; c_red=""; c_green=""; c_yellow=""; c_blue=""; c_cyan=""
-fi
-say()    { printf "%s→%s %s\n" "$c_blue"   "$c_reset" "$*"; }
-ok()     { printf "%s✓%s %s\n" "$c_green"  "$c_reset" "$*"; }
-warn()   { printf "%s!%s %s\n" "$c_yellow" "$c_reset" "$*"; }
-err()    { printf "%s✗%s %s\n" "$c_red"    "$c_reset" "$*" >&2; }
-header() { printf "\n%s%s%s\n" "$c_bold$c_cyan" "$1" "$c_reset"; printf "%s%s%s\n" "$c_bold$c_cyan" "────────────────────────────────────────────────────────────" "$c_reset"; }
+source scripts/lib/common.sh
 
 key="${PLAY_SERVICE_ACCOUNT_JSON:-local_files/play-service-account.json}"
 package="dk.stormstyrken.twelvestepsapp"
@@ -68,7 +57,7 @@ while (( $# )); do
     --remove)   shift; remove="$remove ${1:?--remove needs <language>/<type>}" ;;
     --verbatim) verbatim=1 ;;
     -y|--yes)   assume_yes=1 ;;
-    -h|--help)  sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)  usage; exit 0 ;;
     *) err "unknown flag: $1"; exit 2 ;;
   esac
   shift
@@ -137,49 +126,14 @@ if [ "$dry_run" -eq 1 ]; then
   done <<<"$languages"
 fi
 
-# ─── authenticate ────────────────────────────────────────────────────────────
-header "Authenticate"
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-now=$(date +%s); exp=$((now + 3600))
-client_email=$(jq -r .client_email "$key")
-token_uri=$(jq -r '.token_uri // "https://oauth2.googleapis.com/token"' "$key")
-jwt_header='{"alg":"RS256","typ":"JWT"}'
-jwt_claim=$(jq -cn --arg iss "$client_email" --arg aud "$token_uri" \
-  --argjson iat "$now" --argjson exp "$exp" \
-  '{iss:$iss, scope:"https://www.googleapis.com/auth/androidpublisher", aud:$aud, iat:$iat, exp:$exp}')
-pk_file=$(mktemp); trap 'rm -f "$pk_file"' EXIT
-jq -r .private_key "$key" > "$pk_file"
-signing_input="$(printf '%s' "$jwt_header" | b64url).$(printf '%s' "$jwt_claim" | b64url)"
-signature=$(printf '%s' "$signing_input" | openssl dgst -sha256 -sign "$pk_file" | b64url)
-token_resp=$(curl -sS -X POST "$token_uri" \
-  --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
-  --data-urlencode "assertion=${signing_input}.${signature}")
-access_token=$(jq -r '.access_token // empty' <<<"$token_resp")
-[ -n "$access_token" ] || { err "Token exchange failed:"; jq . <<<"$token_resp" >&2; exit 1; }
-ok "Access token acquired"
-
-api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
-auth=(-H "Authorization: Bearer $access_token")
-
-http() { # http METHOD URL [curl args…] → body; aborts on non-2xx
-  local method="$1" url="$2"; shift 2
-  local out code body
-  out=$(curl -sS -X "$method" "${auth[@]}" "$@" -w $'\n%{http_code}' "$url")
-  code=${out##*$'\n'}; body=${out%$'\n'*}
-  if [[ "$code" != 2* ]]; then
-    err "Play API $method ${url##*/} → HTTP $code"
-    jq . <<<"$body" >&2 2>/dev/null || printf '%s\n' "$body" >&2
-    if [ "$code" = "403" ]; then
-      err ""
-      err "403 here almost always means the service account lacks"
-      err "\"Manage store presence\" on this app. Releasing to testing tracks"
-      err "is a different permission — writing the listing succeeds without it,"
-      err "and only edits:validate/commit fails."
-    fi
-    exit 1
-  fi
-  printf '%s' "$body"
+explain_403() {
+  err ""
+  err "403 here almost always means the service account lacks"
+  err "\"Manage store presence\" on this app. Releasing to testing tracks"
+  err "is a different permission — writing the listing succeeds without it,"
+  err "and only edits:validate/commit fails."
 }
+play_sign_in "$key" "$package"
 
 header "Open edit"
 edit_id=$(http POST "$api/edits" | jq -r .id)
@@ -187,8 +141,8 @@ ok "Edit $edit_id"
 
 header "Live now, against the copy"
 # "<" is what the store holds, ">" is what would replace it.
-picture_types="phoneScreenshots sevenInchScreenshots tenInchScreenshots featureGraphic icon"
-for lang in $(http GET "$api/edits/$edit_id/listings" | jq -r '.listings[]?.language'); do
+live_languages=$(http GET "$api/edits/$edit_id/listings" | jq -r '.listings[]?.language')
+for lang in $live_languages; do
   live=$(http GET "$api/edits/$edit_id/listings/$lang")
   printf '\n  %s%s%s\n' "$c_bold" "$lang" "$c_reset"
   for field in title:title short:shortDescription full:fullDescription; do
@@ -229,7 +183,6 @@ done <<<"$languages"
 
 if [ -n "$pictures" ]; then
   header "Replace the pictures"
-  upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
   while IFS= read -r lang; do
     for type in $picture_types; do
       folder="$pictures/$lang/$type"

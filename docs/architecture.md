@@ -12,7 +12,9 @@ Each tool lives in `lib/<area>/` with `models/`, `services/` and `pages/`, owns 
 
 Inventory entries in four categories (resentment, fear, harms, sexual harms) with five fields: who or what, why, what it affects, my part, shortcomings. The category decides the field labels and tooltips. An entry can carry one or more reusable "I Am" definitions; a definition in use cannot be deleted.
 
-Three tabs. Form. Entries: a text filter on the first field from two characters, category chips, drag to reorder, normal or compact cards. Settings: "I Am" definitions, compact view, CSV export with `;` separators and a UTF-8 byte order mark.
+Three tabs. Form. Entries: a text filter on the first field from two characters, category chips, drag to reorder, normal or compact cards. Settings: "I Am" definitions, compact view, CSV export in the order of the list, with `;` separators, a UTF-8 byte order mark, and an apostrophe before text a spreadsheet would run as a formula.
+
+Unsaved text is kept while the page is closed, until the app stops. An edit whose entry is gone is saved as a new entry.
 
 ### 1.2 8th Step Amends (`lib/eighth_step/`)
 
@@ -22,10 +24,10 @@ One `Person` per amend, in one of three willingness columns, Yes, No or Maybe, w
 
 An ordered list of ritual items: *timer* (a countdown that rings at the end) and *prayer* (a text to read). The Today tab runs them one by one and records each as completed or skipped; the finished day becomes one `MorningRitualEntry`. History and a week/month calendar show past days.
 
-- **Timer.** The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. Desktop plays the system alert, and the item editor says so.
-- **Draft.** A ritual in progress is kept in the `settings` box on this device only. It survives leaving the page and a restart on the same day.
+- **Timer.** The time left is read from the clock, so it is right after the app was away; a timer that ended meanwhile rings when the app is back. Stop puts back the full time, Pause keeps it. The timer goes on behind History and Settings. The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. Desktop plays the system alert, and the item editor says so.
+- **Draft.** A ritual in progress is kept in the `settings` box on this device only. It survives leaving the page and a restart on the same day. Steps are known by item id, so items can be moved or deleted during a ritual.
 - **Auto-load.** If enabled, the app opens Morning Ritual once per calendar day inside a time window (default 05:00 to 09:00, start included, end excluded). `main.dart` decides after the Drive check, `AppWidget` again on resume.
-- **Day change.** On resume the calendar moves to today if the selection is the one the page set itself and no ritual is running ([`selected_day_rollover.dart`](../lib/shared/utils/selected_day_rollover.dart)).
+- **Day change.** A ritual belongs to the day it was started on. When the app comes back on a new day, an unfinished one is dropped, without ringing, if the app was away for an hour or more and its timer no longer runs, and the calendar moves to today if the page chose the day itself ([`selected_day_rollover.dart`](../lib/shared/utils/selected_day_rollover.dart)).
 
 **Just for Today.** A prayer item may name a reading source in `randomizerSourceId` instead of carrying its own text. The editor offers Timer, Prayer and Just for Today, but the third is stored as a prayer with `randomizerSourceId: just_for_today`. Its ten readings, in English and Danish, are data in [`morning_randomizer_v1.json`](../assets/content/morning_randomizer_v1.json), generated from the Emotional Sobriety catalogue ([assets/content/README.md](../assets/content/README.md)).
 
@@ -38,11 +40,11 @@ An ordered list of ritual items: *timer* (a countdown that rings at the end) and
 
 ### 1.4 Evening Ritual (`lib/evening_ritual/`)
 
-A nightly review: reflection entries of ten fixed types with optional detail, and one "thinking focus" slider per day (self to others, stored 0–10) kept as a reflection entry with `thinkingFocus` set. The Form tab has a week/month calendar; today can be edited, past days are read-only. On resume the calendar moves to today by the same rule as in Morning Ritual, unless an entry is being written. The List tab groups by date and can delete a day.
+A nightly review: reflection entries of ten fixed types with optional detail, and one "thinking focus" slider per day (self to others, stored 0–10) kept as a reflection entry with `thinkingFocus` set. The Form tab has a week/month calendar; today can be edited, past days are read-only. On resume the calendar moves to today by the same rule as in Morning Ritual. An entry belongs to the day it was begun: an open form stays on that day until it is saved or cancelled, and then the page moves to today. Unsaved text is kept while another tool is open, and after a restore; the page then opens on the day it belongs to. Opening the page stores the middle of the slider for today, which alone does not count as data to back up. The List tab groups by date and can delete a day.
 
 ### 1.5 Gratitude (`lib/gratitude/`)
 
-Entries with two required fields, "Gratitude towards" and "Grateful for". The Today tab holds the form and today's entries; the history is grouped by day. An entry can be edited and deleted only on the day it was made.
+Entries with two required fields, "Gratitude towards" and "Grateful for". The Today tab holds the form and today's entries; the history is grouped by day. An entry can be edited and deleted only on the day it was made. Unsaved text is kept as in the 4th Step.
 
 ### 1.6 Agnosticism (`lib/agnosticism/`)
 
@@ -50,7 +52,7 @@ Pairs of a *barrier* and a *power*, with the *connected fear* that holds the bar
 
 ### 1.7 Notifications (`lib/notifications/`)
 
-Reminders, daily or on chosen weekdays, each with sound, vibration and an on/off switch, registered with the operating system through `flutter_local_notifications` in the device's time zone. Alarms are inexact, so a reminder may arrive some minutes late. The phone keeps its own schedule, so each start of the app and each finished restore makes it match the list: a reminder that is not in the list is cancelled, the others are registered again. A restore that rolls back does not touch the schedule.
+Reminders, daily or on chosen weekdays, each with sound, vibration and an on/off switch, registered with the operating system through `flutter_local_notifications` in the device's time zone. Alarms are inexact, so a reminder may arrive some minutes late. The phone keeps its own schedule, so each start of the app and each finished restore makes it match the list: a reminder that is not in the list is cancelled, and the others are registered again without taking unread ones out of the shade. The same happens when the app comes back in another time zone. Reminders count in calendar days, so the hour holds when the clock changes. All seven weekdays are registered as one daily reminder. Vibration can be chosen on Android only; on iOS the device decides. A restore that rolls back does not touch the schedule.
 
 ### 1.8 The shell (`lib/main.dart`, `lib/app/`, `lib/shared/`)
 
@@ -110,7 +112,7 @@ A data box that cannot be read is deleted and created empty, so the app starts; 
 
 ### 2.3 From a change to a backup
 
-A service writes its box and calls `AllAppsDriveService.scheduleUploadFromBox(...)`. The box passed in only triggers; the payload is always read from every box. The call schedules a local backup, and a Drive upload when the person is signed in, sync is on and uploads are not blocked. Each waits 1000 ms, so quick edits become one backup. A change made while an upload runs is sent by another one right after it. An upload counts as done only when Drive has the file; otherwise the error is stored, and phones show it in Data Management.
+A service writes its box and calls `AllAppsDriveService.scheduleUploadFromBox()`. The call schedules a local backup, notes in `settings` that Drive lacks something (`unsentChanges`), and schedules an upload when sync is on and uploads are not blocked. Each waits 1000 ms, so quick edits become one backup. The note stays until Drive has the change, so a change made without a connection, signed out or with sync off is sent later: at the next change, when the app comes back or at the next start. A change made while an upload runs is sent by another one right after it.
 
 ## 3. Backup and restore
 
@@ -149,18 +151,20 @@ Clean-up runs after an upload, never while listing.
 
 `lastModified` in `settings` is the local clock; the `lastModified` inside the newest Drive backup is the remote one, read from the start of the file. [`compareSyncClocks`](../lib/shared/services/sync_clocks.dart) gives one verdict for both directions:
 
-- **Remote newer:** uploads are blocked and [`AppWidget`](../lib/app/app_widget.dart) shows "Newer Data Available". [`showNewerDataPrompt`](../lib/shared/widgets/newer_data_prompt.dart) handles the answer. *Fetch* restores the newest backup and then unblocks uploads; if it fails, the person is told, uploads stay blocked, and the next start asks again. *Keep Local* unblocks uploads. A restore from Drive in Data Management unblocks them too, and an upload the person starts there while they are blocked asks the same question first. [`SyncStatus`](../lib/shared/widgets/sync_status.dart) shows there whether they are blocked and how the last upload went.
-- **Local newer:** `uploadIfLocalNewer()` uploads at start-up. This is how an upload that failed is tried again. Work from before the last "Clear All Entries" (`clearedAt` in `settings`) is not sent.
+- **Remote newer:** uploads are blocked and [`AppWidget`](../lib/app/app_widget.dart) shows "Newer Data Available", at start-up, when the app comes back, or at the next change after a missing connection. [`showNewerDataPrompt`](../lib/shared/widgets/newer_data_prompt.dart) handles the answer; the back button is none. *Fetch* restores the newest backup and then frees uploads; if it fails, the person is told, uploads stay blocked, and the next start asks again. *Keep Local* makes this device's data the newest backup, and is not asked again. An upload the person starts in Data Management asks the same question first.
+- **Local newer:** the data is marked as unsent, unless the app is empty. This also covers changes from a version without that mark, and a Drive that was emptied.
 
-`flushPendingUpload()` sends a waiting upload when the app leaves the foreground. Nothing overwrites local data without the person asking: `checkAndSyncIfNeeded()` always returns false.
+`lastModified` in `settings` is the newest data in Drive that this device has seen; it moves when an upload has reached Drive, when a backup from Drive is in place and when the person keeps this device's data. A local backup or a JSON file does not move it: the device may never have seen what else Drive holds. Drive is asked before the first upload after each opening of the app and after an upload that failed, and nothing is uploaded without its answer. An app without data uploads only when the person presses the upload button, so deleting the very last entry by hand is not sent. `uploadStartedAt` holds the time in an upload that was started, so a file that arrived without the app hearing of it is known as its own. The newest backup is the one Drive received last, whatever its name says.
+
+`syncWithDrive()` runs after the first screen is shown, so a poor connection keeps nobody waiting. `resume()` does the same when the app comes back, and `flushPendingUpload()` when it leaves the foreground. [`SyncStatus`](../lib/shared/widgets/sync_status.dart) in Data Management shows whether sync is off or blocked and how the last upload went. Nothing overwrites local data without the person asking.
 
 ### 3.4 Local backups
 
-[`LocalBackupService`](../lib/shared/services/local_backup_service.dart) writes the same payload to a `backups/` folder after every change, signed in or not. On phones the folder is in the app's documents directory; on desktop in the application support directory, because the documents directory there is the person's own. Files an older desktop build left in `~/Documents/backups/` are moved once.
+[`LocalBackupService`](../lib/shared/services/local_backup_service.dart) writes the same payload to a `backups/` folder after every change, signed in or not. One backup is written at a time. On phones the folder is in the app's documents directory; on desktop in the application support directory, because the documents directory there is the person's own. Files an older desktop build left in `~/Documents/backups/` are moved once.
 
 ### 3.5 Restore points
 
-Data Management lists Drive backups when signed in and local backups when not. A restore from there, a *Fetch* at start-up, a JSON import and "Clear All Entries" first try to take a safety backup.
+[Data Management](../lib/shared/pages/data_management_tab.dart) is one page for phones and desktop. It lists Drive backups when signed in and local backups when not. A restore from there, a *Fetch*, and a JSON import first try to take a safety backup; "Clear All Data" does nothing when that fails. After the newest Drive backup is restored there is nothing to send. An older one becomes the newest backup, also when it was the latest until an upload the list did not show yet. A local one or a JSON file is sent like any change, after Drive has been asked.
 
 ### 3.6 Restore and import
 
@@ -171,11 +175,11 @@ Data Management lists Drive backups when signed in and local backups when not. A
 3. **Snapshot** every affected box, keys and values.
 4. **Write.** Each section in the file replaces its box; a section the file lacks leaves its box alone. "I Am" definitions go before entries. Sort orders are repaired. If a write throws, every box is put back.
 
-After success `lastModified` is saved, the phone's reminders are made to match the list, and `DataRefreshService` rebuilds the screens; a failure to register reminders is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup.
+No upload runs during a restore: one under way ends first, and one asked for meanwhile waits. After success Drive's side is noted ([3.5](#35-restore-points)), the phone's reminders are made to match the list, and `DataRefreshService` rebuilds the screens, which keep what was being written on them; a failure to register reminders is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup.
 
 **Origin.** A native file is exactly `twelve-steps` / `8.0`, or has no `product` and at least one key only this app writes: `people`, `reflections`, `gratitude`, `gratitudeEntries`, `notifications` or `appSettings`. Anything else is refused before a safety backup or a write.
 
-**Clear all.** `BackupRestoreService.clearAllData()` empties all nine data boxes, cancels the reminders and drops the backups and uploads that were not sent, on this device only. Settings and the backups in Drive stay.
+**Clear all.** `BackupRestoreService.clearAllData()` empties all nine data boxes, cancels the reminders, forgets a morning ritual in progress and drops the backups and uploads that were not sent, on this device only. Settings and the backups in Drive stay.
 
 ### 3.7 Emotional Sobriety
 
@@ -192,23 +196,23 @@ An `emotional-sobriety` / `1.0` file is accepted only as a manual JSON import, w
 
 ### 3.8 First sign-in
 
-The first interactive sign-in on an installation asks whether to fetch data from Drive, then turns sync on. `syncPromptedMobile` and `syncPromptedWindows` in `settings` remember that it was asked.
+Signing in turns sync on. When that account's Drive holds data this device has not seen, the question of [3.3](#33-which-side-is-newer) comes; otherwise the device's data is sent. `syncAccount` in `settings` remembers the account, so another one is treated as new. A computer cannot tell accounts apart, and an installation updated while signed out has none remembered; both are asked once more when they sign in.
 
 ## 4. Google sign-in
 
-The Drive scope is `drive.appdata`: the app sees only its own folder.
+The Drive scope is `drive.appdata`: the app sees only its own folder. Both kinds of sign-in are a [`DriveAccount`](../lib/shared/services/google_drive/drive_account.dart); [`DriveBackups`](../lib/shared/services/google_drive/drive_backups.dart) does the rest for both. A request that fails with an error [`drive_auth_errors.dart`](../lib/shared/services/google_drive/drive_auth_errors.dart) recognizes gets a new token and one more try. Each request ends after a minute.
 
 ### 4.1 Phones
 
-[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `email` and `drive.appdata`. The sign-in button in [`data_management_tab_mobile.dart`](../lib/shared/pages/data_management_tab_mobile.dart) has its own instance and must ask for the same scopes, or silent sign-in returns nothing and background sync stops. An upload, a list of backups, a download or a check for newer data that fails with an error [`drive_auth_errors.dart`](../lib/shared/services/google_drive/drive_auth_errors.dart) recognizes clears the token, signs in silently and tries once more.
+[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `email` and `drive.appdata`. It is the only instance; the button and the silent sign-in share it.
 
 ### 4.2 Desktop
 
-Windows, macOS and Linux use the `Windows*` services in [`google_drive/`](../lib/shared/services/google_drive/). The app opens a server on a random port of `127.0.0.1`, sends the person to Google's consent page in the browser, receives the code there, exchanges it for tokens, stores them in `windows_google_credentials` and closes the server.
+Windows, macOS and Linux use [`WindowsGoogleAuthService`](../lib/shared/services/google_drive/windows_google_auth_service.dart). The app opens a server on a random port of `127.0.0.1`, sends the person to Google's consent page in the browser, receives the code there, exchanges it for tokens, stores them in `windows_google_credentials` and closes the server.
 
 ## 5. Localization
 
-English and Danish. Every text is in [`localizations.dart`](../lib/shared/localizations.dart) and read with `t(context, 'key')`, which falls back to English and then to the key. Both maps have the same keys. [`LocaleProvider`](../lib/shared/services/locale_provider.dart) holds the choice. Keys start with their area: `agnosticism_`, `gratitude_`, `morning_ritual_`, `evening_ritual_`, `reflection_type_`, `eighth_step_`, `category_`, `notifications_`, `app_`, `help_`.
+English and Danish. Every text is in [`localizations.dart`](../lib/shared/localizations.dart) and read with `t(context, 'key')`, which falls back to English and then to the key. Both maps have the same keys. [`LocaleProvider`](../lib/shared/services/locale_provider.dart) holds the choice; a restore brings the language of its backup. Keys start with their area: `agnosticism_`, `gratitude_`, `morning_ritual_`, `evening_ritual_`, `reflection_type_`, `eighth_step_`, `category_`, `notifications_`, `app_`, `help_`.
 
 Dates go through [`date_formats.dart`](../lib/shared/utils/date_formats.dart), because `DateFormat` is English unless given a locale. The calendar of both rituals is [`DayCalendar`](../lib/shared/widgets/day_calendar.dart), which gives `TableCalendar` the language and draws its header. It shows a week; its button opens the month, and picking a day closes it. With too little height, as on a phone on its side, there is only the week. A text with a number puts the number after a label ("Entries: 1"), so it reads right at any count.
 
@@ -217,8 +221,8 @@ Dates go through [`date_formats.dart`](../lib/shared/utils/date_formats.dart), b
 ## 6. Start and routing
 
 ```
-main.dart   Hive, 17 adapters, boxes, reminders, migrations, silent sign-in,
-            clock check (block or upload), auto-load decision
+main.dart   Hive, 17 adapters, boxes, reminders, migrations, auto-load decision;
+            after the first screen: silent sign-in, clock check, upload
  → AppWidget   MaterialApp, locale, resume hooks, "Newer Data Available"
  → AppRouter   the selected tool, rebuilt under ValueKey(appId)
  → a tool      change → its service → AllAppsDriveService
@@ -241,9 +245,9 @@ No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, 
 | Shared services | `lib/shared/services/` | sync, backup, restore, settings, locale, help | models, boxes, Drive; restore also calls the area services that repair order and register reminders |
 | Drive | `lib/shared/services/google_drive/` | transport and sign-in per platform | the network and the platform |
 
-- A page reads boxes and never writes one. Data Management is the exception: it clears the boxes for "Clear all" and keeps the sync switches in `settings`.
+- A page reads boxes and never writes one. Data Management goes through the shared services.
 - One area never calls another area's service; what two areas need lives in `lib/shared/`.
-- Drive is reached through `AllAppsDriveService` only. The phone's sign-in button is the one other user of Google's sign-in.
+- Drive is reached through `AllAppsDriveService` only.
 
 ## 9. Adding a tool
 

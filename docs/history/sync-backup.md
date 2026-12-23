@@ -12,13 +12,19 @@
 - DO: keep the start-up upload for a newer device. The 1000 ms delay is lost when the system suspends the app, and nothing else sends that change later.
 - DO: ask a phone for the exact error text before looking for the cause. "It never reached Drive" fits a lost timer, a dead token and an encoding fault alike.
 - DO: let an upload throw when Drive did not get the file. Two silent returns were recorded as a success and wiped the real error.
+- DO: remember what is not sent in one flag, and clear it only when Drive has the data. Times alone could not tell a change that failed from one that was sent.
+- DO NOT: turn a failed question to Drive into false, null or an empty list. Each has been read as "there is nothing", and older data became the newest backup.
+- DO NOT: order backups by their names. A device further east writes a later hour.
+- DO: write lists for build_runner's older parser. A null-aware element (`?x`) in any file under `lib/` makes it fail.
 
 #### Sign-in
 - DO: recognize both error shapes of a dead token, see `docs/research/google-sign-in.md`. A list with only the Drive client's words missed the one from `googleapis_auth`, and sync stayed dead until the person signed in again.
 - DO NOT: treat a 500 or a lost network as a sign-in error. It spends a token refresh and hides the real fault.
-- DO: ask for the same scopes in the button and in the background service, or silent sign-in returns nothing.
+- DO: keep one `GoogleSignIn` for the whole app. Two with different scopes made silent sign-in return nothing.
 
 #### Restore
+- DO NOT: take the time inside a file for what the device has seen of Drive. A local backup made after another device's upload hid that upload, and the older data replaced it unasked.
+- DO: hold uploads back while a restore runs. One in between sent half of the restored data, and one that ended after it put the replaced data on top in Drive.
 - DO: decode every section before a box is cleared, and put all boxes back when a write throws. Clearing and decoding in turn left half a backup in a box.
 - DO: keep registering reminders outside the all-or-nothing part. It can fail for reasons that have nothing to do with the data, and once reported a good restore as failed.
 - DO NOT: clean up old backups while listing them. Looking at the list must not delete anything.
@@ -26,6 +32,27 @@
 
 ## Done, newest first
 
+2026-12-23 | restore-hides-newer-data | A local backup or a JSON file brought in no longer hides what another device has put in Drive; the question comes first | -
+2026-12-23 | restore-and-upload-together | A restore and an upload wait for each other, so Drive and the device end with the same data | -
+2026-12-23 | outdated-backup-list | The list of backups is read again after an upload and "(latest)" stays selected; a backup that was the latest until then becomes the newest in Drive when it is restored | -
+2026-12-23 | empty-app-preference | An app without data sends nothing by itself after a preference, a look at Evening Ritual or when sync is turned on either; only the upload button does | -
+2026-12-23 | lost-answer-offline-edit | A change made after an upload whose answer was lost is no longer met by a question about the device's own file | -
+2026-12-23 | clear-all-needs-backup | "Clear All Data" deletes nothing when its safety backup cannot be made | -
+2026-12-23 | sync-turned-on | Turning sync on asks Drive again and sends what an older version wrote while it was off | -
+2026-12-23 | ask-on-return | Coming back to the app asks about newer data at once, before something is written on the older data | -
+2026-12-23 | unsent-changes | A change made without a connection, signed out or with sync off is remembered and sent later; a change made after a failed start used to stay on the device until the next edit | -
+2026-12-23 | upload-without-asking-drive | Nothing is uploaded until Drive has said that it holds nothing newer; a failed question used to count as "nothing newer" | -
+2026-12-23 | newest-by-drive-time | The newest backup is the one Drive received last; names follow each device's clock and time zone | -
+2026-12-23 | own-upload-not-newer | An upload that reached Drive while the app was closed is known as this device's own and raises no question | -
+2026-12-23 | newer-data-question | The question comes as soon as there is a connection, the back button is no answer, and Keep Local makes the device's data the newest backup, so it is not asked again | -
+2026-12-23 | older-restore-point | After an older backup is restored the next start no longer offers the newer one | -
+2026-12-23 | other-account | Signing in with another account asks before it sends or fetches; what was seen in the first account's Drive no longer counts | -
+2026-12-23 | sign-in-question | The first sign-in shows the same question as the start of the app, and one sign-in serves the button and the background | -
+2026-12-23 | empty-app-never-uploads | An app without data sends nothing by itself, also after Keep Local | -
+2026-12-23 | local-backup-queue | A local backup asked for while another is written is made after it; before, it was dropped | -
+2026-12-23 | start-without-waiting | The first screen no longer waits for Drive | -
+2026-12-23 | one-data-management | Phones and desktop share one Data Management page, and one class talks to Drive for both; about 4000 lines went | -
+2026-12-23 | lists-that-fail | A list of backups that cannot be read says why, a backup that is gone is said to be gone, and lost connections are named in the person's language | -
 2026-12-23 | export-without-4th-step | "Export to JSON" on phones no longer refuses when the 4th Step is empty; the file holds every tool, as on desktop | -
 2026-12-23 | failed-upload-as-success | An upload that did not reach Drive is stored as failed, on desktop and when a phone has no access; on desktop "sync complete" waits for Drive | -
 2026-12-23 | change-during-upload | A change made while an upload runs is sent right after it, or at the next start when the app was closed | -

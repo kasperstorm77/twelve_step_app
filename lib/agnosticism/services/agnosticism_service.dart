@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
 import '../models/barrier_power_pair.dart';
 import '../../shared/services/all_apps_drive_service.dart';
-import '../../fourth_step/models/inventory_entry.dart';
 
 class AgnosticismService {
   static const _uuid = Uuid();
@@ -36,32 +34,28 @@ class AgnosticismService {
     return getActivePairCount(box) < maxActivePairs;
   }
 
-  /// Add a new barrier/power pair
-  Future<BarrierPowerPair?> addPair(
+  /// Adds a pair: to the paper, or to the archive when the paper is full.
+  Future<BarrierPowerPair> addPair(
     Box<BarrierPowerPair> box,
     String barrier,
     String power, {
     String connectedFear = '',
   }) async {
-    if (!canAddPair(box)) {
-      return null; // Max pairs reached
-    }
-
-    final activePairs = getActivePairs(box);
-    final nextPosition = activePairs.isEmpty ? 0 : activePairs.length;
-
+    final hasRoom = canAddPair(box);
+    final now = DateTime.now();
     final pair = BarrierPowerPair(
       id: _uuid.v4(),
       barrier: barrier,
       power: power,
-      isArchived: false,
-      createdAt: DateTime.now(),
-      position: nextPosition,
+      isArchived: !hasRoom,
+      createdAt: now,
+      archivedAt: hasRoom ? null : now,
+      position: getActivePairCount(box),
       connectedFear: connectedFear,
     );
 
     await box.put(pair.id, pair);
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
     return pair;
   }
 
@@ -80,7 +74,7 @@ class AgnosticismService {
     pair.power = power;
     if (connectedFear != null) pair.connectedFear = connectedFear;
     await pair.save();
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
   /// Archive a pair
@@ -94,7 +88,7 @@ class AgnosticismService {
 
     // Reorder remaining active pairs
     await _reorderActivePairs(box);
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
   /// Restore an archived pair (if space available)
@@ -111,7 +105,7 @@ class AgnosticismService {
     pair.archivedAt = null;
     pair.position = activePairs.length;
     await pair.save();
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
     return true;
   }
 
@@ -123,7 +117,7 @@ class AgnosticismService {
     }
 
     await box.delete(id);
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
   /// Reorder active pairs after archiving
@@ -133,23 +127,6 @@ class AgnosticismService {
       if (activePairs[i].position != i) {
         activePairs[i].position = i;
         await activePairs[i].save();
-      }
-    }
-  }
-
-  /// Get a pair by ID
-  BarrierPowerPair? getPair(Box<BarrierPowerPair> box, String id) {
-    return box.get(id);
-  }
-
-  /// Trigger background sync after changes
-  void _triggerSync() {
-    try {
-      final entriesBox = Hive.box<InventoryEntry>('entries');
-      AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Sync not available or failed: $e');
       }
     }
   }

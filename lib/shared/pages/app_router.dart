@@ -14,26 +14,13 @@ import '../../notifications/pages/notifications_home.dart';
 /// Uses [ValueListenableBuilder] to automatically rebuild when the selected app
 /// changes, eliminating the need for manual setState calls or callback propagation.
 class AppRouter extends StatelessWidget {
-  /// Optional callback for additional side effects when app changes.
-  /// Note: UI rebuilds happen automatically via ValueListenableBuilder.
-  final VoidCallback? onAppSwitched;
-
-  const AppRouter({super.key, this.onAppSwitched});
+  const AppRouter({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: AppSwitcherService.selectedAppNotifier,
-      builder: (context, currentAppId, _) {
-        // Notify parent after frame completes (for any additional side effects)
-        if (onAppSwitched != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            onAppSwitched!();
-          });
-        }
-
-        return _buildAppForId(currentAppId);
-      },
+      builder: (context, currentAppId, _) => _buildAppForId(currentAppId),
     );
   }
 

@@ -29,7 +29,7 @@ All in `local_files/`, which Git ignores apart from its README and `pack.sh`.
 | --- | --- |
 | `my-release-key.jks`, `key.properties` | Signing the Android release. Without this key the app on Play can never be updated |
 | `debug.keystore` | Android debug builds; its fingerprint is registered for Google sign-in |
-| `google-services_debug.json`, `google-services_release.json` | Copied by Gradle for each build type |
+| `google-services_debug.json`, `google-services_release.json` | Nothing in the build reads them |
 | `play-service-account.json` | The Play scripts |
 | `AuthKey_<KEYID>.p8`, `asc_issuer` | The App Store Connect scripts |
 | `app_sp_pw` | Uploading to Apple |

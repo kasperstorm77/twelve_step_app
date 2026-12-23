@@ -18,10 +18,7 @@ import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
 import 'package:twelvestepsapp/morning_ritual/models/ritual_item.dart';
 import 'package:twelvestepsapp/notifications/models/app_notification.dart';
 import 'package:twelvestepsapp/notifications/services/notifications_service.dart';
-import 'package:twelvestepsapp/shared/pages/data_management_tab_mobile.dart'
-    as phone;
-import 'package:twelvestepsapp/shared/pages/data_management_tab_windows.dart'
-    as desktop;
+import 'package:twelvestepsapp/shared/pages/data_management_tab.dart';
 import 'package:twelvestepsapp/shared/services/local_backup_service.dart';
 
 import 'support/hive_test_harness.dart';
@@ -37,7 +34,7 @@ class _TemporaryPaths extends PathProviderPlatform
   Future<String?> getApplicationSupportPath() async => path;
 }
 
-/// "Clear All Entries" on the real page, on phones and on desktop.
+/// "Clear All Data" on the real page.
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -128,63 +125,57 @@ void main() {
       Hive.box<MorningRitualEntry>('morning_ritual_entries').length +
       Hive.box<AppNotification>('notifications_box').length;
 
-  Box<InventoryEntry> box() => Hive.box<InventoryEntry>('entries');
-  final pages = <String, (Widget Function(), String)>{
-    'phones': (() => phone.DataManagementTab(box: box()), 'Clear All Entries'),
-    'desktop': (() => desktop.DataManagementTab(box: box()), 'Clear'),
-  };
+  testWidgets('clears everything, reminders too', (tester) async {
+    tester.view
+      ..physicalSize = const Size(900, 2400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
-  for (final MapEntry(key: name, value: (page, confirm)) in pages.entries) {
-    testWidgets('$name: clears everything, reminders too', (tester) async {
-      tester.view
-        ..physicalSize = const Size(900, 2400)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      /// Lets the page work, and goes on until [done] when the disk is slow.
-      Future<void> settle([bool Function()? done]) async {
-        for (var i = 0; i < 5 || (i < 200 && !(done?.call() ?? true)); i++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 40)),
-          );
-          await tester.pump(const Duration(milliseconds: 300));
-        }
-      }
-
-      /// Runs the button called [label], whose text has to be white.
-      Future<void> press(String label, [bool Function()? done]) async {
-        final button = tester.widget<ElevatedButton>(
-          find.widgetWithText(ElevatedButton, label).last,
+    /// Lets the page work, and goes on until [done] when the disk is slow.
+    Future<void> settle([bool Function()? done]) async {
+      for (var i = 0; i < 5 || (i < 200 && !(done?.call() ?? true)); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
         );
-        final style = button.style!;
-        expect(style.backgroundColor!.resolve({}), Colors.red);
-        expect(style.foregroundColor?.resolve({}), Colors.white);
-        await tester.runAsync(() async {
-          button.onPressed!(); // Waits for the dialog, so it is not awaited
-        });
-        await settle(done);
+        await tester.pump(const Duration(milliseconds: 300));
       }
+    }
 
-      await tester.runAsync(
-        () => tester.pumpWidget(MaterialApp(home: Scaffold(body: page()))),
+    /// Runs the button called [label], whose text has to be white.
+    Future<void> press(String label, [bool Function()? done]) async {
+      final button = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, label).last,
       );
-      await settle();
-      expect(records(), 4);
-      expect(ringing, {1000, 2001, 2003});
+      final style = button.style!;
+      expect(style.backgroundColor!.resolve({}), Colors.red);
+      expect(style.foregroundColor?.resolve({}), Colors.white);
+      await tester.runAsync(() async {
+        button.onPressed!(); // Waits for the dialog, so it is not awaited
+      });
+      await settle(done);
+    }
 
-      await press('Clear All Entries');
-      expect(records(), 4, reason: 'nothing goes before the person agrees');
-      await press(confirm, () => records() == 0 && ringing.isEmpty);
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: DataManagementTab())),
+      ),
+    );
+    await settle();
+    expect(records(), 4);
+    expect(ringing, {1000, 2001, 2003});
 
-      expect(records(), 0);
-      expect(ringing, isEmpty);
-      expect(
-        files
-            .listSync(recursive: true)
-            .where((file) => file.path.endsWith('.json')),
-        hasLength(1),
-        reason: 'the safety backup',
-      );
-    });
-  }
+    await press('Clear All Data');
+    expect(records(), 4, reason: 'nothing goes before the person agrees');
+    await press('Clear All Data', () => records() == 0 && ringing.isEmpty);
+
+    expect(records(), 0);
+    expect(ringing, isEmpty);
+    expect(
+      files
+          .listSync(recursive: true)
+          .where((file) => file.path.endsWith('.json')),
+      hasLength(1),
+      reason: 'the safety backup',
+    );
+  });
 }

@@ -5,12 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../shared/services/locale_provider.dart';
 import '../shared/services/app_settings_service.dart';
 import '../shared/services/app_switcher_service.dart';
-import '../shared/services/all_apps_drive_service_impl.dart';
+import '../shared/services/all_apps_drive_service.dart';
 import '../shared/models/app_entry.dart';
 import '../shared/app_identity.dart';
 import '../shared/utils/page_transitions.dart';
 import '../shared/utils/system_ui.dart';
 import '../shared/widgets/newer_data_prompt.dart';
+import '../notifications/services/notifications_service.dart';
 
 class AppWidget extends StatefulWidget {
   const AppWidget({super.key});
@@ -21,7 +22,8 @@ class AppWidget extends StatefulWidget {
 
 class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
   late LocaleProvider _localeProvider;
-  bool _checkedForNewerData = false;
+  final _drive = AllAppsDriveService.instance;
+  bool _asked = false;
 
   @override
   void initState() {
@@ -30,15 +32,14 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
     _localeProvider.addListener(_onLocaleChanged);
     WidgetsBinding.instance.addObserver(this);
 
-    // Check for newer remote data after first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAndPromptIfUploadsBlocked();
-    });
+    _drive.addListener(_askAboutNewerData);
+    _askAboutNewerData();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _drive.removeListener(_askAboutNewerData);
     _localeProvider.removeListener(_onLocaleChanged);
     super.dispose();
   }
@@ -49,6 +50,8 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
     // When app resumes from background, check if we should switch to morning ritual
     if (state == AppLifecycleState.resumed) {
       _checkMorningRitualAutoLoad();
+      NotificationsService.followDeviceTimeZone();
+      _drive.resume();
       return;
     }
 
@@ -56,8 +59,8 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
     // the OS can suspend us before it fires — which is what happens when a
     // morning ritual ends and the phone goes straight into a pocket. Flush it
     // rather than lose the write. Best-effort: if the process dies first,
-    // startup's uploadIfLocalNewer() picks it up on the next launch.
-    AllAppsDriveService.instance.flushPendingUpload();
+    // the change is remembered as unsent and goes at the next start.
+    _drive.flushPendingUpload();
   }
 
   void _checkMorningRitualAutoLoad() async {
@@ -73,7 +76,7 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
         await AppSwitcherService.setSelectedAppId(AvailableApps.morningRitual);
         await AppSettingsService.markMorningRitualForced();
         // Trigger rebuild to show morning ritual
-        setState(() {});
+        if (mounted) setState(() {});
       } else {
         // Already on morning ritual, just mark as forced
         await AppSettingsService.markMorningRitualForced();
@@ -87,35 +90,20 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
     });
   }
 
-  /// Check if uploads are blocked (remote has newer data) and prompt user
-  Future<void> _checkAndPromptIfUploadsBlocked() async {
-    if (_checkedForNewerData) return;
-    _checkedForNewerData = true;
-
-    // Wait a moment for the UI to be ready
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    if (!mounted) return;
-
-    // Check if uploads are blocked (set in main.dart when remote is newer)
-    if (!AllAppsDriveService.instance.uploadsBlocked) {
-      if (kDebugMode) print('AppWidget: Uploads not blocked, no prompt needed');
+  /// Shows the question each time the service finds newer data in Drive: at
+  /// start-up, or later when there was no connection then.
+  void _askAboutNewerData() {
+    if (!_drive.uploadsBlocked) {
+      _asked = false;
       return;
     }
-
-    if (kDebugMode) {
-      print('AppWidget: Uploads are blocked - showing newer data prompt');
-    }
-
-    final navigatorContext = Modular.routerDelegate.navigatorKey.currentContext;
-    if (navigatorContext == null || !navigatorContext.mounted) {
-      if (kDebugMode) print('AppWidget: No navigator context available');
-      return;
-    }
-
-    final restored = await showNewerDataPrompt(navigatorContext);
-    // Show the restored data
-    if (restored && mounted) setState(() {});
+    if (_asked) return;
+    _asked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final page = Modular.routerDelegate.navigatorKey.currentContext;
+      if (page != null && page.mounted) showNewerDataPrompt(page);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

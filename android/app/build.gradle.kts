@@ -13,28 +13,6 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(keystorePropertiesFile.inputStream())
 }
 
-// Copy the appropriate google-services.json before build
-tasks.register<Copy>("copyDebugGoogleServices") {
-    from("../../local_files/google-services_debug.json")
-    into(".")
-    rename { "google-services.json" }
-}
-
-tasks.register<Copy>("copyReleaseGoogleServices") {
-    from("../../local_files/google-services_release.json")
-    into(".")
-    rename { "google-services.json" }
-}
-
-tasks.whenTaskAdded {
-    if (name == "processDebugGoogleServices") {
-        dependsOn("copyDebugGoogleServices")
-    }
-    if (name == "processReleaseGoogleServices") {
-        dependsOn("copyReleaseGoogleServices")
-    }
-}
-
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

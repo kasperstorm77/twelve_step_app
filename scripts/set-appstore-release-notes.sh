@@ -13,6 +13,7 @@
 #   bash scripts/set-appstore-release-notes.sh --version 2.3.5
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib/common.sh
 
 apply=0
 version=""
@@ -22,7 +23,7 @@ while (( $# )); do
     --version) shift; version="${1:?--version needs a value}" ;;
     --notes)   shift; notes_file="${1:?--notes needs a path}" ;;
     -y|--yes)  apply=1 ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
   shift
@@ -30,26 +31,18 @@ done
 
 # Default to the version in the build SSOT, so notes can't be attached to the
 # wrong version by accident.
-[ -n "$version" ] || version=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+)\+.*/\1/')
+[ -n "$version" ] || version=$(pubspec_version)
 
-extract() { awk -v tag="$1" '$0=="<" tag ">"{g=1;next} $0=="</" tag ">"{if(g)exit} g{print}' "$notes_file"; }
-en=$(extract "en-GB"); da=$(extract "da-DK")
+en=$(notes_block "$notes_file" "en-GB"); da=$(notes_block "$notes_file" "da-DK")
 [ -n "$en" ] && [ -n "$da" ] || { echo "could not read <en-GB>/<da-DK> from $notes_file" >&2; exit 1; }
 
-top=$(awk '/^[0-9]+\.[0-9]+\.[0-9]+ - /{print $1; exit}' "$notes_file")
+top=$(notes_version "$notes_file")
 if [ "$top" != "$version" ]; then
   echo "release.md's top block is $top but targeting $version — refusing to attach stale notes" >&2
   exit 1
 fi
 
-key="${ASC_KEY:-$(ls local_files/AuthKey_*.p8 2>/dev/null | head -1)}"
-[ -n "$key" ] && [ -f "$key" ] || { echo "local_files/AuthKey_<KEYID>.p8 not found" >&2; exit 1; }
-[ -f local_files/asc_issuer ] || { echo "./local_files/asc_issuer not found" >&2; exit 1; }
-
-ASC_KEY="$key" \
-ASC_KEY_ID="$(basename "$key" | sed -E 's/^AuthKey_(.+)\.p8$/\1/')" \
-ASC_ISSUER_ID="$(tr -d ' \n' < local_files/asc_issuer)" \
-ASC_VERSION="$version" \
-ASC_APPLY="$apply" \
+asc_credentials
+ASC_VERSION="$version" ASC_APPLY="$apply" \
 ASC_NOTES_JSON="$(jq -n --arg en "$en" --arg da "$da" '{"en-GB":$en,"da-DK":$da}')" \
   node scripts/lib/asc-version-notes.mjs

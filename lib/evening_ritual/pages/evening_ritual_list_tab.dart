@@ -17,17 +17,6 @@ class EveningRitualListTab extends StatefulWidget {
 class _EveningRitualListTabState extends State<EveningRitualListTab> {
   final Set<DateTime> _expandedDates = {};
 
-  String _getSliderLabel(BuildContext context, int value) {
-    final normalized = value / 10.0;
-    if (normalized == 0.0) return t(context, 'slider_completely_self');
-    if (normalized <= 0.2) return t(context, 'slider_mostly_self');
-    if (normalized < 0.5) return t(context, 'slider_leaning_self');
-    if (normalized == 0.5) return t(context, 'slider_balanced');
-    if (normalized < 0.8) return t(context, 'slider_leaning_others');
-    if (normalized < 1.0) return t(context, 'slider_mostly_others');
-    return t(context, 'slider_completely_others');
-  }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder(
@@ -221,9 +210,11 @@ class _EveningRitualListTabState extends State<EveningRitualListTab> {
                                   ),
                                 ),
                                 Text(
-                                  _getSliderLabel(
+                                  t(
                                     context,
-                                    thinkingEntry.thinkingFocus!,
+                                    thinkingFocusLabelKey(
+                                      thinkingEntry.thinkingFocus!,
+                                    ),
                                   ),
                                   style: Theme.of(context).textTheme.bodyMedium,
                                 ),
@@ -372,6 +363,8 @@ class _EveningRitualListTabState extends State<EveningRitualListTab> {
     DateTime date,
     List<ReflectionEntry> entries,
   ) {
+    // The slider's answer is no reflection, as on the day's badge.
+    final count = entries.where((e) => e.thinkingFocus == null).length;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -382,9 +375,14 @@ class _EveningRitualListTabState extends State<EveningRitualListTab> {
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
         content: Text(
-          t(context, 'confirm_delete_day')
+          t(
+                context,
+                count == 0
+                    ? 'confirm_delete_day_slider_only'
+                    : 'confirm_delete_day',
+              )
               .replaceAll('{date}', formatLongDate(context, date))
-              .replaceAll('{count}', '${entries.length}'),
+              .replaceAll('{count}', '$count'),
         ),
         actions: [
           TextButton(

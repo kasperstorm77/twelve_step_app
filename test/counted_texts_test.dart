@@ -6,13 +6,6 @@ import 'package:twelvestepsapp/shared/localizations.dart';
 /// therefore follows a label ("Entries: 1"), and no word depends on it.
 void main() {
   const texts = <String, (String, Map<String, String>)>{
-    'drive_upload_success': (
-      '%s',
-      {
-        'en': 'Drive upload successful (entries: #)',
-        'da': 'Drive upload succes (indtastninger: #)',
-      },
-    ),
     'cannot_delete_i_am_in_use': (
       '%count%',
       {
@@ -29,6 +22,13 @@ void main() {
       {
         'en': 'Records that could not be read and were skipped: #',
         'da': 'Poster, der ikke kunne læses og blev sprunget over: #',
+      },
+    ),
+    'confirm_delete_day': (
+      '{count}',
+      {
+        'en': 'Delete everything from {date}? Reflections: #.',
+        'da': 'Slet alt fra {date}? Refleksioner: #.',
       },
     ),
     'gratitude_entries_count': (

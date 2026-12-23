@@ -10,8 +10,8 @@ backup, restore, app switching, settings, localization, help. See
   payload is built. It
   reads **every** box unguarded — keep its box list in sync with
   `main.dart`'s open set.
-- **Clear all:** `BackupRestoreService.clearAllData()` is the only one, for
-  both Data Management tabs. A new data box is cleared there too.
+- **Clear all:** `BackupRestoreService.clearAllData()` is the only one, on
+  every platform. A new data box is cleared there too.
 - **Import/restore:** [`backup_restore_service.dart`](services/backup_restore_service.dart)
   is the only restore path. Validates permissively, takes a safety
   backup, then applies **atomically**: decode every section → pre-flight
@@ -52,23 +52,28 @@ model is exactly what it exists to catch.
   **archived**, a second randomized reading loses only its source ID.
 
 ## Drive / sync rules
-- **Scope is `drive.appdata` only.** Mobile sign-in scopes
-  `['email', drive.appdata]` **must match** the interactive sign-in in
-  [data_management_tab_mobile.dart](pages/data_management_tab_mobile.dart),
-  or silent sign-in returns null and background sync stops.
+- **`AllAppsDriveService` is the only way to Drive**, `DriveBackups` the only
+  code that talks to it, and `MobileGoogleAuthService` the app's only
+  `GoogleSignIn`. Scope is `drive.appdata` only.
 - **Backups are UTF-8** (`utf8.encode`); keep the `decodeBackupBytes`
   Latin-1 fallback. Never `String.codeUnits`.
-- **Never auto-overwrite local data.** `isRemoteNewer()` →
-  `blockUploads()`; the user explicitly Fetches. Keep
-  `checkAndSyncIfNeeded()` returning false.
-- **But push local work automatically.** `uploadIfLocalNewer()` (startup) and
-  `flushPendingUpload()` (app backgrounding) exist because the 1000 ms upload
-  debounce is lost when the OS suspends the process. Both directions read one verdict from
-  `sync_clocks.dart`; never add a second timestamp comparison.
-- `AllAppsDriveService.scheduleUploadFromBox` debounces 1000ms and
-  always schedules a `LocalBackupService` backup (runs even when signed
-  out). Dated backup filenames + retention must match across mobile,
-  desktop, and local (see architecture.md §3.2).
+- **Never auto-overwrite local data.** Newer data in Drive blocks uploads, and
+  the person answers `showNewerDataPrompt`.
+- **Never upload without an answer from Drive.** `checkDrive()` throws when it
+  could not ask; do not turn that into "nothing newer".
+- **A failure is thrown, never an empty list or a false.** Taking one for "there
+  is nothing" has lost uploads and hidden errors.
+- `unsentChanges` is the only record of what Drive lacks. It is cleared by an
+  upload that reached Drive, a fetch and "Clear all", nothing else.
+- `lastModified` moves only when Drive has the data, a backup from Drive is in
+  place or the person chose this device's data. A file or a local backup proves
+  nothing about Drive.
+  `sync_clocks.dart` holds the only comparison of the two times.
+- **A restore says where its data was** (`RestoredFrom`), and
+  `restoreFromPayload` tells Drive's side itself, while uploads wait.
+- `scheduleUploadFromBox` waits 1000 ms and always schedules a local backup
+  too, also when signed out. Names and retention are in `backup_file.dart`, for
+  Drive and the device alike.
 
 ## Gotchas
 - `AppEntry` (typeId 2) has a registered adapter but is **never** boxed;
@@ -81,8 +86,6 @@ model is exactly what it exists to catch.
   [utils/date_formats.dart](utils/date_formats.dart), which passes the active
   locale to `intl`; a bare `DateFormat.yMMMMd()` renders English inside the
   Danish UI.
-- The flow is `AllAppsDriveService` → the Mobile/Windows services with dated
-  backup files. Don't add a path that overwrites one file.
 - `desktop_oauth_config.dart` holds an OAuth client **secret** — treat
   as sensitive. It is git-ignored and only the `.template` is tracked;
   neither the client id nor the secret goes into Git.

@@ -6,6 +6,7 @@ import '../models/ritual_item.dart';
 import '../models/morning_ritual_entry.dart';
 import 'morning_randomizer_source.dart';
 import '../../shared/services/all_apps_drive_service.dart';
+import '../../shared/utils/selected_day_rollover.dart';
 
 /// Chooses an index in `[0, upperBound)`. Injected by tests to prove every
 /// option is reachable; production uses a secure random.
@@ -138,19 +139,8 @@ class MorningRitualService {
   }
 
   /// Get entry for a specific date
-  static MorningRitualEntry? getEntryByDate(DateTime date) {
-    final dateOnly = DateTime(date.year, date.month, date.day);
-    try {
-      return entriesBox.values.firstWhere(
-        (entry) =>
-            entry.date.year == dateOnly.year &&
-            entry.date.month == dateOnly.month &&
-            entry.date.day == dateOnly.day,
-      );
-    } catch (e) {
-      return null;
-    }
-  }
+  static MorningRitualEntry? getEntryByDate(DateTime date) =>
+      entriesBox.values.where((entry) => sameDay(entry.date, date)).firstOrNull;
 
   /// Check if there's an entry for a specific date
   static bool hasEntryForDate(DateTime date) {
@@ -167,37 +157,6 @@ class MorningRitualService {
   static Future<void> deleteEntry(String id) async {
     await entriesBox.delete(id);
     _triggerSync();
-  }
-
-  /// Get entries by month
-  static List<MorningRitualEntry> getEntriesByMonth(DateTime month) {
-    final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0);
-
-    return entriesBox.values
-        .where(
-          (entry) =>
-              entry.date.isAfter(
-                startOfMonth.subtract(const Duration(days: 1)),
-              ) &&
-              entry.date.isBefore(endOfMonth.add(const Duration(days: 1))),
-        )
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-  }
-
-  /// Get entries grouped by day
-  static Map<DateTime, MorningRitualEntry> getEntriesByDay() {
-    final Map<DateTime, MorningRitualEntry> map = {};
-    for (var entry in entriesBox.values) {
-      final dateKey = DateTime(
-        entry.date.year,
-        entry.date.month,
-        entry.date.day,
-      );
-      map[dateKey] = entry;
-    }
-    return map;
   }
 
   // ============ Randomized readings (Just for Today) ============
@@ -256,36 +215,9 @@ class MorningRitualService {
   static int _secureRandomIndex(int upperBound) =>
       Random.secure().nextInt(upperBound);
 
-  /// Create a "missed" entry for a past date when ritual wasn't started.
-  ///
-  /// A missed day was never run, so nothing was drawn: every record keeps
-  /// `selectedContentId` and `selectedContentText` null.
-  static Future<MorningRitualEntry> createMissedEntry(DateTime date) async {
-    final activeItems = getActiveRitualItems();
-    final missedRecords = activeItems
-        .map(
-          (item) => RitualItemRecord(
-            ritualItemId: item.id,
-            ritualItemName: item.name,
-            status: RitualItemStatus.missed,
-          ),
-        )
-        .toList();
-
-    final entry = MorningRitualEntry(
-      date: date,
-      items: missedRecords,
-      startedAt: null,
-      completedAt: null,
-    );
-
-    await saveEntry(entry);
-    return entry;
-  }
-
   // ============ In-Progress Ritual (device-local draft) ============
   //
-  // The in-progress ritual (which items are done, where the user is) is saved
+  // The in-progress ritual (which items are done, by their ids) is saved
   // here so it survives navigating away, switching apps, or restarting the app,
   // and is restored when the user returns the SAME day. A new calendar day
   // resets it. This draft is stored in the device-local `settings` box and is
@@ -302,7 +234,6 @@ class MorningRitualService {
   /// Persist the in-progress ritual for [date]. Best-effort.
   static Future<void> saveProgress({
     required DateTime date,
-    required int currentItemIndex,
     required DateTime? startedAt,
     required List<RitualItemRecord> records,
     List<MorningRandomizerSelection> randomizerSelections = const [],
@@ -311,7 +242,6 @@ class MorningRitualService {
     try {
       final data = {
         'date': _dayKey(date),
-        'currentItemIndex': currentItemIndex,
         'startedAt': startedAt?.toIso8601String(),
         'records': records.map((r) => r.toJson()).toList(),
         // Additive: a draft written before this key existed simply resumes
@@ -376,16 +306,6 @@ class MorningRitualService {
     }
   }
 
-  /// Trigger background sync after changes
-  static void _triggerSync() {
-    try {
-      // Trigger sync using the centralized AllAppsDriveService
-      // No box parameter needed - it will fetch all data internally
+  static void _triggerSync() =>
       AllAppsDriveService.instance.scheduleUploadFromBox();
-    } catch (e) {
-      if (kDebugMode) {
-        print('Sync not available or failed: $e');
-      }
-    }
-  }
 }

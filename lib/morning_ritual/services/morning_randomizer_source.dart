@@ -83,12 +83,6 @@ class MorningRandomizerSource {
   /// sourceId → localeCode → options (in catalog order).
   static Map<String, Map<String, List<MorningRandomizerOption>>>? _catalog;
 
-  static bool get isLoaded => _catalog != null;
-
-  /// The source IDs this build can resolve.
-  static List<String> get availableSourceIds =>
-      _catalog?.keys.toList(growable: false) ?? const [];
-
   /// Load the catalog once. Safe to call repeatedly; failures are swallowed so
   /// a missing or malformed asset degrades the feature instead of breaking the
   /// ritual (the runner falls back to the item's own `prayerText`).

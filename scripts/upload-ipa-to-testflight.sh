@@ -47,29 +47,23 @@
 #   -h | --help
 set -uo pipefail
 
-if [[ -t 1 ]]; then b=$'\033[1m'; r=$'\033[0m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; C=$'\033[36m'; else b= r= G= Y= R= C=; fi
-say()  { printf "%s→%s %s\n" "$C" "$r" "$*"; }
-ok()   { printf "%s✓%s %s\n" "$G" "$r" "$*"; }
-warn() { printf "%s!%s %s\n" "$Y" "$r" "$*"; }
-err()  { printf "%s✗%s %s\n" "$R" "$r" "$*" >&2; }
-hdr()  { printf "\n%s%s%s\n%s\n" "$b$C" "$*" "$r" "────────────────────────────────────────────────────────────"; }
-
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+source scripts/lib/common.sh
 
 BUNDLE_ID="dk.stormstyrken.twelvestepsapp"
 APPLE_ID="${APPLE_ID:-kasper@stormstyrken.dk}"
-DO_BUILD=0; DRY=0; IPA=""
+DO_BUILD=0; DRY=0; IPA=""; IPA_GIVEN=0
 ASC_KEY="${ASC_KEY:-}"; ASC_KEY_ID="${ASC_KEY_ID:-}"; ASC_ISSUER="${ASC_ISSUER_ID:-}"
 while (($#)); do case "$1" in
   --build)      DO_BUILD=1 ;;
-  --ipa)        shift; IPA="${1:?--ipa needs a path}" ;;
+  --ipa)        shift; IPA="${1:?--ipa needs a path}"; IPA_GIVEN=1 ;;
   --apple-id)   shift; APPLE_ID="${1:?--apple-id needs a value}" ;;
   --asc-key)    shift; ASC_KEY="${1:?--asc-key needs a .p8 path}" ;;
   --asc-key-id) shift; ASC_KEY_ID="${1:?--asc-key-id needs a value}" ;;
   --asc-issuer) shift; ASC_ISSUER="${1:?--asc-issuer needs a value}" ;;
   --dry-run)    DRY=1 ;;
-  -h|--help)    sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help)    usage; exit 0 ;;
   *) err "unknown flag: $1"; exit 2 ;;
 esac; shift; done
 
@@ -86,7 +80,7 @@ ASC_READY=0; [[ -n "$ASC_KEY" && -n "$ASC_KEY_ID" && -n "$ASC_ISSUER" ]] && ASC_
 [[ "$(uname -s)" == "Darwin" ]] || { err "TestFlight upload is macOS-only (needs Xcode)."; exit 1; }
 
 # ─── Pre-flight ──────────────────────────────────────────────────────────────
-hdr "Pre-flight"
+header "Pre-flight"
 command -v xcrun >/dev/null || { err "xcrun (Xcode CLT) not found"; exit 1; }
 command -v flutter >/dev/null || { err "flutter not on PATH"; exit 1; }
 PW_FILE="$ROOT/local_files/app_sp_pw"
@@ -95,14 +89,13 @@ APP_PW="$(tr -d ' \n\r' < "$PW_FILE")"
 [[ -n "$APP_PW" ]] || { err "./local_files/app_sp_pw is empty"; exit 1; }
 ok "Apple ID: $APPLE_ID  ·  app-specific password: present"
 
-VERSION_LINE="$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//')"
-VERSION="${VERSION_LINE%%+*}"        # 2.2.13 — CFBundleShortVersionString (marketing)
-BUILD_NUMBER="${VERSION_LINE##*+}"   # 106   — CFBundleVersion (what ASC matches on)
+VERSION="$(pubspec_version)" || exit 1       # 2.2.13 — CFBundleShortVersionString (marketing)
+BUILD_NUMBER="$(pubspec_build)" || exit 1    # 106   — CFBundleVersion (what ASC matches on)
 say "marketing version $VERSION  ·  build (CFBundleVersion) $BUILD_NUMBER"
 
 # ─── Build the App Store .ipa (or reuse) ─────────────────────────────────────
 if [[ -z "$IPA" && ( $DO_BUILD -eq 1 || -z "$(ls "$ROOT"/build/ios/ipa/*.ipa 2>/dev/null | head -1)" ) ]]; then
-  hdr "Build App Store .ipa"
+  header "Build App Store .ipa"
   say "flutter build ipa --release"
   flutter build ipa --release || { err "iOS App Store build failed (check Xcode signing: a Distribution cert + the team for $BUNDLE_ID)."; exit 1; }
 fi
@@ -111,11 +104,23 @@ fi
 ok "IPA: $IPA ($(du -h "$IPA" | cut -f1))"
 
 # ─── Verify it's DISTRIBUTION-signed (the #1 cause of a 409 rejection) ───────
-hdr "Verify distribution signing"
+header "Verify distribution signing"
 d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
 unzip -q "$IPA" -d "$d" || { err "could not unzip the .ipa"; exit 1; }
 APP_DIR="$(ls -d "$d"/Payload/*.app 2>/dev/null | head -1)"
 [[ -n "$APP_DIR" ]] || { err "no .app inside the .ipa's Payload"; exit 1; }
+# An old .ipa left in the build folder would go up in place of the new build.
+plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP_DIR/Info.plist"; }
+IPA_BUILD="$(plist CFBundleVersion)"
+IPA_VERSION="$(plist CFBundleShortVersionString)+$IPA_BUILD"
+if [[ "$IPA_VERSION" != "$VERSION+$BUILD_NUMBER" ]]; then
+  if ((!IPA_GIVEN)); then
+    err "the .ipa is $IPA_VERSION, but pubspec.yaml names $VERSION+$BUILD_NUMBER: it is an old build. Run again with --build."
+    exit 1
+  fi
+  warn "the .ipa is $IPA_VERSION, pubspec.yaml names $VERSION+$BUILD_NUMBER — going on, because --ipa names it."
+  BUILD_NUMBER="$IPA_BUILD"
+fi
 AUTH="$(codesign -dvvv "$APP_DIR" 2>&1 | grep -E "Authority=Apple (Distribution|Development)" | head -1)"
 say "signer: ${AUTH#Authority=}"
 if echo "$AUTH" | grep -q "Apple Distribution"; then
@@ -126,16 +131,14 @@ else
 fi
 
 # ─── Release notes for the TestFlight "What to Test" field ───────────────────
-hdr "Release notes (for TestFlight → What to Test)"
-notes_block() { # $1 = tag (en-GB | da-DK) — inner text of the FIRST block in release.md
-  awk -v tag="$1" '
-    $0=="<" tag ">"  {grab=1; next}
-    $0=="</" tag ">" {if(grab) exit}
-    grab {print}
-  ' release.md
-}
-EN="$(notes_block 'en-GB')"; DA="$(notes_block 'da-DK')"
-if [[ -n "$EN" ]]; then printf "%sen-GB:%s\n%s\n\n%sda-DK:%s\n%s\n" "$b" "$r" "$EN" "$b" "$r" "$DA"; else warn "no release.md block found — add one (newest-first, <en-GB>/<da-DK>)"; fi
+header "Release notes (for TestFlight → What to Test)"
+NOTES_VERSION="$(notes_version release.md)"
+if [[ "$NOTES_VERSION" != "$VERSION" ]]; then
+  err "release.md's top block is ${NOTES_VERSION:-missing} but pubspec.yaml is $VERSION — refusing to send stale notes."
+  exit 1
+fi
+EN="$(notes_block release.md en-GB)"; DA="$(notes_block release.md da-DK)"
+if [[ -n "$EN" ]]; then printf "%sen-GB:%s\n%s\n\n%sda-DK:%s\n%s\n" "$c_bold" "$c_reset" "$EN" "$c_bold" "$c_reset" "$DA"; else warn "no release.md block found — add one (newest-first, <en-GB>/<da-DK>)"; fi
 if ((ASC_READY)); then
   ok "App Store Connect API key found (key ${ASC_KEY_ID}) — notes will be set automatically after the upload."
 else
@@ -144,11 +147,11 @@ fi
 
 # ─── Upload ──────────────────────────────────────────────────────────────────
 if ((DRY)); then
-  hdr "Dry run"
+  header "Dry run"
   ok "Built + verified distribution-signed + notes shown. Nothing uploaded."
   exit 0
 fi
-hdr "Upload to App Store Connect (TestFlight)"
+header "Upload to App Store Connect (TestFlight)"
 say "xcrun altool --upload-app -t ios -f \"$IPA\" -u $APPLE_ID"
 if xcrun altool --upload-app -t ios -f "$IPA" -u "$APPLE_ID" -p "$APP_PW"; then
   ok "Uploaded. Apple processes the build (a few minutes), then it appears in App Store Connect → TestFlight."
@@ -158,7 +161,7 @@ if xcrun altool --upload-app -t ios -f "$IPA" -u "$APPLE_ID" -p "$APP_PW"; then
   # for the build (matched on CFBundleVersion = $BUILD_NUMBER) to register, then
   # upserts the en-GB + da-DK whatsNew. No paste.
   if ((ASC_READY)); then
-    hdr "Set TestFlight notes (App Store Connect API — no manual paste)"
+    header "Set TestFlight notes (App Store Connect API — no manual paste)"
     if command -v node >/dev/null && command -v jq >/dev/null; then
       if ASC_KEY="$ASC_KEY" ASC_KEY_ID="$ASC_KEY_ID" ASC_ISSUER_ID="$ASC_ISSUER" \
          ASC_BUNDLE_ID="$BUNDLE_ID" ASC_BUILD_VERSION="$BUILD_NUMBER" \
@@ -166,10 +169,12 @@ if xcrun altool --upload-app -t ios -f "$IPA" -u "$APPLE_ID" -p "$APP_PW"; then
          node "$ROOT/scripts/lib/asc-testflight-notes.mjs"; then
         ok "TestFlight 'What to Test' notes set automatically — nothing to paste."
       else
-        warn "auto-setting TestFlight notes failed — paste them manually (shown above)."
+        err "Apple HAS the build, but its notes were not set — paste them (shown above). Do not upload again."
+        exit 4
       fi
     else
-      warn "need 'node' + 'jq' on PATH to auto-set notes — paste them manually (shown above)."
+      err "Apple HAS the build, but 'node' + 'jq' are needed to set its notes — paste them (shown above). Do not upload again."
+      exit 4
     fi
   fi
 else

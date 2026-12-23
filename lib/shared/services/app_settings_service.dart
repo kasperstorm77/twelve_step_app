@@ -300,7 +300,8 @@ class AppSettingsService {
 
     // Restore device-portable UI preferences. Only write when present so an
     // older backup (without these keys) never clobbers the current value.
-    // Read back on next launch by LocaleProvider / AppSwitcherService.
+    // LocaleProvider reads the language again when the restore is done; the
+    // tool is opened at the next launch.
     final settingsBox = Hive.box(_settingsBoxName);
     if (language != null && language.isNotEmpty) {
       await settingsBox.put('language', language);

@@ -3,11 +3,6 @@ import '../models/person.dart';
 import '../../shared/localizations.dart';
 
 /// Add/edit dialog for a [Person] on the 8th Step board.
-///
-/// This used to live in `eighth_step_settings_tab.dart` alongside a list UI
-/// that was never routed; `EighthStepHome` imported that whole file just to
-/// reach this dialog. The list view is gone and the dialog now
-/// stands on its own.
 class PersonEditDialog extends StatefulWidget {
   final Person? person;
   final Function(
@@ -73,12 +68,12 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
                     border: const OutlineInputBorder(),
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
+                    if (value == null || value.trim().isEmpty) {
                       return t(context, 'person_name_required');
                     }
                     return null;
                   },
-                  onSaved: (value) => _name = value!,
+                  onSaved: (value) => _name = value!.trim(),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -198,19 +193,19 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(t(context, 'delete_person')),
-        content: Text(t(context, 'confirm_delete_person')),
+        title: Text(t(dialogContext, 'delete_person')),
+        content: Text(t(dialogContext, 'confirm_delete_person')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(t(context, 'cancel')),
+            child: Text(t(dialogContext, 'cancel')),
           ),
           TextButton(
             onPressed: () {
               widget.onDelete?.call();
               Navigator.of(dialogContext).pop();
             },
-            child: Text(t(context, 'delete')),
+            child: Text(t(dialogContext, 'delete')),
           ),
         ],
       ),

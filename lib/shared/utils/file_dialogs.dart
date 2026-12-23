@@ -1,9 +1,9 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
+import '../services/google_drive/drive_crud_client.dart';
 import 'platform_helper.dart';
 
 /// Lets the person choose where [bytes] are saved, on phones and on desktop.
@@ -39,5 +39,5 @@ Future<String?> pickJsonFile() async {
     allowedExtensions: ['json'],
   );
   if (file == null) return null;
-  return utf8.decode(await file.readAsBytes());
+  return GoogleDriveCrudClient.decodeBackupBytes(await file.readAsBytes());
 }

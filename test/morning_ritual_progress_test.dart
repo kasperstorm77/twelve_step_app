@@ -37,7 +37,6 @@ void main() {
         final today = DateTime(2026, 6, 6, 7, 30);
         await MorningRitualService.saveProgress(
           date: today,
-          currentItemIndex: 2,
           startedAt: DateTime(2026, 6, 6, 7, 0),
           records: [record('meditation'), record('prayer')],
         );
@@ -46,8 +45,7 @@ void main() {
           DateTime(2026, 6, 6, 9, 0),
         );
         expect(loaded, isNotNull);
-        expect(loaded!['currentItemIndex'], 2);
-        expect((loaded['records'] as List).length, 2);
+        expect((loaded!['records'] as List).length, 2);
 
         final restored = (loaded['records'] as List)
             .map((j) => RitualItemRecord.fromJson(j as Map<String, dynamic>))
@@ -62,7 +60,6 @@ void main() {
       () async {
         await MorningRitualService.saveProgress(
           date: DateTime(2026, 6, 5, 7, 30), // yesterday
-          currentItemIndex: 1,
           startedAt: DateTime(2026, 6, 5, 7, 0),
           records: [record('meditation')],
         );
@@ -82,7 +79,6 @@ void main() {
       final today = DateTime(2026, 6, 6, 7, 30);
       await MorningRitualService.saveProgress(
         date: today,
-        currentItemIndex: 0,
         startedAt: today,
         records: const [],
       );

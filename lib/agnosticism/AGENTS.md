@@ -21,7 +21,8 @@ flippable "current paper" of up to 5 active pairs, with an archive. See
 ## Rules
 - **`maxActivePairs = 5`** is enforced across add **and import**: a
   foreign or hand-edited payload with more active pairs has the excess
-  **archived, never dropped**, and active positions compacted to 0..n.
+  **archived, never dropped**, and active positions compacted to 0..n. A pair
+  added to a full paper, as after a restore behind the open form, is archived.
   Active
   pairs can only be **archived**, never directly deleted; `deletePair`
   permanently deletes only archived pairs; `restorePair` is blocked at
@@ -30,9 +31,10 @@ flippable "current paper" of up to 5 active pairs, with an archive. See
   archive/restore call `_reorderActivePairs`.
 - The two tabs use gesture/controller navigation
   (`NeverScrollableScrollPhysics`, 40px swipe threshold) and a 3-D flip
-  with scroll-offset carry and a `_forceShowBack` cross-tab handoff. If
-  you edit `paper_tab` / `archive_tab`, manually run the flip plus the
-  Archive→Paper(back) swipe before reporting done.
+  with scroll-offset carry and a `_forceShowBack` cross-tab handoff, which
+  `PaperTab` reads once when it opens. `test/agnosticism_flip_test.dart`
+  drives the flip and the Archive→Paper(back) swipe; run it when you edit
+  `paper_tab` / `archive_tab`.
 
 ## Cross-app compatibility
 

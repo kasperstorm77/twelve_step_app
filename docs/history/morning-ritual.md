@@ -7,6 +7,9 @@
 - DO: draw after the first frame. `initState` cannot read the language from the context.
 - DO NOT: stop the alarm after a fixed time. It cut the sound off; the sound is finite and stops by itself or when the person goes on.
 - DO: let only the alarm choice use the alarm stream. The quiet sounds would play at full alarm volume.
+- DO: read the time left from the clock. Ticks stop while the phone sleeps, and the timer ran late.
+- DO: know a step by its item id. By position, a step moved or deleted in Settings made the ritual repeat or skip one.
+- DO: send every way out of a running timer through one function. Skip and Previous left the screen awake.
 
 #### The day
 - DO: move the calendar on resume only when the page chose the day itself and no ritual runs. A new date resets the runner, and a day the person picked is theirs.
@@ -21,6 +24,14 @@
 
 ## Done, newest first
 
+2026-12-23 | timer-by-clock | The timer follows the clock, also when that is set back and behind History, Settings and other apps; one that ended meanwhile rings when the app is back | -
+2026-12-23 | stop-and-pause | Stop puts back the full time and Pause keeps it; Start is off at 00:00 | -
+2026-12-23 | ritual-past-midnight | A ritual is saved on the day it was started; an unfinished one from an earlier day is dropped when the app comes back after an hour or more, not after a look at a message | -
+2026-12-23 | steps-changed-meanwhile | Moving or deleting steps during a ritual repeats and skips none | -
+2026-12-23 | screen-left-awake | Skip, Previous and closing the page let the screen sleep and end the vibration | -
+2026-12-23 | default-sound-saved | Choosing the default sound, or none, is saved | -
+2026-12-23 | calendar-comes-back | The calendar shows whenever no ritual runs, and deleting the last day in History says that it is empty | -
+2026-12-23 | clear-all-ends-ritual | "Clear All Data" also forgets a ritual in progress | -
 2026-12-23 | completed-day-reading | A finished day shows the reading in full on its own card, also when the step was skipped | -
 2026-12-23 | question-after-close | Answering "Start Over" or finishing a timer early after the page closed no longer gives an error | -
 2026-12-23 | finish-after-close | Leaving while a finished ritual is saved no longer gives an error, and the page still learns that it ended | -

@@ -79,9 +79,6 @@ class RitualItem extends HiveObject {
   }) : id = id ?? const Uuid().v4(),
        lastModified = lastModified ?? DateTime.now();
 
-  /// Duration as a Duration object (for timers)
-  Duration get duration => Duration(seconds: durationSeconds ?? 0);
-
   /// Formatted duration string (e.g., "5:00" or "1:30:00")
   String get formattedDuration {
     if (durationSeconds == null) return '';
@@ -107,6 +104,7 @@ class RitualItem extends HiveObject {
     String? soundId,
     String? randomizerSourceId,
     bool clearPrayerText = false,
+    bool clearSoundId = false,
     bool clearRandomizerSourceId = false,
   }) {
     final effectiveType = type ?? this.type;
@@ -120,7 +118,7 @@ class RitualItem extends HiveObject {
       isActive: isActive ?? this.isActive,
       vibrateEnabled: vibrateEnabled ?? this.vibrateEnabled,
       soundEnabled: soundEnabled ?? this.soundEnabled,
-      soundId: soundId ?? this.soundId,
+      soundId: clearSoundId ? null : soundId ?? this.soundId,
       randomizerSourceId:
           effectiveType == RitualItemType.timer || clearRandomizerSourceId
           ? null
@@ -179,16 +177,5 @@ class RitualItem extends HiveObject {
           ? DateTime.parse(json['lastModified'] as String)
           : DateTime.now(),
     );
-  }
-}
-
-extension RitualItemTypeExtension on RitualItemType {
-  String labelKey() {
-    switch (this) {
-      case RitualItemType.timer:
-        return 'morning_ritual_type_timer';
-      case RitualItemType.prayer:
-        return 'morning_ritual_type_prayer';
-    }
   }
 }

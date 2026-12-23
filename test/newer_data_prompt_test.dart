@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:twelvestepsapp/fourth_step/models/i_am_definition.dart';
 import 'package:twelvestepsapp/fourth_step/models/inventory_entry.dart';
 import 'package:twelvestepsapp/shared/localizations.dart';
@@ -16,18 +16,8 @@ import 'package:twelvestepsapp/shared/services/sync_payload_builder.dart';
 import 'package:twelvestepsapp/shared/widgets/newer_data_prompt.dart';
 import 'package:twelvestepsapp/shared/widgets/sync_status.dart';
 
+import 'support/fake_drive.dart';
 import 'support/hive_test_harness.dart';
-
-class _TemporaryPaths extends PathProviderPlatform
-    with MockPlatformInterfaceMixin {
-  _TemporaryPaths(this.path);
-  final String path;
-
-  @override
-  Future<String?> getApplicationDocumentsPath() async => path;
-  @override
-  Future<String?> getApplicationSupportPath() async => path;
-}
 
 /// The question at start-up when Drive has newer data, with the real restore.
 ///
@@ -40,7 +30,7 @@ void main() {
   setUp(() async {
     await openAllBoxes();
     files = await Directory.systemTemp.createTemp('newer_data_');
-    PathProviderPlatform.instance = _TemporaryPaths(files.path);
+    PathProviderPlatform.instance = TemporaryPaths(files.path);
     LocalBackupService.instance.resetLegacyMigrationForTesting();
     await Hive.box<IAmDefinition>(
       'i_am_definitions',
@@ -79,6 +69,7 @@ void main() {
         question =
         showNewerDataPrompt,
     void Function(bool)? onDone,
+    Future<void> Function(BuildContext page)? beforeAnswer,
   }) async {
     late BuildContext page;
     await tester.pumpWidget(
@@ -102,6 +93,9 @@ void main() {
       done = question(page, downloadNewest: () async => content);
     });
     await tester.pumpAndSettle();
+    if (beforeAnswer != null) {
+      await beforeAnswer(page);
+    }
     await tester.runAsync(() async {
       await tester.tap(find.text(t(page, answer)));
       final result = await done;
@@ -128,18 +122,8 @@ void main() {
       .length;
 
   for (final (language, failed, incomplete, success) in const [
-    (
-      'en',
-      'Fetch failed',
-      'could not be put back in full',
-      'Successfully fetched from Google Drive',
-    ),
-    (
-      'da',
-      'Hentning fejlede',
-      'kunne ikke sættes helt tilbage',
-      'Hentet fra Google Drive',
-    ),
+    ('en', 'Fetch failed', 'could not be put back in full', 'Restored:'),
+    ('da', 'Hentning fejlede', 'kunne ikke sættes helt tilbage', 'Gendannet:'),
   ]) {
     testWidgets('$language: a file that cannot be restored', (tester) async {
       BackupRestoreService.afterSectionWriteForTest = (section) async {
@@ -154,7 +138,7 @@ void main() {
       );
 
       expect(read, contains(startsWith(failed)));
-      expect(read, isNot(contains(success)));
+      expect(read, isNot(contains(startsWith(success))));
       expect(read, isNot(contains(contains(incomplete))));
       expect(iAm(), 'local');
       expect(drive.uploadsBlocked, isTrue);
@@ -179,7 +163,7 @@ void main() {
       );
 
       expect(read, contains(contains(incomplete)));
-      expect(read, isNot(contains(success)));
+      expect(read, isNot(contains(startsWith(success))));
       expect(drive.uploadsBlocked, isTrue);
       expect(safetyBackups(), 1);
     });
@@ -203,7 +187,7 @@ void main() {
   ) async {
     final read = await ask(tester, answer: 'fetch', content: newerBackup());
 
-    expect(read, contains('Successfully fetched from Google Drive'));
+    expect(read, contains(startsWith('Restored:')));
     expect(iAm(), 'from-drive');
     expect(drive.uploadsBlocked, isFalse);
   });
@@ -236,18 +220,32 @@ void main() {
     });
   }
 
+  testWidgets('the back button is no answer', (tester) async {
+    await ask(
+      tester,
+      answer: 'keep_local',
+      beforeAnswer: (page) async {
+        // Asked for twice, it is there once.
+        unawaited(showNewerDataPrompt(page));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Newer Data Available'), findsOneWidget);
+        expect(drive.uploadsBlocked, isTrue);
+      },
+    );
+    expect(drive.uploadsBlocked, isFalse);
+  });
+
   testWidgets('the status line follows when uploads are free again', (
     tester,
   ) async {
+    await tester.runAsync(
+      () => Hive.box<dynamic>('settings').put('syncEnabled', true),
+    );
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: SyncStatus(
-            syncEnabled: true,
-            entries: Hive.box<InventoryEntry>('entries'),
-            onRefresh: () {},
-          ),
-        ),
+        home: Scaffold(body: SyncStatus(onRefresh: () {})),
       ),
     );
     expect(find.text('Newer Data Available'), findsOneWidget);

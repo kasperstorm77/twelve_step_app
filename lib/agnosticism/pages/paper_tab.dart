@@ -6,46 +6,19 @@ import '../services/agnosticism_service.dart';
 import '../../shared/localizations.dart';
 import 'pair_form_page.dart';
 
-/// Controller for programmatically changing the visible paper side.
-class PaperTabController {
-  VoidCallback? _showFront;
-  VoidCallback? _showBack;
-  VoidCallback? _showBackInstant;
-
-  void attach({
-    required VoidCallback showFront,
-    required VoidCallback showBack,
-    required VoidCallback showBackInstant,
-  }) {
-    _showFront = showFront;
-    _showBack = showBack;
-    _showBackInstant = showBackInstant;
-  }
-
-  void detach() {
-    _showFront = null;
-    _showBack = null;
-    _showBackInstant = null;
-  }
-
-  void showFront() => _showFront?.call();
-
-  void showBack() => _showBack?.call();
-
-  void showBackInstant() => _showBackInstant?.call();
-}
-
 class PaperTab extends StatefulWidget {
-  final PaperTabController? controller;
-  final VoidCallback? onNavigateToArchive;
-  final ValueNotifier<bool>? forceShowBack;
-
   const PaperTab({
     super.key,
-    this.controller,
-    this.onNavigateToArchive,
-    this.forceShowBack,
+    required this.onNavigateToArchive,
+    required this.forceShowBack,
   });
+
+  final VoidCallback onNavigateToArchive;
+
+  /// True when the person swiped here from the archive: the tab then opens on
+  /// the back of the paper, and sets this to false. The tab is built anew at
+  /// each visit, so it looks only once.
+  final ValueNotifier<bool> forceShowBack;
 
   @override
   State<PaperTab> createState() => _PaperTabState();
@@ -79,17 +52,10 @@ class _PaperTabState extends State<PaperTab>
     // Listen for animation to apply pending scroll offset after flip midpoint
     _flipController.addListener(_onFlipAnimationUpdate);
 
-    _attachController();
-    widget.forceShowBack?.addListener(_onForceShowBack);
-  }
-
-  void _onForceShowBack() {
-    if (widget.forceShowBack?.value == true) {
+    if (widget.forceShowBack.value) {
+      widget.forceShowBack.value = false;
+      _showingFront = false;
       _flipController.value = 1;
-      setState(() {
-        _showingFront = false;
-      });
-      widget.forceShowBack?.value = false;
     }
   }
 
@@ -119,29 +85,10 @@ class _PaperTabState extends State<PaperTab>
 
   @override
   void dispose() {
-    widget.forceShowBack?.removeListener(_onForceShowBack);
-    widget.controller?.detach();
     _frontScrollController.dispose();
     _backScrollController.dispose();
     _flipController.dispose();
     super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(covariant PaperTab oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller?.detach();
-      _attachController();
-    }
-  }
-
-  void _attachController() {
-    widget.controller?.attach(
-      showFront: _showFrontSide,
-      showBack: _showBackSide,
-      showBackInstant: _showBackInstant,
-    );
   }
 
   void _flipPaper() {
@@ -178,15 +125,6 @@ class _PaperTabState extends State<PaperTab>
     });
   }
 
-  void _showBackInstant() {
-    _flipController.value = 1;
-    if (_showingFront) {
-      setState(() {
-        _showingFront = false;
-      });
-    }
-  }
-
   void _openAddForm(Box<BarrierPowerPair> box) {
     Navigator.push(
       context,
@@ -206,19 +144,6 @@ class _PaperTabState extends State<PaperTab>
   @override
   Widget build(BuildContext context) {
     final box = Hive.box<BarrierPowerPair>('agnosticism_pairs');
-
-    // Check forceShowBack at the start of build
-    if (widget.forceShowBack?.value == true) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _flipController.value = 1;
-          setState(() {
-            _showingFront = false;
-          });
-          widget.forceShowBack?.value = false;
-        }
-      });
-    }
 
     return ValueListenableBuilder(
       valueListenable: box.listenable(),
@@ -344,7 +269,7 @@ class _PaperTabState extends State<PaperTab>
       if (_showingFront && hasPairs) {
         _showBackSide();
       } else if (!_showingFront) {
-        widget.onNavigateToArchive?.call();
+        widget.onNavigateToArchive();
       }
     } else if (delta > threshold) {
       // Swipe right: archive/back -> back/front

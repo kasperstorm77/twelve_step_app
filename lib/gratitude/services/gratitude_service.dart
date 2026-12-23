@@ -2,13 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../models/gratitude_entry.dart';
 import '../../shared/services/all_apps_drive_service.dart';
-import '../../fourth_step/models/inventory_entry.dart';
 
 class GratitudeService {
   /// Add a new gratitude entry
   Future<void> addEntry(Box<GratitudeEntry> box, GratitudeEntry entry) async {
     await box.add(entry);
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
   /// Update an existing gratitude entry
@@ -18,14 +17,32 @@ class GratitudeService {
     GratitudeEntry entry,
   ) async {
     await box.putAt(index, entry);
-    _triggerSync();
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
+
+  /// Changes when the person deleted an entry. The box cannot tell: a restore
+  /// empties it for a moment too.
+  static final deletions = ValueNotifier<int>(0);
 
   /// Delete a gratitude entry
   Future<void> deleteEntry(Box<GratitudeEntry> box, int index) async {
     await box.deleteAt(index);
-    _triggerSync();
+    deletions.value++;
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
+
+  /// The entry written at [createdAt], or null. To the millisecond: the box
+  /// keeps no more than that.
+  GratitudeEntry? getEntryCreatedAt(
+    Box<GratitudeEntry> box,
+    DateTime? createdAt,
+  ) => box.values
+      .where(
+        (entry) =>
+            entry.createdAt.millisecondsSinceEpoch ==
+            createdAt?.millisecondsSinceEpoch,
+      )
+      .firstOrNull;
 
   /// Get all entries sorted by date (newest first)
   List<GratitudeEntry> getAllEntries(Box<GratitudeEntry> box) {
@@ -73,30 +90,5 @@ class GratitudeService {
     }
 
     return grouped;
-  }
-
-  /// Check if an entry can be edited (only today's entries)
-  bool canEditEntry(GratitudeEntry entry) {
-    return entry.canEdit;
-  }
-
-  /// Check if an entry can be deleted (only today's entries)
-  bool canDeleteEntry(GratitudeEntry entry) {
-    return entry.canDelete;
-  }
-
-  /// Trigger background sync after changes
-  void _triggerSync() {
-    try {
-      // Trigger sync using the centralized AllAppsDriveService
-      // Note: Uses entries box as trigger, but syncs all apps
-      final entriesBox = Hive.box<InventoryEntry>('entries');
-      AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Sync not available or failed: $e');
-      }
-      // Sync not available or failed, silently continue
-    }
   }
 }

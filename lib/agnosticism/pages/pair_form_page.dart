@@ -48,26 +48,36 @@ class _PairFormPageState extends State<PairFormPage> {
     final connectedFear = _fearController.text.trim();
     final power = _powerController.text.trim();
 
-    if (isEditing) {
+    // A restore behind this page can take the pair away, or fill the paper. What
+    // was written is kept either way.
+    var archived = false;
+    final editing = widget.editingPair;
+    if (editing != null && widget.box.containsKey(editing.id)) {
       await _service.updatePair(
         widget.box,
-        widget.editingPair!.id,
+        editing.id,
         barrier,
         power,
         connectedFear: connectedFear,
       );
     } else {
-      await _service.addPair(
+      final pair = await _service.addPair(
         widget.box,
         barrier,
         power,
         connectedFear: connectedFear,
       );
+      archived = pair.isArchived;
     }
 
     if (!mounted) return;
     Navigator.pop(context);
+    if (archived) _sayArchived();
   }
+
+  void _sayArchived() => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(t(context, 'agnosticism_pair_archived'))),
+  );
 
   Future<void> _archivePair() async {
     if (!isEditing) return;
@@ -99,9 +109,7 @@ class _PairFormPageState extends State<PairFormPage> {
       await _service.archivePair(widget.box, widget.editingPair!.id);
       if (!mounted) return;
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t(context, 'agnosticism_pair_archived'))),
-      );
+      _sayArchived();
     }
   }
 

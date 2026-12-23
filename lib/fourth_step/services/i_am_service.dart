@@ -34,35 +34,31 @@ class IAmService {
     IAmDefinition definition,
   ) async {
     await box.add(definition);
-    // Trigger Drive sync by uploading inventory (which includes I Am definitions)
-    final entriesBox = await Hive.openBox<InventoryEntry>('entries');
-    AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
-  /// Update an existing I Am definition
+  /// Saves [definition] over the one with its id, or adds it when that is gone.
+  /// Not by row: a restore may have changed the rows behind an open dialog.
   Future<void> updateDefinition(
     Box<IAmDefinition> box,
-    int index,
     IAmDefinition definition,
   ) async {
+    final index = _rowOf(box, definition.id);
+    if (index < 0) return addDefinition(box, definition);
     await box.putAt(index, definition);
-    // Trigger Drive sync
-    final entriesBox = await Hive.openBox<InventoryEntry>('entries');
-    AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
   /// Delete an I Am definition
-  Future<void> deleteDefinition(Box<IAmDefinition> box, int index) async {
+  Future<void> deleteDefinition(Box<IAmDefinition> box, String id) async {
+    final index = _rowOf(box, id);
+    if (index < 0) return;
     await box.deleteAt(index);
-    // Trigger Drive sync
-    final entriesBox = await Hive.openBox<InventoryEntry>('entries');
-    AllAppsDriveService.instance.scheduleUploadFromBox(entriesBox);
+    AllAppsDriveService.instance.scheduleUploadFromBox();
   }
 
-  /// Get all I Am definitions
-  List<IAmDefinition> getAllDefinitions(Box<IAmDefinition> box) {
-    return box.values.toList();
-  }
+  int _rowOf(Box<IAmDefinition> box, String id) =>
+      box.values.toList().indexWhere((definition) => definition.id == id);
 
   /// Find I Am definition by ID
   /// Returns null if not found (clean API - caller handles null case)
@@ -90,39 +86,6 @@ class IAmService {
     return entriesBox.values
         .where((entry) => entry.effectiveIAmIds.contains(iAmId))
         .length;
-  }
-
-  /// Get all entries that reference a specific I Am definition
-  /// Checks both legacy single iAmId and new iAmIds list
-  List<InventoryEntry> getEntriesUsingIAm(
-    Box<InventoryEntry> entriesBox,
-    String iAmId,
-  ) {
-    return entriesBox.values
-        .where((entry) => entry.effectiveIAmIds.contains(iAmId))
-        .toList();
-  }
-
-  /// Check if an I Am definition is in use by any entry
-  /// Checks both legacy single iAmId and new iAmIds list
-  bool isInUse(Box<InventoryEntry> entriesBox, String iAmId) {
-    return entriesBox.values.any(
-      (entry) => entry.effectiveIAmIds.contains(iAmId),
-    );
-  }
-
-  /// Find orphaned entries (entries with iAmId that doesn't exist in definitions)
-  List<InventoryEntry> findOrphanedEntries(
-    Box<InventoryEntry> entriesBox,
-    Box<IAmDefinition> iAmBox,
-  ) {
-    final validIds = iAmBox.values.map((def) => def.id).toSet();
-    return entriesBox.values.where((entry) {
-      final ids = entry.effectiveIAmIds;
-      if (ids.isEmpty) return false;
-      // Entry is orphaned if ANY of its iAmIds don't exist
-      return ids.any((id) => !validIds.contains(id));
-    }).toList();
   }
 
   /// Generate a new UUID

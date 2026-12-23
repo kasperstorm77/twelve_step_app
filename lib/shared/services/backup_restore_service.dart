@@ -18,6 +18,7 @@ import '../../notifications/models/app_notification.dart';
 import '../../notifications/services/notifications_service.dart';
 import 'all_apps_drive_service.dart';
 import 'app_settings_service.dart';
+import '../utils/unsaved_drafts.dart';
 import 'data_refresh_service.dart';
 import 'local_backup_service.dart';
 import 'sync_payload_builder.dart';
@@ -113,6 +114,9 @@ class RestorePreflightException implements Exception {
   String toString() => 'Restore pre-flight failed: $reason';
 }
 
+/// Where restored data was, which decides what Drive must be told.
+enum RestoredFrom { device, olderInDrive, newestInDrive }
+
 /// The application identity proven by a backup envelope.
 enum BackupOrigin {
   twelveSteps,
@@ -129,17 +133,9 @@ enum RestoreIntent { nativeRestore, manualJsonImport }
 /// touched.
 class ForeignImportSummary {
   const ForeignImportSummary({
-    required this.product,
-    required this.version,
     required this.sectionCounts,
     required this.ignoredSections,
   });
-
-  /// The `product` tag on the file, e.g. `emotional-sobriety`.
-  final String product;
-
-  /// The foreign schema version, e.g. `1.0`.
-  final String? version;
 
   /// Canonical section key → number of records, for the sections this app
   /// models. A section absent from the file is absent here and its box is left
@@ -162,7 +158,6 @@ class RestoreCounts {
   final int morningRitualItems;
   final int morningRitualEntries;
   final int notifications;
-  final bool hasAppSettings;
 
   /// Records that could not be decoded and were left out. Always 0 for a
   /// payload this app wrote; a foreign file can carry a record this app has no
@@ -179,7 +174,6 @@ class RestoreCounts {
     this.morningRitualItems = 0,
     this.morningRitualEntries = 0,
     this.notifications = 0,
-    this.hasAppSettings = false,
     this.skippedRecords = 0,
   });
 
@@ -188,7 +182,7 @@ class RestoreCounts {
       'RestoreCounts(entries: $entries, iAms: $iAmDefinitions, people: $people, '
       'reflections: $reflections, gratitude: $gratitude, agnosticism: $agnosticism, '
       'ritualItems: $morningRitualItems, ritualEntries: $morningRitualEntries, '
-      'notifications: $notifications, appSettings: $hasAppSettings, '
+      'notifications: $notifications, '
       'skipped: $skippedRecords)';
 }
 
@@ -346,10 +340,7 @@ class BackupRestoreService {
     final ignored = _emotionalSobrietyIgnoredSections
         .where((key) => data[key] != null)
         .toList(growable: false);
-    final version = data['version'];
     return ForeignImportSummary(
-      product: emotionalSobrietyProductId,
-      version: version is String ? version : null,
       sectionCounts: counts,
       ignoredSections: ignored,
     );
@@ -367,7 +358,7 @@ class BackupRestoreService {
   ) {
     final translated = <String, dynamic>{
       // The restore path validates against this app's schema; the foreign
-      // version is reported separately by [describeForeignPayload].
+      // version was checked before.
       'version': SyncPayloadBuilder.schemaVersion,
     };
     for (final entry in _emotionalSobrietySectionMap.entries) {
@@ -448,7 +439,7 @@ class BackupRestoreService {
 
   /// Create a safety snapshot before restore.
   /// This allows rollback if something goes wrong.
-  static Future<void> createPreRestoreSafetyBackup() async {
+  static Future<void> _createSafetyBackup() async {
     try {
       if (kDebugMode) {
         print('BackupRestoreService: Creating pre-restore safety backup...');
@@ -471,9 +462,9 @@ class BackupRestoreService {
 
   /// Deletes everything the person has written, on this device only: the
   /// backups in Drive stay, and nothing is uploaded. A safety backup is taken
-  /// first. Settings are kept.
+  /// first; when that fails it throws and deletes nothing. Settings are kept.
   static Future<void> clearAllData() async {
-    await createPreRestoreSafetyBackup();
+    await LocalBackupService.instance.createBackupNow();
     await AllAppsDriveService.instance.dropUnsentChanges();
 
     await Hive.box<InventoryEntry>('entries').clear();
@@ -488,6 +479,8 @@ class BackupRestoreService {
       NotificationsService.notificationsBoxName,
     ).clear();
 
+    await MorningRitualService.clearProgress();
+
     // With no reminder left this cancels every one the phone still holds. A
     // platform without the plugin throws; the next launch tries again.
     try {
@@ -497,13 +490,28 @@ class BackupRestoreService {
         print('BackupRestoreService: rescheduleAll failed after clear - $e');
       }
     }
+
+    UnsavedDrafts.clear();
+    _redrawPages();
+  }
+
+  /// Opens the pages anew on the data that is there now.
+  static void _redrawPages() {
+    try {
+      Modular.get<DataRefreshService>().notifyDataRestored();
+    } catch (e) {
+      // DataRefreshService might not be available in all contexts
+      if (kDebugMode) {
+        print('BackupRestoreService: DataRefreshService notify failed: $e');
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
   // Full Restore Flow
   // ---------------------------------------------------------------------------
 
-  /// Full restore flow: validate → safety backup → apply → update lastModified.
+  /// Full restore flow: validate → safety backup → apply → note it for Drive.
   ///
   /// [data] - The parsed backup payload
   /// [createSafetyBackup] - Whether to create a local backup before restoring
@@ -513,6 +521,7 @@ class BackupRestoreService {
     Map<String, dynamic> data, {
     bool createSafetyBackup = true,
     RestoreIntent intent = RestoreIntent.nativeRestore,
+    RestoredFrom from = RestoredFrom.device,
     void Function()? scheduleCanonicalBackup,
   }) async {
     // Step 0: Establish application origin and restore scope before validation,
@@ -570,33 +579,42 @@ class BackupRestoreService {
       );
     }
 
+    return AllAppsDriveService.instance.withoutUploads(
+      () => _restoreValidated(
+        data,
+        origin: origin,
+        from: from,
+        createSafetyBackup: createSafetyBackup,
+        scheduleCanonicalBackup: scheduleCanonicalBackup,
+      ),
+    );
+  }
+
+  static Future<RestoreResult> _restoreValidated(
+    Map<String, dynamic> data, {
+    required BackupOrigin origin,
+    required RestoredFrom from,
+    required bool createSafetyBackup,
+    required void Function()? scheduleCanonicalBackup,
+  }) async {
     // Step 2: Safety backup (before any destructive operation)
     if (createSafetyBackup) {
-      await createPreRestoreSafetyBackup();
+      await _createSafetyBackup();
     }
 
     // Step 3: Apply payload
     try {
       final counts = await _applyPayload(data);
 
-      // Step 4: There is data to back up again, and update lastModified if
-      // present. The data is in place, so neither can fail the restore.
-      await AllAppsDriveService.instance.dataIsBack();
-      if (data.containsKey('lastModified')) {
-        try {
-          final lastModified = DateTime.parse(data['lastModified'] as String);
-          final settingsBox = Hive.box('settings');
-          await settingsBox.put('lastModified', lastModified.toIso8601String());
-          if (kDebugMode) {
-            print(
-              'BackupRestoreService: Saved lastModified: ${lastModified.toIso8601String()}',
-            );
-          }
-        } catch (e) {
-          if (kDebugMode) {
-            print('BackupRestoreService: Failed to save lastModified: $e');
-          }
-        }
+      // Step 4: What Drive must be told.
+      final drive = AllAppsDriveService.instance;
+      if (from == RestoredFrom.device) {
+        await drive.dataRestored();
+      } else {
+        await drive.driveDataFetched(
+          DateTime.tryParse('${data['lastModified']}'),
+          newest: from == RestoredFrom.newestInDrive,
+        );
       }
 
       // Step 5: Make the phone's schedule match the restored reminders. Only
@@ -618,14 +636,7 @@ class BackupRestoreService {
       }
 
       // Step 6: Notify UI to refresh
-      try {
-        Modular.get<DataRefreshService>().notifyDataRestored();
-      } catch (e) {
-        // DataRefreshService might not be available in all contexts
-        if (kDebugMode) {
-          print('BackupRestoreService: DataRefreshService notify failed: $e');
-        }
-      }
+      _redrawPages();
 
       // Step 7: A compatibility import is now committed. Queue a fresh backup
       // from the boxes so it carries this app's origin and combines the five
@@ -676,6 +687,7 @@ class BackupRestoreService {
     String content, {
     bool createSafetyBackup = true,
     RestoreIntent intent = RestoreIntent.nativeRestore,
+    RestoredFrom from = RestoredFrom.device,
     void Function()? scheduleCanonicalBackup,
   }) async {
     final data = parseJson(content);
@@ -689,6 +701,7 @@ class BackupRestoreService {
       data,
       createSafetyBackup: createSafetyBackup,
       intent: intent,
+      from: from,
       scheduleCanonicalBackup: scheduleCanonicalBackup,
     );
   }
@@ -750,7 +763,7 @@ class BackupRestoreService {
   static _BoxJournal _journal<T>(String name) {
     final box = Hive.box<T>(name);
     final contents = Map<dynamic, T>.from(box.toMap());
-    return _BoxJournal(name, () async {
+    return _BoxJournal(() async {
       await box.clear();
       await box.putAll(contents);
     });
@@ -922,7 +935,6 @@ class BackupRestoreService {
       int ritualEntriesCount = 0;
       int notificationsCount = 0;
       int skippedRecords = 0;
-      bool hasAppSettings = false;
 
       // I Am Definitions MUST be written first — entries reference them.
       if (iAmSection != null) {
@@ -1055,7 +1067,6 @@ class BackupRestoreService {
         if (appSettingsData is Map<String, dynamic>) {
           if (kDebugMode) print('BackupRestoreService: Importing app settings');
           await AppSettingsService.importFromSync(appSettingsData);
-          hasAppSettings = true;
           await afterSectionWriteForTest?.call('appSettings');
         }
       }
@@ -1070,7 +1081,6 @@ class BackupRestoreService {
         morningRitualItems: ritualItemsCount,
         morningRitualEntries: ritualEntriesCount,
         notifications: notificationsCount,
-        hasAppSettings: hasAppSettings,
         skippedRecords: skippedRecords,
       );
     } catch (cause) {
@@ -1180,10 +1190,7 @@ class BackupRestoreService {
 
 /// One box's pre-restore contents, plus the closure that puts them back.
 class _BoxJournal {
-  _BoxJournal(this.name, this._rollback);
+  _BoxJournal(this.rollback);
 
-  final String name;
-  final Future<void> Function() _rollback;
-
-  Future<void> rollback() => _rollback();
+  final Future<void> Function() rollback;
 }

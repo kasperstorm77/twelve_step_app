@@ -93,7 +93,7 @@ void main() {
       harness(MorningRitualSettingsTab(key: key), locale),
     );
     await tester.pumpAndSettle();
-    key.currentState!.showAddItemDialog();
+    key.currentState!.showItemDialog();
     await tester.pumpAndSettle();
   }
 
@@ -264,10 +264,47 @@ void main() {
     });
   });
 
+  group('the sound of a timer', () {
+    Future<void> openRingtoneTimer(WidgetTester tester) async {
+      await tester.runAsync(
+        () => items().put(
+          'timer',
+          RitualItem(
+            id: 'timer',
+            name: 'Meditation',
+            type: RitualItemType.timer,
+            durationSeconds: 300,
+            soundId: 'system_default_ringtone',
+          ),
+        ),
+      );
+      await openEditor(tester);
+    }
+
+    testWidgets('can go back to the default', (tester) async {
+      await openRingtoneTimer(tester);
+      await tester.ensureVisible(find.text('Ringtone'));
+      await tester.tap(find.text('Ringtone'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Default').last);
+      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(find.text('Update')));
+      expect(items().values.single.soundId, isNull);
+    });
+
+    testWidgets('is forgotten when the sound is turned off', (tester) async {
+      await openRingtoneTimer(tester);
+      await tester.ensureVisible(find.byType(SwitchListTile).last);
+      await tester.tap(find.byType(SwitchListTile).last);
+      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(find.text('Update')));
+      expect(items().values.single.soundEnabled, isFalse);
+      expect(items().values.single.soundId, isNull);
+    });
+  });
+
   group('foreign import confirmation', () {
     const summary = ForeignImportSummary(
-      product: 'emotional-sobriety',
-      version: '1.0',
       sectionCounts: {
         'iAmDefinitions': 1,
         'entries': 12,

@@ -8,10 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:twelvestepsapp/eighth_step/models/person.dart';
 import 'package:twelvestepsapp/fourth_step/models/inventory_entry.dart';
-import 'package:twelvestepsapp/shared/pages/data_management_tab_mobile.dart'
-    as phone;
-import 'package:twelvestepsapp/shared/pages/data_management_tab_windows.dart'
-    as desktop;
+import 'package:twelvestepsapp/shared/pages/data_management_tab.dart';
 
 import 'support/hive_test_harness.dart';
 
@@ -29,7 +26,7 @@ class _SaveWindow
   }
 }
 
-/// "Export to JSON" on the real page, on phones and on desktop.
+/// "Export to JSON", and the question before an import, on the real page.
 void main() {
   late _SaveWindow window;
 
@@ -43,7 +40,11 @@ void main() {
 
   tearDown(closeAllBoxes);
 
-  Future<void> export(WidgetTester tester, Widget page) async {
+  Future<void> tapButton(
+    WidgetTester tester,
+    String label, {
+    String locale = 'en',
+  }) async {
     tester.view
       ..physicalSize = const Size(900, 2400)
       ..devicePixelRatio = 1;
@@ -58,36 +59,52 @@ void main() {
     }
 
     await tester.runAsync(
-      () => tester.pumpWidget(MaterialApp(home: Scaffold(body: page))),
+      () => tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(locale),
+          supportedLocales: const [Locale('en'), Locale('da')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: const Scaffold(body: DataManagementTab()),
+        ),
+      ),
     );
     await settle();
-    await tester.runAsync(() => tester.tap(find.text('Export to JSON')));
+    await tester.runAsync(() => tester.tap(find.text(label)));
     await settle();
   }
 
   Box<InventoryEntry> entries() => Hive.box<InventoryEntry>('entries');
-  final pages = <String, Widget Function()>{
-    'phones': () => phone.DataManagementTab(box: entries()),
-    'desktop': () => desktop.DataManagementTab(box: entries()),
-  };
+  testWidgets('an empty 4th Step does not stop the export', (tester) async {
+    await tester.runAsync(
+      () => Hive.box<Person>(
+        'people_box',
+      ).add(Person(name: 'Søren Ærø', column: ColumnType.yes)),
+    );
+    expect(entries().isEmpty, isTrue);
 
-  for (final MapEntry(key: name, value: page) in pages.entries) {
-    testWidgets('$name: an empty 4th Step does not stop the export', (
-      tester,
-    ) async {
-      await tester.runAsync(
-        () => Hive.box<Person>(
-          'people_box',
-        ).add(Person.create(name: 'Søren Ærø', column: ColumnType.yes)),
+    await tapButton(tester, 'Export to JSON');
+
+    expect(window.files, hasLength(1));
+    final file = json.decode(window.files.single) as Map<String, dynamic>;
+    expect(file['entries'], isEmpty);
+    expect((file['people'] as List).single['name'], 'Søren Ærø');
+  });
+
+  for (final (locale, button, replaced) in [
+    ('en', 'Import from JSON', 'REPLACE your current data in every tool'),
+    ('da', 'Importer fra JSON', 'ERSTATTE dine nuværende data i alle de'),
+  ]) {
+    testWidgets('$locale: the question tells what is replaced', (tester) async {
+      await tapButton(tester, button, locale: locale);
+
+      final question = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining(replaced),
       );
-      expect(entries().isEmpty, isTrue);
-
-      await export(tester, page());
-
-      expect(window.files, hasLength(1));
-      final file = json.decode(window.files.single) as Map<String, dynamic>;
-      expect(file['entries'], isEmpty);
-      expect((file['people'] as List).single['name'], 'Søren Ærø');
+      expect(question, findsOneWidget);
+      final text = tester.widget<Text>(question).data!;
+      expect(text, isNot(contains('Google Drive')));
+      expect(text, isNot(contains('I Am')));
     });
   }
 }

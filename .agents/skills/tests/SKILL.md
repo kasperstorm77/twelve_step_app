@@ -23,14 +23,22 @@ Every one ends with exit 0. When a test fails only sometimes, find the cause; ne
 | Export, restore, box set | `backup_round_trip`, `cross_app_data_safety` |
 | Shared records, zoned times | `shared_json_parity`, `emotional_sobriety_import`, `cross_app_export_fixture` |
 | Which side is newer, uploads | `sync_clock_catchup`, `no_auto_overwrite`, `upload_outcome` |
-| Sign-in errors, file encoding | `drive_auth_error`, `drive_crud_decode` |
+| Drive: dead tokens, the newest backup, what is kept | `drive_backups`, `drive_auth_error`, `drive_crud_decode` |
 | Local backup folder | `local_backup_directory` |
-| Newer data at start-up, dead tokens | `newer_data_prompt`, `drive_token_renewal` |
-| "Clear All Entries", reminders after a restore | `clear_all`, `restore_reminders` |
+| Newer data at start-up, the status line | `newer_data_prompt` |
+| Data Management: sign-in, restore, lists | `data_management` |
+| "Clear All Data", reminders after a restore | `clear_all`, `restore_reminders` |
+| When a reminder rings, its channel, time zones | `reminder_schedule` |
+| Text that is not saved when a restore or a switch comes | `restore_while_editing` |
+| 4th Step form, drafts, CSV | `fourth_step_form` |
+| 8th Step board and dialog | `eighth_step_board` |
+| Gratitude form, drafts, new day | `gratitude_form` |
+| Agnosticism's paper and archive | `agnosticism_flip` |
 | Morning Ritual | the `morning_ritual_*` and `morning_randomizer*` files |
+| Evening Ritual, midnight | `evening_ritual_form`, `ritual_calendar` |
 | Order in the 4th Step and Agnosticism | `reorder_by_drag`, `agnosticism_order` |
 | The privacy policy link | `privacy_policy_link` |
-| "Export to JSON" on the page | `json_export` |
+| "Export to JSON" and the question before an import | `json_export` |
 | Both rituals' calendar and day change | `ritual_calendar`, `selected_day_rollover` |
 | Texts, dates, both languages | `localized_dates`, `counted_texts`, `naming_rule` |
 | Screen edges, system bars | `edge_to_edge` |

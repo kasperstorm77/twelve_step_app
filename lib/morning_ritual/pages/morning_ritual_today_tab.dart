@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
@@ -12,28 +13,41 @@ import '../services/morning_randomizer_source.dart';
 import '../services/morning_ritual_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/platform_helper.dart';
+import '../../shared/utils/selected_day_rollover.dart';
 
 class MorningRitualTodayTab extends StatefulWidget {
   final DateTime selectedDate;
-  final VoidCallback? onRitualCompleted;
+
+  /// Start was pressed on a page still showing a day that is over.
+  final VoidCallback? onDayOver;
   final ValueChanged<bool>? onRitualStartedChanged;
 
   const MorningRitualTodayTab({
     super.key,
     required this.selectedDate,
-    this.onRitualCompleted,
+    this.now = DateTime.now,
+    this.onDayOver,
     this.onRitualStartedChanged,
   });
 
+  /// The clock, which a test replaces.
+  final DateTime Function() now;
+
   @override
-  State<MorningRitualTodayTab> createState() => _MorningRitualTodayTabState();
+  State<MorningRitualTodayTab> createState() => MorningRitualTodayTabState();
 }
 
-class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
+/// A ritual belongs to the day it was started on, [MorningRitualTodayTab]'s
+/// `selectedDate`, also when it is finished after midnight.
+class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
+    with AutomaticKeepAliveClientMixin {
   // Ritual state
   bool _ritualStarted = false;
-  int _currentItemIndex = 0;
   List<RitualItem> _ritualItems = [];
+
+  /// The step on the screen. Null while no ritual runs and once the last step
+  /// is done.
+  RitualItem? _currentItem;
   List<RitualItemRecord> _completedRecords = [];
   DateTime? _ritualStartedAt;
 
@@ -45,90 +59,139 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
   // Timer state
   Timer? _timer;
   int _remainingSeconds = 0;
-  bool _timerRunning = false;
+
+  /// When the running timer ends. Ticks stop while the phone sleeps or the app
+  /// is in the background, so the time left is read from the clock.
+  DateTime? _timerEnd;
   bool _timerPaused = false;
+  bool get _timerRunning => _timerEnd != null;
+
+  /// Counts the alarms and their ends, so that a vibration under way notices
+  /// that it is over.
+  int _alarmTurn = 0;
+  bool _alarmOn = false;
+
+  /// One object, because every `listenable()` is a new one and only the one
+  /// that was listened to can be left again.
+  late final Listenable _boxes = Listenable.merge([
+    MorningRitualService.ritualItemsBox.listenable(),
+    MorningRitualService.entriesBox.listenable(),
+  ]);
+
+  /// A look at History or Settings must not end the timer.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
-    _loadRitualItems();
+    _ritualItems = MorningRitualService.getActiveRitualItems();
     // Resume an in-progress ritual saved earlier today (survives navigating
     // away / switching apps / restarting the app).
     _maybeRestoreProgress();
-    // Listen to ritual items box for changes (e.g., after sync)
-    MorningRitualService.ritualItemsBox.listenable().addListener(
-      _onRitualItemsChanged,
-    );
+    _boxes.addListener(_onBoxesChanged);
+    _loadReadings();
+  }
+
+  /// A finished day shows its reading in the language chosen now, which needs
+  /// the catalogue.
+  Future<void> _loadReadings() async {
+    await MorningRandomizerSource.ensureLoaded();
+    if (mounted) setState(() {});
   }
 
   @override
   void didUpdateWidget(MorningRitualTodayTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedDate != widget.selectedDate) {
+    if (!sameDay(oldWidget.selectedDate, widget.selectedDate)) {
       _resetRitual();
-      _loadRitualItems();
+      _ritualItems = MorningRitualService.getActiveRitualItems();
       // Returning to today should restore any in-progress ritual; other dates
       // simply have nothing to resume.
       _maybeRestoreProgress();
+    } else if (_currentItem != null) {
+      // Back from Settings, where the steps may have changed.
+      _continueWithItemsOfNow();
     }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _stopAlarmSound();
-    // Ensure wake lock is disabled when leaving the page
-    WakelockPlus.disable();
-    MorningRitualService.ritualItemsBox.listenable().removeListener(
-      _onRitualItemsChanged,
-    );
+    _releaseTimer();
+    _stopAlarm();
+    _boxes.removeListener(_onBoxesChanged);
     super.dispose();
   }
 
-  void _onRitualItemsChanged() {
-    // Only reload if ritual hasn't started yet (don't interrupt ongoing ritual)
-    if (!_ritualStarted && mounted) {
-      _loadRitualItems();
-    }
+  void _onBoxesChanged() {
+    // A running ritual takes over changed steps when the person returns to it:
+    // a restore empties the box for a moment, and an edit can take two steps.
+    if (_ritualStarted || !mounted) return;
+    setState(() => _ritualItems = MorningRitualService.getActiveRitualItems());
   }
 
-  void _loadRitualItems() {
-    setState(() {
-      _ritualItems = MorningRitualService.getActiveRitualItems();
+  /// Tells the page after this frame whether a ritual runs, which hides the
+  /// calendar. The page cannot rebuild while this tab is being built.
+  void _reportAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onRitualStartedChanged?.call(_ritualStarted);
     });
   }
 
   void _resetRitual() {
-    _timer?.cancel();
-    _stopAlarmSound();
+    _releaseTimer();
+    _stopAlarm();
     setState(() {
       _ritualStarted = false;
-      _currentItemIndex = 0;
+      _currentItem = null;
       _completedRecords = [];
       _ritualStartedAt = null;
       _remainingSeconds = 0;
-      _timerRunning = false;
-      _timerPaused = false;
       _randomizerSelections.clear();
     });
     // NOTE: deliberately does NOT clear the persisted draft — switching to
     // another date must not wipe today's in-progress ritual.
   }
 
+  /// Called when the app comes back: an unfinished ritual of an earlier day is
+  /// over, unless the person was away for less than an hour or its timer still
+  /// runs. Its draft is dropped by `loadProgress`.
+  void dropRitualOfEarlierDay({required DateTime leftAt}) {
+    if (!_ritualStarted || _isToday) return;
+    if (widget.now().difference(leftAt) < const Duration(hours: 1)) return;
+    if (_timerEnd?.isAfter(widget.now()) ?? false) return;
+    _resetRitual();
+    widget.onRitualStartedChanged?.call(false);
+  }
+
+  /// Lets go of the timer and lets the screen sleep again. Every way out of a
+  /// running timer goes through here.
+  void _releaseTimer() {
+    _timer?.cancel();
+    _timer = null;
+    _timerEnd = null;
+    _timerPaused = false;
+    WakelockPlus.disable();
+  }
+
   /// Silence the timer-end alarm. Called when the user moves on from an item
   /// (complete/skip/previous/start over) or leaves the page, so the alarm
   /// plays to its natural end otherwise instead of being cut off mid-sound.
-  void _stopAlarmSound() {
-    FlutterRingtonePlayer().stop();
+  void _stopAlarm() {
+    if (!_alarmOn) return;
+    _alarmOn = false;
+    _alarmTurn++;
+    // A desktop has neither plugin.
+    FlutterRingtonePlayer().stop().ignore();
+    Vibration.cancel().ignore();
   }
 
   /// Persist the current in-progress ritual so it can be resumed after the user
-  /// navigates away. No-op unless a ritual is actually running for today.
+  /// navigates away. No-op once the last step is done.
   void _saveProgress() {
-    if (!_ritualStarted || !_isToday) return;
+    if (_currentItem == null) return;
     MorningRitualService.saveProgress(
       date: widget.selectedDate,
-      currentItemIndex: _currentItemIndex,
       startedAt: _ritualStartedAt,
       records: _completedRecords,
       randomizerSelections: _randomizerSelections.values.toList(
@@ -204,35 +267,25 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
   /// ritual can be in progress; an already-finished ritual or a draft from a
   /// previous day yields nothing to restore.
   void _maybeRestoreProgress() {
+    // Reported in every case: the page still has what the last state said.
+    _reportAfterFrame();
     if (!_isToday) return;
     // A finished ritual is stored as a real entry — that view wins.
     if (MorningRitualService.getEntryByDate(widget.selectedDate) != null) {
       return;
     }
-    if (_ritualItems.isEmpty) return;
 
-    final progress = MorningRitualService.loadProgress(DateTime.now());
+    final progress = MorningRitualService.loadProgress(widget.now());
     if (progress == null) return;
-
-    final records = ((progress['records'] as List?) ?? const [])
-        .map((j) => RitualItemRecord.fromJson(j as Map<String, dynamic>))
-        .toList();
-    var index = (progress['currentItemIndex'] as int?) ?? records.length;
-    if (index < 0) index = 0;
-    // The active items may have changed since the draft was saved. If the
-    // resume point is past the end there is nothing meaningful to resume.
-    if (index >= _ritualItems.length) {
-      MorningRitualService.clearProgress();
-      return;
-    }
 
     final startedAtStr = progress['startedAt'] as String?;
     _ritualStarted = true;
-    _completedRecords = records;
-    _currentItemIndex = index;
+    _completedRecords = ((progress['records'] as List?) ?? const [])
+        .map((j) => RitualItemRecord.fromJson(j as Map<String, dynamic>))
+        .toList();
     _ritualStartedAt = startedAtStr != null
-        ? (DateTime.tryParse(startedAtStr) ?? DateTime.now())
-        : DateTime.now();
+        ? (DateTime.tryParse(startedAtStr) ?? widget.now())
+        : widget.now();
 
     // Restore the readings drawn when this ritual started, so resuming shows
     // the same text rather than a fresh draw. Any randomized item added since
@@ -244,133 +297,125 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
           progress,
         ).map((s) => MapEntry(s.ritualItemId, s)),
       );
+    _continueWithItemsOfNow();
+  }
 
-    // Initialise the current item (e.g. timer display). The current timer item
-    // resumes at the start of that item; already-completed items are preserved.
-    _setupCurrentItem();
+  bool _isDone(RitualItem item) =>
+      _completedRecords.any((record) => record.ritualItemId == item.id);
 
-    // Tell the parent the ritual is in progress (hides the calendar). Deferred
-    // so we never call the parent's setState during this build — and so the
-    // locale lookup inside `_ensureRandomizerSelections` is legal: this method
-    // runs from initState, where reading an inherited widget asserts.
+  /// Goes on with the ritual on the steps as they are now: the step on the
+  /// screen if it is still there, else the first one without a record. Steps
+  /// are known by id, because Settings can move and delete them.
+  void _continueWithItemsOfNow() {
+    _ritualItems = MorningRitualService.getActiveRitualItems();
+    if (_ritualItems.isEmpty) {
+      // "Clear all" leaves the draft behind, so its records are not saved.
+      _resetRitual();
+      MorningRitualService.clearProgress();
+      _reportAfterFrame();
+      return;
+    }
+
+    final before = _currentItem;
+    _currentItem =
+        _ritualItems.where((item) => item.id == before?.id).firstOrNull ??
+        _nextItem;
+    final current = _currentItem;
+    // A timer goes on, unless it is another one now.
+    if (current?.id != before?.id ||
+        current?.type != before?.type ||
+        current?.durationSeconds != before?.durationSeconds) {
+      _stopAlarm();
+      _setupCurrentItem();
+    }
+    // Deferred: this can run in initState, where reading the locale asserts,
+    // and while the page is being built, which must not be told then.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      widget.onRitualStartedChanged?.call(true);
-      // The draft normally carries every draw already; this only fills in a
-      // randomized item added since the draft was written.
-      _ensureRandomizerSelections();
+      if (!mounted || !_ritualStarted) return;
+      if (current == null) {
+        _finishRitual();
+      } else {
+        // Only fills in a reading for an item added meanwhile.
+        _ensureRandomizerSelections();
+      }
     });
   }
 
-  bool get _isToday {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final selected = DateTime(
-      widget.selectedDate.year,
-      widget.selectedDate.month,
-      widget.selectedDate.day,
-    );
-    return today == selected;
-  }
+  RitualItem? get _nextItem =>
+      _ritualItems.where((item) => !_isDone(item)).firstOrNull;
 
-  RitualItem? get _currentItem {
-    if (_currentItemIndex < _ritualItems.length) {
-      return _ritualItems[_currentItemIndex];
-    }
-    return null;
-  }
+  bool get _isToday => sameDay(widget.selectedDate, widget.now());
 
   Future<void> _startRitual() async {
-    if (_ritualItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t(context, 'morning_ritual_no_items_to_start'))),
-      );
+    if (!_isToday) {
+      // The page was left open over midnight. It moves on to the new day.
+      widget.onDayOver?.call();
       return;
     }
 
     setState(() {
       _ritualStarted = true;
-      _ritualStartedAt = DateTime.now();
-      _currentItemIndex = 0;
+      _ritualStartedAt = widget.now();
       _completedRecords = [];
       _randomizerSelections.clear();
+      _currentItem = _nextItem;
+      _setupCurrentItem();
     });
 
     // Notify parent that ritual has started
     widget.onRitualStartedChanged?.call(true);
 
-    // Draw today's randomized readings before the first item is shown.
     await _ensureRandomizerSelections();
-    if (!mounted) return;
-
-    _setupCurrentItem();
-    _saveProgress();
+    if (mounted) _saveProgress();
   }
 
+  /// Puts the timer of the current step at its full time.
   void _setupCurrentItem() {
-    final item = _currentItem;
-    if (item == null) return;
-
-    if (item.type == RitualItemType.timer) {
-      setState(() {
-        _remainingSeconds = item.durationSeconds ?? 0;
-        _timerRunning = false;
-        _timerPaused = false;
-      });
-    }
+    _releaseTimer();
+    _remainingSeconds = _currentItem?.type == RitualItemType.timer
+        ? _currentItem!.durationSeconds ?? 0
+        : 0;
   }
 
   void _startTimer() {
+    _releaseTimer();
     // Enable wake lock to keep screen on during timer
     WakelockPlus.enable();
-
     setState(() {
-      _timerRunning = true;
-      _timerPaused = false;
+      _timerEnd = widget.now().add(Duration(seconds: _remainingSeconds));
     });
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _readClock());
+  }
 
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_remainingSeconds > 0) {
-        setState(() {
-          _remainingSeconds--;
-        });
+  /// Brings the running timer up to now, and ends it when its time is over.
+  void _readClock() {
+    final left = _timerEnd!.difference(widget.now()).inMilliseconds / 1000;
+    setState(() {
+      if (left.round() > _remainingSeconds) {
+        // The phone's clock was set back: go on from what was left.
+        _timerEnd = widget.now().add(Duration(seconds: _remainingSeconds));
       } else {
-        _timer?.cancel();
-        _playAlarm();
-        setState(() {
-          _timerRunning = false;
-        });
-        // Disable wake lock when timer completes
-        WakelockPlus.disable();
+        _remainingSeconds = max(0, left.round());
       }
+      if (_remainingSeconds == 0) _releaseTimer();
     });
+    if (_remainingSeconds == 0) _playAlarm();
   }
 
   void _pauseTimer() {
-    _timer?.cancel();
-    // Disable wake lock when timer is paused (only keep screen on while actively running)
-    WakelockPlus.disable();
+    _readClock();
+    if (!_timerRunning) return;
     setState(() {
-      _timerRunning = false;
+      _releaseTimer();
       _timerPaused = true;
     });
   }
 
-  void _resumeTimer() {
-    _startTimer();
-  }
-
-  void _stopTimer() {
-    _timer?.cancel();
-    // Disable wake lock when timer is stopped
-    WakelockPlus.disable();
-    setState(() {
-      _timerRunning = false;
-      _timerPaused = false;
-    });
-  }
+  void _stopTimer() => setState(_setupCurrentItem);
 
   Future<void> _playAlarm() async {
+    final turn = ++_alarmTurn;
+    _alarmOn = true;
     final item = _currentItem;
     final vibrateEnabled = item?.vibrateEnabled ?? true;
     final soundEnabled = item?.soundEnabled ?? true;
@@ -388,7 +433,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
           // This works reliably on both Android and iOS.
           // `looping: false` lets the alarm tone play once to its natural end —
           // we deliberately do NOT force-stop it after a fixed delay, which used
-          // to truncate the sound. It is silenced by `_stopAlarmSound()` when the
+          // to truncate the sound. It is silenced by `_stopAlarm()` when the
           // user advances to the next item or leaves the page (see dispose).
           await FlutterRingtonePlayer().play(
             android: sound.android,
@@ -399,6 +444,8 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
             // notification or ringtone should follow its own stream volume.
             asAlarm: sound.asAlarm,
           );
+          // The person moved on before the sound had begun.
+          if (turn != _alarmTurn) FlutterRingtonePlayer().stop().ignore();
         } catch (e) {
           // Fallback to system sound if ringtone player fails
           debugPrint('FlutterRingtonePlayer failed: $e');
@@ -409,56 +456,34 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
 
     if (!vibrateEnabled) return;
 
-    // Check if device has vibrator and use strong pattern
+    // Three strong pulses, which end when the person moves on.
     final hasVibrator = await Vibration.hasVibrator();
-    if (hasVibrator == true) {
-      // Vibrate with pattern: vibrate 500ms, pause 200ms, repeat 3 times
-      final hasAmplitude = await Vibration.hasAmplitudeControl();
-      if (hasAmplitude == true) {
-        // Use maximum amplitude for clear feedback
-        await Vibration.vibrate(duration: 500, amplitude: 255);
-        await Future.delayed(const Duration(milliseconds: 300));
-        await Vibration.vibrate(duration: 500, amplitude: 255);
-        await Future.delayed(const Duration(milliseconds: 300));
-        await Vibration.vibrate(duration: 500, amplitude: 255);
+    final hasAmplitude = hasVibrator && await Vibration.hasAmplitudeControl();
+    for (var pulse = 0; pulse < 3; pulse++) {
+      if (turn != _alarmTurn) return;
+      if (hasVibrator) {
+        await Vibration.vibrate(
+          duration: 500,
+          // -1 is the phone's own strength.
+          amplitude: hasAmplitude ? 255 : -1,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 300));
       } else {
-        // Fallback for devices without amplitude control
-        await Vibration.vibrate(duration: 500);
-        await Future.delayed(const Duration(milliseconds: 300));
-        await Vibration.vibrate(duration: 500);
-        await Future.delayed(const Duration(milliseconds: 300));
-        await Vibration.vibrate(duration: 500);
+        HapticFeedback.heavyImpact();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
       }
-    } else {
-      // Fallback to haptic feedback if no vibrator
-      HapticFeedback.heavyImpact();
-      await Future.delayed(const Duration(milliseconds: 200));
-      HapticFeedback.heavyImpact();
-      await Future.delayed(const Duration(milliseconds: 200));
-      HapticFeedback.heavyImpact();
     }
   }
 
   Future<void> _completeCurrentItem() async {
+    final wasRunning = _timerRunning;
+    // Paused while the question below is open.
+    if (wasRunning) _pauseTimer();
     final item = _currentItem;
     if (item == null) return;
 
-    final wasRunningBeforeConfirm = _timerRunning;
-    final wasPausedBeforeConfirm = _timerPaused;
-
     var status = RitualItemStatus.completed;
     if (item.type == RitualItemType.timer && _remainingSeconds > 0) {
-      // Pause while asking for confirmation. If the user cancels, resume.
-      if (_timerRunning) {
-        _pauseTimer();
-      } else {
-        // Ensure we treat this as paused while the dialog is open.
-        setState(() {
-          _timerPaused = true;
-          _timerRunning = false;
-        });
-      }
-
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -483,113 +508,80 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
         ),
       );
 
-      if (!mounted) return;
+      // The ritual can have ended behind the question, on a new day.
+      if (!mounted || _currentItem?.id != item.id) return;
       if (confirmed != true) {
-        // Resume exactly where we left off.
-        if (wasRunningBeforeConfirm) {
-          _resumeTimer();
-        } else {
-          // Restore prior paused/not-started state.
-          setState(() {
-            _timerPaused = wasPausedBeforeConfirm;
-            _timerRunning = false;
-          });
-        }
+        if (wasRunning) _startTimer();
         return;
       }
 
       status = RitualItemStatus.skipped;
     }
 
-    _timer?.cancel();
-    _stopAlarmSound();
-
-    final selection = _randomizerSelections[item.id];
-    final record = RitualItemRecord(
-      ritualItemId: item.id,
-      ritualItemName: item.name,
-      status: status,
-      actualDurationSeconds: item.type == RitualItemType.timer
+    _record(
+      item,
+      status,
+      actualSeconds: item.type == RitualItemType.timer
           ? (item.durationSeconds ?? 0) - _remainingSeconds
           : null,
-      originalDurationSeconds: item.type == RitualItemType.timer
-          ? item.durationSeconds
-          : null,
-      // History keeps what was actually read. Static items snapshot nothing.
-      selectedContentId: selection?.selectedContentId,
-      selectedContentText: selection?.selectedContentText,
     );
-
-    setState(() {
-      _completedRecords.add(record);
-      _currentItemIndex++;
-      _timerRunning = false;
-      _timerPaused = false;
-      _remainingSeconds = 0;
-    });
-
-    if (_currentItemIndex >= _ritualItems.length) {
-      _finishRitual();
-    } else {
-      _setupCurrentItem();
-      _saveProgress();
-    }
   }
 
   void _skipCurrentItem() {
     final item = _currentItem;
-    if (item == null) return;
+    if (item != null) _record(item, RitualItemStatus.skipped);
+  }
 
-    _timer?.cancel();
-    _stopAlarmSound();
-
+  /// Records [item] and goes on to the next step, or finishes the ritual.
+  void _record(RitualItem item, RitualItemStatus status, {int? actualSeconds}) {
+    _stopAlarm();
     final selection = _randomizerSelections[item.id];
-    final record = RitualItemRecord(
-      ritualItemId: item.id,
-      ritualItemName: item.name,
-      status: RitualItemStatus.skipped,
-      originalDurationSeconds: item.type == RitualItemType.timer
-          ? item.durationSeconds
-          : null,
-      // A skipped reading still records what was offered.
-      selectedContentId: selection?.selectedContentId,
-      selectedContentText: selection?.selectedContentText,
-    );
-
     setState(() {
-      _completedRecords.add(record);
-      _currentItemIndex++;
-      _timerRunning = false;
-      _timerPaused = false;
-      _remainingSeconds = 0;
+      _completedRecords.add(
+        RitualItemRecord(
+          ritualItemId: item.id,
+          ritualItemName: item.name,
+          status: status,
+          actualDurationSeconds: actualSeconds,
+          originalDurationSeconds: item.type == RitualItemType.timer
+              ? item.durationSeconds
+              : null,
+          // What was read or, when skipped, offered. Static items have none.
+          selectedContentId: selection?.selectedContentId,
+          selectedContentText: selection?.selectedContentText,
+        ),
+      );
+      _currentItem = _nextItem;
+      _setupCurrentItem();
     });
 
-    if (_currentItemIndex >= _ritualItems.length) {
+    if (_currentItem == null) {
       _finishRitual();
     } else {
-      _setupCurrentItem();
       _saveProgress();
     }
   }
 
-  void _goToPreviousItem() {
-    if (_currentItemIndex <= 0) return;
-
-    _timer?.cancel();
-    _stopAlarmSound();
-
-    setState(() {
-      // Remove the last completed record (we're going back)
-      if (_completedRecords.isNotEmpty) {
-        _completedRecords.removeLast();
+  /// The step done last that still exists.
+  RitualItem? get _previousItem {
+    for (final record in _completedRecords.reversed) {
+      for (final item in _ritualItems) {
+        if (item.id == record.ritualItemId) return item;
       }
-      _currentItemIndex--;
-      _timerRunning = false;
-      _timerPaused = false;
-      _remainingSeconds = 0;
-    });
+    }
+    return null;
+  }
 
-    _setupCurrentItem();
+  void _goToPreviousItem() {
+    final previous = _previousItem;
+    if (previous == null) return;
+
+    _stopAlarm();
+    setState(() {
+      _completedRecords.removeWhere((r) => r.ritualItemId == previous.id);
+      _currentItem = previous;
+      _setupCurrentItem();
+    });
     _saveProgress();
   }
 
@@ -617,18 +609,15 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
       ),
     );
 
-    if (confirmed == true && mounted) {
-      _timer?.cancel();
-      _stopAlarmSound();
+    // The ritual can have ended behind the question, on a new day.
+    if (confirmed == true && mounted && _currentItem != null) {
+      _stopAlarm();
       setState(() {
-        _currentItemIndex = 0;
         _completedRecords = [];
-        _ritualStartedAt = DateTime.now();
-        _timerRunning = false;
-        _timerPaused = false;
-        _remainingSeconds = 0;
+        _ritualStartedAt = widget.now();
+        _currentItem = _nextItem;
+        _setupCurrentItem();
       });
-      _setupCurrentItem();
       _saveProgress();
     }
   }
@@ -638,7 +627,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
       date: widget.selectedDate,
       items: _completedRecords,
       startedAt: _ritualStartedAt,
-      completedAt: DateTime.now(),
+      completedAt: widget.now(),
     );
 
     await MorningRitualService.saveEntry(entry);
@@ -650,6 +639,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
     if (mounted) {
       setState(() {
         _ritualStarted = false;
+        _ritualItems = MorningRitualService.getActiveRitualItems();
       });
     }
 
@@ -660,7 +650,6 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(t(context, 'morning_ritual_completed'))),
       );
-      widget.onRitualCompleted?.call();
     }
   }
 
@@ -672,6 +661,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     // Check if there's already an entry for this date
     final existingEntry = MorningRitualService.getEntryByDate(
       widget.selectedDate,
@@ -681,15 +671,8 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
       return _buildCompletedView(existingEntry);
     }
 
-    if (!_isToday) {
-      return _buildPastDateView();
-    }
-
-    if (!_ritualStarted) {
-      return _buildStartView();
-    }
-
-    return _buildRitualView();
+    if (_ritualStarted) return _buildRitualView();
+    return _isToday ? _buildStartView() : _buildPastDateView();
   }
 
   Widget _buildStartView() {
@@ -751,6 +734,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
   Widget _buildRitualView() {
     final item = _currentItem;
     if (item == null) return const SizedBox.shrink();
+    final done = _ritualItems.where(_isDone).length;
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -763,12 +747,10 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Progress indicator
-          LinearProgressIndicator(
-            value: _currentItemIndex / _ritualItems.length,
-          ),
+          LinearProgressIndicator(value: done / _ritualItems.length),
           const SizedBox(height: 8),
           Text(
-            '${_currentItemIndex + 1} / ${_ritualItems.length}',
+            '${done + 1} / ${_ritualItems.length}',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -811,7 +793,10 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                       children: [
                         if (!_timerRunning && !_timerPaused)
                           ElevatedButton.icon(
-                            onPressed: _startTimer,
+                            // Nothing is left to run after the end.
+                            onPressed: _remainingSeconds > 0
+                                ? _startTimer
+                                : null,
                             icon: const Icon(Icons.play_arrow),
                             label: Text(
                               t(context, 'morning_ritual_timer_start'),
@@ -827,7 +812,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                           )
                         else
                           ElevatedButton.icon(
-                            onPressed: _resumeTimer,
+                            onPressed: _startTimer,
                             icon: const Icon(Icons.play_arrow),
                             label: Text(
                               t(context, 'morning_ritual_timer_resume'),
@@ -886,7 +871,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
               const SizedBox(width: 16),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () => _completeCurrentItem(),
+                  onPressed: _completeCurrentItem,
                   icon: const Icon(Icons.check),
                   label: Text(t(context, 'morning_ritual_complete')),
                   style: ElevatedButton.styleFrom(
@@ -902,8 +887,8 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
           // Previous and Start Over buttons
           Row(
             children: [
-              // Previous button (only show if not on first item)
-              if (_currentItemIndex > 0)
+              // Previous button (only show if there is one)
+              if (_previousItem != null)
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _goToPreviousItem,
@@ -911,7 +896,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
                     label: Text(t(context, 'morning_ritual_previous')),
                   ),
                 ),
-              if (_currentItemIndex > 0) const SizedBox(width: 16),
+              if (_previousItem != null) const SizedBox(width: 16),
               // Start Over button
               Expanded(
                 child: OutlinedButton.icon(

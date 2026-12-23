@@ -25,14 +25,19 @@ original app, so it owns the lowest type IDs. See
   filtered list numbers only the rows it shows, and rebuilds every `order`;
   `InventoryService.migrateOrderValues()` runs at startup and after
   every restore — keep both calls.
+- **An open edit remembers the entry's id, never its Hive number:** a restore
+  numbers the records anew. An edit whose entry is gone is saved as a new one.
+  "I Am" definitions are saved and deleted by id for the same reason: their
+  dialogs stay open over a restore.
 - **Restore imports `iAmDefinitions` before `entries`** (entries
   reference them) — enforced in `BackupRestoreService`, don't reorder.
 - **Can't delete an I Am that's in use** (usage scan over
-  `effectiveIAmIds`). Keep the guard.
+  `effectiveIAmIds`), counted before the question and again at the answer.
 - **Default seed** `'Sober member in recovery'` is added only when the box is
   empty and **without** triggering a Drive upload.
 - **CSV export** uses `;` separators + a UTF-8 BOM; multiple I Am names
-  are comma-joined in one cell. Don't switch to commas.
+  are comma-joined in one cell. Don't switch to commas. A cell that a
+  spreadsheet would run as a formula gets an apostrophe in front.
 
 The text filter matches the first field only, at ≥2 chars; category
 chips and compact expand/collapse are in-memory (not persisted) — only

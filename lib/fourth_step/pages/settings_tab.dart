@@ -5,9 +5,12 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../fourth_step/models/inventory_entry.dart';
 import '../../fourth_step/models/i_am_definition.dart';
 import '../services/i_am_service.dart';
+import '../services/inventory_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/file_dialogs.dart';
 import '../../shared/services/app_settings_service.dart';
+import 'i_am_dialog.dart';
+import 'inventory_category_texts.dart';
 
 class SettingsTab extends StatefulWidget {
   final Box<InventoryEntry> box;
@@ -108,7 +111,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () => _showAddEditDialog(context, box),
+                      onPressed: () => _addIAm(box),
                       icon: const Icon(Icons.add),
                       label: Text(t(context, 'add_i_am')),
                     ),
@@ -203,17 +206,16 @@ class _SettingsTabState extends State<SettingsTab> {
                                     ),
                                     IconButton(
                                       icon: const Icon(Icons.edit),
-                                      onPressed: () => _showAddEditDialog(
-                                        context,
-                                        box,
-                                        index: index,
-                                        definition: definition,
-                                      ),
+                                      onPressed: () =>
+                                          _editIAm(box, definition),
                                     ),
                                     IconButton(
                                       icon: const Icon(Icons.delete),
-                                      onPressed: () =>
-                                          _confirmDelete(context, box, index),
+                                      onPressed: () => _confirmDelete(
+                                        context,
+                                        box,
+                                        definition,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -230,93 +232,25 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
-  void _showAddEditDialog(
-    BuildContext context,
-    Box<IAmDefinition> box, {
-    int? index,
-    IAmDefinition? definition,
-  }) {
-    final nameController = TextEditingController(text: definition?.name ?? '');
-    final reasonController = TextEditingController(
-      text: definition?.reasonToExist ?? '',
-    );
-    final isEdit = definition != null;
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t(context, isEdit ? 'edit_i_am' : 'add_i_am')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: t(context, 'i_am_name'),
-                  border: const OutlineInputBorder(),
-                ),
-                autofocus: true,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: reasonController,
-                decoration: InputDecoration(
-                  labelText: t(context, 'reason_to_exist_optional'),
-                  border: const OutlineInputBorder(),
-                ),
-                minLines: 1,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final name = nameController.text.trim();
-              if (name.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(t(context, 'i_am_name_required'))),
-                );
-                return;
-              }
-
-              final newDefinition = IAmDefinition(
-                id: definition?.id ?? _iAmService.generateId(),
-                name: name,
-                reasonToExist: reasonController.text.trim().isEmpty
-                    ? null
-                    : reasonController.text.trim(),
-              );
-
-              if (isEdit && index != null) {
-                _iAmService.updateDefinition(box, index, newDefinition);
-              } else {
-                _iAmService.addDefinition(box, newDefinition);
-              }
-
-              Navigator.of(context).pop();
-            },
-            child: Text(t(context, 'save_changes')),
-          ),
-        ],
-      ),
-    );
+  Future<void> _addIAm(Box<IAmDefinition> box) async {
+    final added = await showIAmDialog(context);
+    if (added != null) await _iAmService.addDefinition(box, added);
   }
 
-  void _confirmDelete(BuildContext context, Box<IAmDefinition> box, int index) {
-    final definition = box.getAt(index);
-    if (definition == null) return;
+  Future<void> _editIAm(
+    Box<IAmDefinition> box,
+    IAmDefinition definition,
+  ) async {
+    final edited = await showIAmDialog(context, definition: definition);
+    if (edited != null) await _iAmService.updateDefinition(box, edited);
+  }
 
-    // Use the centralized service to check if I Am is in use
-    final entriesBox = widget.box;
-    final usageCount = _iAmService.getUsageCount(entriesBox, definition.id);
+  void _confirmDelete(
+    BuildContext context,
+    Box<IAmDefinition> box,
+    IAmDefinition definition,
+  ) {
+    final usageCount = _iAmService.getUsageCount(widget.box, definition.id);
 
     if (usageCount > 0) {
       showDialog(
@@ -351,8 +285,13 @@ class _SettingsTabState extends State<SettingsTab> {
           ),
           ElevatedButton(
             onPressed: () {
-              _iAmService.deleteDefinition(box, index);
-              Navigator.of(context).pop();
+              final navigator = Navigator.of(context)..pop();
+              // A restore behind the question may have brought entries with it.
+              if (_iAmService.getUsageCount(widget.box, definition.id) == 0) {
+                _iAmService.deleteDefinition(box, definition.id);
+              } else {
+                _confirmDelete(navigator.context, box, definition);
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -365,39 +304,24 @@ class _SettingsTabState extends State<SettingsTab> {
     );
   }
 
-  /// Escape a value for CSV (handle semicolons, quotes, newlines)
-  /// Uses semicolon as separator for European locale compatibility
+  /// One CSV cell. Semicolons separate, because a Danish spreadsheet expects
+  /// them.
   String _escapeCsvValue(String? value) {
     if (value == null || value.isEmpty) return '';
-    // If value contains semicolon, quote, or newline, wrap in quotes and escape quotes
-    if (value.contains(';') ||
-        value.contains('"') ||
-        value.contains('\n') ||
-        value.contains('\r')) {
-      return '"${value.replaceAll('"', '""')}"';
+    // A spreadsheet runs a cell that starts like this as a formula. An
+    // apostrophe in front makes it text.
+    final isFormula = RegExp(r'^[=+\-@\t\r]').hasMatch(value);
+    if (isFormula || value.contains(RegExp(r'[;"\n\r]'))) {
+      return '"${isFormula ? "'" : ''}${value.replaceAll('"', '""')}"';
     }
     return value;
-  }
-
-  /// Get category display name
-  String _getCategoryName(BuildContext context, InventoryCategory category) {
-    switch (category) {
-      case InventoryCategory.resentment:
-        return t(context, 'category_resentment');
-      case InventoryCategory.fear:
-        return t(context, 'category_fear');
-      case InventoryCategory.harms:
-        return t(context, 'category_harms');
-      case InventoryCategory.sexualHarms:
-        return t(context, 'category_sexual_harms');
-    }
   }
 
   Future<void> _exportCsv(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
 
     try {
-      final entries = widget.box.values.toList();
+      final entries = InventoryService().getAllEntries();
       final iAmBox = Hive.box<IAmDefinition>('i_am_definitions');
 
       if (entries.isEmpty) {
@@ -436,7 +360,7 @@ class _SettingsTabState extends State<SettingsTab> {
         buffer.writeln(
           [
             _escapeCsvValue(entry.order?.toString() ?? ''),
-            _escapeCsvValue(_getCategoryName(context, category)),
+            _escapeCsvValue(t(context, category.nameKey)),
             _escapeCsvValue(entry.resentment),
             _escapeCsvValue(iAmNames),
             _escapeCsvValue(entry.reason),

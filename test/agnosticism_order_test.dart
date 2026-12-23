@@ -19,7 +19,7 @@ void main() {
 
   Future<Map<String, String>> add(List<String> names) async => {
     for (final name in names)
-      name: (await service.addPair(box, name, 'power'))!.id,
+      name: (await service.addPair(box, name, 'power')).id,
   };
 
   List<(String, int)> active() => [
@@ -53,14 +53,17 @@ void main() {
 
   test('there are never more than five active pairs', () async {
     final ids = await add(['a', 'b', 'c', 'd', 'e']);
-    expect(await service.addPair(box, 'f', 'power'), isNull);
+    // One more is not lost: it goes to the archive.
+    await add(['too many']);
+    expect(active(), hasLength(5));
+    expect(archived(), ['too many']);
 
     await service.archivePair(box, ids['c']!);
     await add(['f']);
     expect(await service.restorePair(box, ids['c']!), isFalse);
 
     expect(active(), [('a', 0), ('b', 1), ('d', 2), ('e', 3), ('f', 4)]);
-    expect(archived(), ['c']);
+    expect(archived(), ['c', 'too many']);
   });
 
   test('only an archived pair can be deleted', () async {

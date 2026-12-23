@@ -1,14 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_modular/flutter_modular.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/person.dart';
 import '../services/person_service.dart';
 import '../../shared/localizations.dart';
-import '../../shared/services/app_switcher_service.dart';
-import '../../shared/services/app_help_service.dart';
+import '../../shared/widgets/app_bar_actions.dart';
 import '../../shared/models/app_entry.dart';
-import '../../shared/pages/data_management_page.dart';
-import '../../shared/services/locale_provider.dart';
 import 'person_edit_dialog.dart';
 
 class EighthStepHome extends StatefulWidget {
@@ -20,16 +16,12 @@ class EighthStepHome extends StatefulWidget {
 
 class _EighthStepHomeState extends State<EighthStepHome> {
   void _showEditPersonDialog(String internalId) {
-    final box = Hive.box<Person>('people_box');
-    final person = box.values.cast<Person?>().firstWhere(
-      (p) => p?.internalId == internalId,
-      orElse: () => null,
-    );
-
+    final person = PersonService.getPersonById(internalId);
     if (person == null) return;
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) => PersonEditDialog(
         person: person,
         onSave: (name, amends, column, amendsDone) {
@@ -48,93 +40,6 @@ class _EighthStepHomeState extends State<EighthStepHome> {
     );
   }
 
-  void _changeLanguage(String langCode) {
-    final localeProvider = Modular.get<LocaleProvider>();
-    localeProvider.changeLocale(Locale(langCode));
-  }
-
-  void _openDataManagement() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const DataManagementPage()),
-    );
-    // Force rebuild after returning from Data Management
-    // to ensure restored data is displayed
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  Future<void> _showAppSwitcher() async {
-    final apps = AvailableApps.getAll(context);
-    final currentAppId = AppSwitcherService.getSelectedAppId();
-
-    await showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          t(context, 'select_app'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: apps.map((app) {
-              final isSelected = app.id == currentAppId;
-              return InkWell(
-                onTap: () async {
-                  if (app.id != currentAppId) {
-                    await AppSwitcherService.setSelectedAppId(app.id);
-                    if (!mounted) return;
-                  }
-                  if (!dialogContext.mounted) return;
-                  Navigator.of(dialogContext).pop();
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    children: [
-                      Icon(
-                        isSelected
-                            ? Icons.radio_button_checked
-                            : Icons.radio_button_unchecked,
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : null,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          app.name,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                fontWeight: isSelected ? FontWeight.w600 : null,
-                                color: isSelected
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -143,51 +48,11 @@ class _EighthStepHomeState extends State<EighthStepHome> {
           t(context, 'eighth_step_title'),
           style: const TextStyle(fontSize: 18),
         ),
-        actions: [
-          // App Switcher Icon
-          IconButton(
-            icon: const Icon(Icons.apps),
-            tooltip: t(context, 'switch_app'),
-            onPressed: _showAppSwitcher,
-            visualDensity: VisualDensity.compact,
-          ),
-          // Help Icon
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: t(context, 'help'),
-            onPressed: () {
-              AppHelpService.showHelpDialog(
-                context,
-                AvailableApps.eighthStepAmends,
-              );
-            },
-            visualDensity: VisualDensity.compact,
-          ),
-          // Settings Icon
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () {
-              _openDataManagement();
-            },
-            visualDensity: VisualDensity.compact,
-          ),
-          // Language Selector
-          PopupMenuButton<String>(
-            onSelected: _changeLanguage,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'en',
-                child: Text(t(context, 'lang_english')),
-              ),
-              PopupMenuItem(
-                value: 'da',
-                child: Text(t(context, 'lang_danish')),
-              ),
-            ],
-            icon: const Icon(Icons.language),
-            padding: EdgeInsets.zero,
-          ),
-        ],
+        actions: appBarActions(
+          context,
+          appId: AvailableApps.eighthStepAmends,
+          onDataManagementClosed: () => setState(() {}),
+        ),
       ),
       // Android 15 forces edge-to-edge, so the body must inset itself past
       // the gesture/navigation bar. The AppBar already handles the top.
@@ -205,15 +70,17 @@ class _EighthStepHomeState extends State<EighthStepHome> {
   void _showAddPersonDialog(BuildContext context) {
     showDialog(
       context: context,
+      // A tap beside the dialog would throw the typed text away.
+      barrierDismissible: false,
       builder: (context) => PersonEditDialog(
-        onSave: (name, amends, column, amendsDone) {
-          final newPerson = Person.create(
+        onSave: (name, amends, column, amendsDone) => PersonService.addPerson(
+          Person(
             name: name,
             amends: amends,
             column: column,
-          );
-          PersonService.addPerson(newPerson);
-        },
+            amendsDone: amendsDone,
+          ),
+        ),
       ),
     );
   }
@@ -229,23 +96,14 @@ class EighthStepMainTab extends StatelessWidget {
     return ValueListenableBuilder<Box<Person>>(
       valueListenable: Hive.box<Person>('people_box').listenable(),
       builder: (context, box, widget) {
-        final people = box.values.toList();
-
-        // Sort by sortOrder within each column
-        final yesPeople =
-            people.where((p) => p.column == ColumnType.yes).toList()
-              ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-        final noPeople = people.where((p) => p.column == ColumnType.no).toList()
-          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-        final maybePeople =
-            people.where((p) => p.column == ColumnType.maybe).toList()
-              ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+        final yesPeople = PersonService.getPeopleByColumn(ColumnType.yes);
+        final noPeople = PersonService.getPeopleByColumn(ColumnType.no);
+        final maybePeople = PersonService.getPeopleByColumn(ColumnType.maybe);
 
         Widget buildColumnHeader(
           String label,
           int count, {
           bool isFirst = false,
-          bool isLast = false,
         }) {
           return Expanded(
             child: Container(
@@ -342,7 +200,6 @@ class EighthStepMainTab extends StatelessWidget {
                 buildColumnHeader(
                   t(context, 'eighth_step_maybe'),
                   maybePeople.length,
-                  isLast: true,
                 ),
               ],
             ),
@@ -463,7 +320,6 @@ class _DroppableColumnState extends State<_DroppableColumn> {
 
     // Calculate new sort order based on position in filtered list
     int newSortOrder;
-    bool needsRebalance = false;
 
     if (columnPeopleWithoutDragged.isEmpty) {
       newSortOrder = 1000;
@@ -480,43 +336,29 @@ class _DroppableColumnState extends State<_DroppableColumn> {
       final gap = after - before;
 
       if (gap <= 1) {
-        // Gap is too small - need to rebalance after insertion
-        needsRebalance = true;
-        newSortOrder = before; // Temporary, will be fixed by rebalance
-      } else {
-        newSortOrder = before + (gap ~/ 2);
+        await _renumberColumn(
+          columnPeopleWithoutDragged..insert(targetIndex, person),
+        );
+        return;
       }
+      newSortOrder = before + (gap ~/ 2);
     }
 
-    // Update the dropped person
-    final updated = person.copyWith(
-      column: widget.columnType,
-      sortOrder: newSortOrder,
+    await PersonService.updatePerson(
+      person.copyWith(column: widget.columnType, sortOrder: newSortOrder),
     );
-    updated.lastModified = DateTime.now();
-    await PersonService.updatePerson(updated);
-
-    // Rebalance if needed - reassign evenly-spaced sortOrders to all items in column
-    if (needsRebalance) {
-      await _rebalanceColumn();
-    }
   }
 
-  Future<void> _rebalanceColumn() async {
-    // Get all people in this column, sorted by current sortOrder
-    final box = Hive.box<Person>('people_box');
-    final columnPeople =
-        box.values.where((p) => p.column == widget.columnType).toList()
-          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-
-    // Reassign sortOrders with large gaps (1000 apart)
-    for (int i = 0; i < columnPeople.length; i++) {
-      final newOrder = (i + 1) * 1000;
-      if (columnPeople[i].sortOrder != newOrder) {
-        final updated = columnPeople[i].copyWith(sortOrder: newOrder);
-        updated.lastModified = DateTime.now();
-        await PersonService.updatePerson(updated);
+  /// Gives [people], in this order, new numbers with room between them.
+  Future<void> _renumberColumn(List<Person> people) async {
+    for (final (i, person) in people.indexed) {
+      final sortOrder = (i + 1) * 1000;
+      if (person.sortOrder == sortOrder && person.column == widget.columnType) {
+        continue;
       }
+      await PersonService.updatePerson(
+        person.copyWith(column: widget.columnType, sortOrder: sortOrder),
+      );
     }
   }
 
@@ -536,7 +378,7 @@ class _DroppableColumnState extends State<_DroppableColumn> {
       onAcceptWithDetails: (details) async {
         final insertIndex = _hoverIndex ?? widget.items.length;
         await _handleDrop(details.data, insertIndex);
-        setState(() => _hoverIndex = null);
+        if (mounted) setState(() => _hoverIndex = null);
       },
       builder: (context, candidateData, rejectedData) {
         final isDraggingOver = candidateData.isNotEmpty;
