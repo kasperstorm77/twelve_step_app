@@ -56,11 +56,17 @@ Future<bool> _ask(
   // The page that asked may be gone by the time there is something to say.
   void show(String key, {int seconds = 4, Object? error}) {
     if (!messenger.mounted) return;
-    final page = messenger.context;
-    final why = error == null ? '' : ': ${driveErrorText(page, error)}';
     messenger.showSnackBar(
       SnackBar(
-        content: Text('${t(page, key)}$why'),
+        // Looked up when it is drawn: the fetch can change the language.
+        content: Builder(
+          builder: (context) {
+            final why = error == null
+                ? ''
+                : ': ${driveErrorText(context, error)}';
+            return Text('${t(context, key)}$why');
+          },
+        ),
         duration: Duration(seconds: seconds),
       ),
     );

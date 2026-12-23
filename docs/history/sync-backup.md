@@ -32,6 +32,7 @@
 
 ## Done, newest first
 
+2026-12-23 | restore-message-language | The messages of a restore are in the language the screen has after it; they showed once in the old one | -
 2026-12-23 | restore-hides-newer-data | A local backup or a JSON file brought in no longer hides what another device has put in Drive; the question comes first | -
 2026-12-23 | restore-and-upload-together | A restore and an upload wait for each other, so Drive and the device end with the same data | -
 2026-12-23 | outdated-backup-list | The list of backups is read again after an upload and "(latest)" stays selected; a backup that was the latest until then becomes the newest in Drive when it is restored | -

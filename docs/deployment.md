@@ -52,6 +52,7 @@ They are in the Google Cloud project "12 steps app", whose id is `mobile-app-dri
 - **Android** is known by package name and key fingerprint. The code holds nothing. There is one client per signing key: "12 step app - play sha1" for what Google Play delivers, "Mobile - 12 steps app - release" for a release build installed by hand, and "Mobile - 12 steps app - debug - Linux" for `local_files/debug.keystore`, on every machine.
 - **iOS** uses the client `628217349107-2u1kqe686mqd9a2mncfs4hr9sgmq4f9k.apps.googleusercontent.com`, in `mobile_google_auth_service.dart` and, reversed, as the URL scheme in `ios/Runner/Info.plist`. A new bundle id needs both, and the client in the console, changed.
 - **Desktop** uses a client of the type *Desktop app*. Copy `desktop_oauth_config.dart.template` to `local_files/desktop_oauth_config.dart`, fill in id and secret, and link it into `lib/shared/services/google_drive/`.
+- **The sign-in page** shows the name, home page and policy from Google Auth Platform, Branding. After a change there, press "Verify branding" and then "Publish branding"; before that people see the old page. The domain `storm-ish.dk` is proven to Google by a TXT record.
 - **Aften Status** still needs "Aften status - IOS" to move people's backups to its own project. The project and its Drive API stay for both apps.
 
 | Desktop sign-in says | Cause |

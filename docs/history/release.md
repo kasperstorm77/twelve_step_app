@@ -33,6 +33,7 @@
 
 ## Done, newest first
 
+2026-12-23 | sign-in-page-policy | Google's sign-in page links to the privacy policy and the app's home page, verified by Google | -
 2026-12-23 | release-2.4.0 | 2.4.0 (119) is sent to both stores: Play production took it, Apple has it for review. The release build rang a reminder, signed in, backed up, restored and sounded a timer on the Samsung and the iPhone | b344c22
 2026-12-23 | app-store-submit | `submit-appstore-version.sh --yes` submitted 2.4.0 and read `WAITING_FOR_REVIEW` back | -
 2026-12-23 | picture-review | All 42 new pictures are in the stores; the 28 at Apple are read back in order and byte for byte | -

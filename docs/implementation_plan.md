@@ -13,8 +13,8 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
 | **Nice to have** | | | | |
 | [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
-| [restore-message-language](#restore-message-language) | The message after a restore in the old language | all | routine | cause proven |
 | [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android | routine | cause proven |
+| [evening-test-flake](#evening-test-flake) | An unsteady test of the Evening Ritual form | all | routine | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -48,9 +48,11 @@ None.
     - [x] Play: the policy address, seen on both live pages on 2026-12-23
     - [x] App Store: the promotional text, read back
     - [x] App Store: names, texts, policy address and pictures on version 2.4.0, read back
-    - [ ] Google's sign-in page links to the policy: the fields for home page and policy are empty in Google Cloud Console, Branding
+    - [x] Google's sign-in page links to the policy, seen on the page itself
+    - [ ] Google has approved the trader answer in Play Console
+    - [ ] the App Store page shows it all once 2.4.0 is on sale
   - **State:** both stores have the names, texts and pictures; the App Store shows them once 2.4.0 is on sale. Apple took "12 Trins App" as the Danish name.
-  - **Next:** fill in Branding. Google asks for a home page too, and says that it must verify the page before people see it, so read what it asks for first. See in Play Console, Publishing overview, that Google has approved the trader answer.
+  - **Next:** see in Play Console, Publishing overview, that Google has approved the trader answer, and read the App Store page when 2.4.0 is on sale.
 
 ### app-store-language
 
@@ -76,17 +78,6 @@ None.
   - **State:** open. Android needs the exact-alarm permission for it, which [ADR-0008] leaves out, so it is a product choice.
   - **Next:** ask the owner whether an inexact ring, some minutes late, is worth having.
 
-### restore-message-language
-
-- [ ] **The message after a restore in the old language** (all, routine)
-  - **What:** a restore that changes the app from English to Danish shows "Restored: 2 inventory, …" in English on the Danish screen.
-  - **Why:** seen on both phones on 2026-12-23. It shows once, for some seconds.
-  - **Done when:**
-    - [ ] the message is in the language the screen has after the restore
-  - **Root cause:** the text is looked up before the screen has been drawn in the restored language.
-  - **State:** seen, not corrected.
-  - **Next:** build the text when it is shown.
-
 ### skipped-hour-reminder
 
 - [ ] **A reminder in the hour the clock skips** (Android, routine)
@@ -97,6 +88,16 @@ None.
   - **Root cause:** Android only. `getNextFireDateMatchingDateTimeComponents` in `flutter_local_notifications` 18 writes the moved hour, 03:30 for 02:30, as the new hour of the reminder. iOS repeats by calendar parts and has no fault.
   - **State:** cause proven. It cannot be corrected in this repository without a copy of the package.
   - **Next:** see whether a later version of the package has the fault; if it does, report it there.
+
+### evening-test-flake
+
+- [ ] **An unsteady test of the Evening Ritual form** (all, routine)
+  - **What:** "over midnight a new entry stays open and is saved on its own day" in `evening_ritual_form_test.dart` failed once in a full run on 2026-12-23, on `mounted` in `ScaffoldMessengerState.hideCurrentSnackBar`, after the test had completed. Alone it passed three times of three.
+  - **Why:** a red run that means nothing hides one that does.
+  - **Done when:**
+    - [ ] the file passes ten times in a row while the machine is busy
+  - **State:** seen once. Likely cause, not proven: the message about the saved entry gets its timer on the real clock, and on a slow machine it runs out while the test takes the page down. The assertion is only in debug builds.
+  - **Next:** let the test wait until the message is gone, and prove it under load.
 
 ### desktop-alarm-sound
 

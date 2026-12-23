@@ -10,6 +10,7 @@ import 'package:twelvestepsapp/fourth_step/models/inventory_entry.dart';
 import 'package:twelvestepsapp/shared/services/backup_restore_service.dart';
 import 'package:twelvestepsapp/shared/services/locale_provider.dart';
 import 'package:twelvestepsapp/shared/services/sync_payload_builder.dart';
+import 'package:twelvestepsapp/shared/widgets/restore_result_message.dart';
 
 import 'support/hive_test_harness.dart';
 import 'support/tool_page.dart';
@@ -97,6 +98,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(locale.locale, const Locale('da'));
     expect(told, 1);
+  });
+
+  testWidgets('the message after a restore is in the restored language', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ModularApp(
+        module: AppModule(),
+        child: Builder(
+          builder: (context) => ListenableBuilder(
+            listenable: Modular.get<LocaleProvider>(),
+            builder: (context, _) => MaterialApp.router(
+              locale: Modular.get<LocaleProvider>().locale,
+              supportedLocales: const [Locale('en'), Locale('da')],
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              routerConfig: Modular.routerConfig,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final messenger = ScaffoldMessenger.of(
+      tester.element(find.byType(Scaffold).first),
+    );
+    await tester.runAsync(() async {
+      final backup = SyncPayloadBuilder.buildPayload();
+      (backup['appSettings'] as Map)['language'] = 'da';
+      final result = await BackupRestoreService.restoreFromPayload(
+        backup,
+        createSafetyBackup: false,
+      );
+      showRestoreResult(messenger, result);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Gendannet:'), findsOneWidget);
+    expect(find.textContaining('Restored:'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
   group('a question that stays open over a restore', () {
