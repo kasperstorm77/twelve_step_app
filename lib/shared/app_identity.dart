@@ -1,17 +1,12 @@
-/// The app's name — one string, everywhere, in every language.
+/// The app's name on the device and on every screen, in every language.
 ///
-/// This is deliberately **not** a localization key. A store page, a window
-/// title or a launcher icon that reads something other than what the person
-/// installed is a different app to them, and a translated name is the same
-/// problem in another language.
+/// This is deliberately **not** a localization key: a window title or a
+/// launcher icon that changes with the language looks like a different app.
 ///
-/// The app has carried four names at once: `12 Steps App` on the launcher and
-/// in `MaterialApp.title`, `Twelve Steps app` / `Tolv Trins app` on the desktop
-/// window (picked off the *system* locale, so a Danish UI could show an English
-/// title), `12 Steps App - Recovery` staged on the App Store, and
-/// `12 Trins App - Værktøjer` briefly on the Play listing.
+/// Only the stores have a Danish name: `12 Steps App` in English and
+/// `12 Trins App` in Danish, with nothing added (ADR-0009).
 ///
-/// Every Dart reference now comes from here. The values outside Dart —
-/// `android:label`, `CFBundleDisplayName`, and both store listing titles — must
-/// match it exactly; `test/naming_rule_test.dart` checks the ones in the repo.
+/// Every Dart reference comes from here, and `android:label` and
+/// `CFBundleDisplayName` match it; `test/naming_rule_test.dart` checks them and
+/// the store names.
 const appDisplayName = '12 Steps App';

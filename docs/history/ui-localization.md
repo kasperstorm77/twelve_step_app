@@ -1,0 +1,29 @@
+# History: texts, languages and screens
+
+## Rules
+
+#### Texts
+- DO: read the help texts against the screens after a change. They once described columns, categories and labels the app did not have.
+- DO: anchor a search for a short name at word boundaries. A loose one matched "an" and "away".
+- DO: keep "Just for Today" in English in Danish texts. The catalogue's own Danish title is not shown.
+- DO NOT: build a title from the system language. The person's choice in the app decides.
+
+#### Dates
+- DO: give every date the active language. `DateFormat` alone writes English in a Danish screen.
+
+#### Screen edges
+- DO: leave the three system bar colours null, see `docs/research/android-system-bars.md`.
+
+#### Material library
+- DO: import Material from `material_ui`. The copy inside Flutter is deprecated, and `flutter analyze` is red with it.
+- DO NOT: use a package's own Material buttons without a test on Android. `table_calendar` still uses Flutter's copy, and its buttons fail under `material_ui`; `DayCalendar` draws them instead.
+- DO: keep `appPageTransitions` while `flutter_modular` builds the home page with Flutter's copy. Without it the home page stands still on Android while a page opens over it.
+
+## Done, newest first
+
+2026-12-23 | store names | The stores use "12 Steps App" in English and "12 Trins App" in Danish; the app itself keeps one name | -
+2026-12-23 | flutter-deprecations | The app uses `material_ui` and `onReorderItem`, `google_fonts` is version 9, and both rituals share one calendar; `flutter analyze` is clean | -
+2026-08-07 | one name | Every place shows "12 Steps App", and a test holds it | c907645, 289acfb, 0b8ea53
+2026-08-07 | naming rule | No public text names the fellowship, its initials or its books, and a test holds it | c3d5b5a, 5333038
+2026-08-07 | edge to edge | No deprecated system bar calls, and every screen keeps clear of the gesture bar | 458a2cb
+2026-08-07 | dates | Dates, calendars and weekdays follow the chosen language; Danish no longer uses one word for two fields | 458a2cb

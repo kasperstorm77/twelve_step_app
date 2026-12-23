@@ -64,12 +64,9 @@ class MorningRitualService {
     _triggerSync();
   }
 
-  /// Reorder ritual items
+  /// Move the active item at [oldIndex] so that it ends at [newIndex].
   static Future<void> reorderRitualItems(int oldIndex, int newIndex) async {
     final items = getActiveRitualItems();
-    if (oldIndex < newIndex) {
-      newIndex -= 1;
-    }
     final item = items.removeAt(oldIndex);
     items.insert(newIndex, item);
 

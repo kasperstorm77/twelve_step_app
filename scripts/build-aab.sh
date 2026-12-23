@@ -5,7 +5,7 @@
 #
 # The AAB is Play's **upload** format: Play generates the per-device APKs from
 # it. It is ALWAYS a release build. Flutter signs it from the keystore named in
-# android/key.properties (storeFile / storePassword / keyAlias / keyPassword) —
+# local_files/key.properties (storeFile / storePassword / keyAlias / keyPassword) —
 # ONLY if that file is present; otherwise Gradle falls back to the debug key and
 # Play rejects the upload, which this script warns about up front and verifies
 # after the build.
@@ -15,7 +15,7 @@
 # INCREASE every upload — bump the `+BUILD` in pubspec.yaml first (a patch
 # release bumps both: 2.2.13+106 → 2.2.14+107).
 #
-# Prereq: the release keystore + android/key.properties (both git-ignored).
+# Prereq: the release keystore + local_files/key.properties (both git-ignored).
 #
 # Usage:
 #   bash scripts/build-aab.sh             # release AAB (default)
@@ -65,10 +65,10 @@ ok "pubspec version: $version (versionCode $build_no)"
 
 # Release keystore — without it Gradle silently signs with the debug key and
 # Play rejects the upload. Warn early (verified for real after the build).
-if [ -f android/key.properties ]; then
-  ok "android/key.properties present (release signing configured)"
+if [ -f local_files/key.properties ]; then
+  ok "local_files/key.properties present (release signing configured)"
 else
-  warn "android/key.properties missing — Gradle will fall back to the DEBUG key"
+  warn "local_files/key.properties missing — Gradle will fall back to the DEBUG key"
   warn "and Play will reject the AAB. Restore it before a real release."
 fi
 
@@ -100,7 +100,7 @@ if command -v keytool >/dev/null 2>&1; then
   if [ -z "$owner" ]; then
     warn "Couldn't read the AAB signer. Verify manually before uploading."
   elif printf '%s' "$owner" | grep -qi "Android Debug"; then
-    err "AAB is DEBUG-signed ($owner) — Play will reject it. Restore android/key.properties + keystore and rebuild."
+    err "AAB is DEBUG-signed ($owner) — Play will reject it. Restore local_files/key.properties + keystore and rebuild."
     exit 1
   else
     ok "Release-signed: $owner"

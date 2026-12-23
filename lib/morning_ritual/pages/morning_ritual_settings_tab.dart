@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/ritual_item.dart';
 import '../services/morning_randomizer_source.dart';
@@ -79,7 +79,7 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                         MediaQuery.of(context).padding.bottom + 80,
                       ),
                       itemCount: items.length,
-                      onReorder: (oldIndex, newIndex) {
+                      onReorderItem: (oldIndex, newIndex) {
                         MorningRitualService.reorderRitualItems(
                           oldIndex,
                           newIndex,
@@ -314,7 +314,7 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                     ),
                     // flutter_ringtone_player is android/ios only, so the
                     // choice below has no effect on desktop — say so rather
-                    // than let the timer end in silence (plan P3.1).
+                    // than let the timer end in silence.
                     if (soundEnabled && PlatformHelper.isDesktop)
                       Padding(
                         padding: const EdgeInsets.only(top: 4.0),

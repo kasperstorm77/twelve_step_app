@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -378,7 +378,7 @@ class _MorningRitualTodayTabState extends State<MorningRitualTodayTab> {
     if (soundEnabled) {
       // flutter_ringtone_player declares android + ios only, so on desktop the
       // call below would just throw MissingPluginException. Go straight to the
-      // system alert there; the settings dialog says so up front (plan P3.1).
+      // system alert there; the settings dialog says so up front.
       if (PlatformHelper.isDesktop) {
         SystemSound.play(SystemSoundType.alert);
       } else {

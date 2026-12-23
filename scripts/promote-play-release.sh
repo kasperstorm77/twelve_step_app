@@ -4,7 +4,7 @@
 #
 # The sibling scripts/upload-aab-to-play.sh uploads a bundle and hard-pins the
 # closed `alpha` track — production is deliberately not a destination for it
-# (architecture.md §7.1). This script is the explicit, separate step that
+# (ADR-0010). This script is the explicit, separate step that
 # promotes an alpha-tested build: it uploads nothing, and it will only ever
 # name a versionCode Play already holds.
 #

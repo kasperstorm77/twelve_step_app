@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
@@ -15,7 +14,7 @@ import 'package:twelvestepsapp/shared/services/backup_restore_service.dart';
 
 /// Renders the two screens this change added, in **both** languages.
 ///
-/// Danish copy runs longer than English (CLAUDE.md rule 10), and a widget test
+/// Danish copy runs longer than English, and a widget test
 /// turns a RenderFlex overflow into a failure — so pumping each dialog at a
 /// realistic size is the check that the layout actually holds, not just that
 /// the strings exist.
@@ -65,11 +64,7 @@ void main() {
   Widget harness(Widget child, String locale) => MaterialApp(
     locale: Locale(locale),
     supportedLocales: const [Locale('en'), Locale('da')],
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: Scaffold(body: child),
   );
 

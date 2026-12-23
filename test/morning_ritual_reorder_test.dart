@@ -4,7 +4,7 @@ import 'package:twelvestepsapp/morning_ritual/services/morning_ritual_service.da
 
 import 'support/hive_test_harness.dart';
 
-/// Reordering with inactive definitions in the set (implementation plan P3.5).
+/// Reordering with inactive definitions in the set.
 ///
 /// `reorderRitualItems` writes `sortOrder` across **all** definitions — active
 /// first, then inactive — because Emotional Sobriety refuses a whole backup
@@ -83,7 +83,7 @@ void main() {
       item('ghost2', sortOrder: 1, isActive: false),
     ]);
 
-    await MorningRitualService.reorderRitualItems(0, 2);
+    await MorningRitualService.reorderRitualItems(0, 1);
 
     final all = MorningRitualService.getAllRitualItems();
     expect(orderOf(all), ['b', 'a', 'ghost1', 'ghost2']);

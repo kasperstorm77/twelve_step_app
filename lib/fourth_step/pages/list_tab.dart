@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../fourth_step/models/inventory_entry.dart';
 import '../../fourth_step/models/i_am_definition.dart';
@@ -386,11 +386,7 @@ class _ListTabState extends State<ListTab> {
                             bottom: MediaQuery.of(context).padding.bottom + 16,
                           ),
                           itemCount: entries.length,
-                          onReorder: (oldIndex, newIndex) async {
-                            // Adjust newIndex for the removal
-                            if (newIndex > oldIndex) {
-                              newIndex -= 1;
-                            }
+                          onReorderItem: (oldIndex, newIndex) async {
                             await _inventoryService.reorderEntries(
                               oldIndex,
                               newIndex,

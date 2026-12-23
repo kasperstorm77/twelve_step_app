@@ -1,0 +1,49 @@
+---
+name: tests
+description: How to run, choose and write tests in this Flutter repository, with the traps that make a test hang, flake or pass for the wrong reason. Use it before writing or changing any test, when a test hangs, times out or fails only sometimes, when fixing a bug (the failing test comes first), and before calling a change done.
+---
+
+# Tests
+
+## Run
+
+| When | Command |
+| --- | --- |
+| While working | `flutter test test/<file>_test.dart` |
+| Before a change is done | `flutter analyze`, then `flutter test` |
+| Export, restore, a shared record or the reading catalogue changed | also `bash scripts/verify-cross-app-recovery.sh` |
+| Documents, history or memory changed | `python3 scripts/check-docs.py` |
+
+Every one ends with exit 0. The known unsteady test is in the plan as `runner-test-flake`; run its file alone before you blame a change, and never loosen its assertion.
+
+## Which test guards what
+
+| Touched | Test |
+| --- | --- |
+| Export, restore, box set | `backup_round_trip`, `cross_app_data_safety` |
+| Shared records, zoned times | `shared_json_parity`, `emotional_sobriety_import`, `cross_app_export_fixture` |
+| Which side is newer, uploads | `sync_clock_catchup`, `no_auto_overwrite` |
+| Sign-in errors, file encoding | `drive_auth_error`, `drive_crud_decode` |
+| Local backup folder | `local_backup_directory` |
+| Morning Ritual | the `morning_ritual_*` and `morning_randomizer*` files |
+| Texts, dates, both languages | `localized_dates`, `naming_rule` |
+| Screen edges, system bars | `edge_to_edge` |
+| Dragging rows, the calendar, page transitions | `reorder_by_drag`, `ritual_calendar`, `page_transition` |
+
+## Write
+
+1. **Through the real path.** Use the real service on a real box in a temporary folder; [`hive_test_harness.dart`](../../../test/support/hive_test_harness.dart) opens the same boxes as `main.dart`. A stubbed service hides the fault in the service.
+2. **See it fail first.** For a bug, the test fails before the fix. For existing behaviour, empty the function once and watch the test go red.
+3. **Enough data to reach the code.** Order needs three rows and a middle one moved: with one row the move is impossible and the test proves nothing.
+4. **Data from a real run.** Files from the other app are captured from its own builder. Values written by hand once let both suites pass while every real transfer failed.
+5. **Never change someone's settings or data, or the assertion, to get green.** Find out which is wrong, the check or the code.
+
+## Widget tests that write to Hive
+
+The test body runs on a fake clock; Hive's writes need the real one. A plain `tester.tap` that causes a write therefore hangs the tear-down.
+
+- Open boxes in `setUp`, and run every tap and seed write inside `tester.runAsync`. Copy the `act` helper from `test/morning_ritual_runner_test.dart`.
+- Draw Danish screens with the `GlobalMaterialLocalizations` delegates and `initializeDateFormatting()`.
+- Mock the channels for sound, vibration and keeping the screen awake; the same test shows how.
+
+Why, and what does not help: `docs/research/hive-widget-tests.md`.

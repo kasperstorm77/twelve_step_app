@@ -1,214 +1,77 @@
 # Architecture
 
-12 Steps App (Flutter) is a
-**suite of six recovery-practice tools plus a reminders module**,
-sharing one offline-first storage layer and one optional cloud backup.
+12 Steps App is a Flutter app: six recovery tools and a reminders module that share one offline-first Hive store and one optional backup file. There is no backend. Every tool keeps its data on the device; the only cloud part is a JSON backup in the app's own private folder of the person's Google Drive. Without a Google account the whole app works.
 
-**The app has one name: `12 Steps App`.** Untranslated, no marketing
-suffix, everywhere — `android:label`, `CFBundleDisplayName`, the desktop
-window title, `MaterialApp.title`, and both store listing titles. It is a
-constant, [`appDisplayName`](../lib/shared/app_identity.dart), not a
-localization key; `test/naming_rule_test.dart` checks every copy of it in
-the repo. The app has carried four names at once — see
-[historic_implementation.md](./historic_implementation.md) Phase 23.
+This document describes what the app does and the rules every change keeps. How it is set up and distributed is in [deployment.md](deployment.md), why it is so in [decisions/](#10-decisions).
 
-**Naming rule.** No user-visible string, store listing, or screenshot
-names the fellowship or uses its initials — a public listing that does
-implies an affiliation and endorsement this app does not have. The
-concepts (step work, sponsor, moral inventory, amends, sobriety) carry
-the meaning without it. Listing copy lives in
-[docs/play_store-retain/PLAY_STORE_DESCRIPTIONS.md](./play_store-retain/PLAY_STORE_DESCRIPTIONS.md).
+## 1. The tools
 
-The defining property of the system: **there is no backend.** Every
-tool stores its data locally in Hive on the device. The only cloud
-component is a single JSON file the app writes to the **user's own
-Google Drive `appDataFolder`** — and that file is *backup/restore*,
-not a live multi-device merge engine. A user who never signs into
-Google has a fully working app; a user who does gets timestamped
-recovery points and a manual cross-device restore.
-
-This document describes *what the app does* (functional) and the
-invariants every change must preserve (non-functional). The strict
-rules that follow from these invariants live in the top-level
-[CLAUDE.md](../CLAUDE.md) and the per-area `lib/<area>/CLAUDE.md`
-files.
-
----
-
-## 1. The six tools + notifications (functional)
-
-All seven modules live in isolated folders under `lib/` (one per
-folder: `models/`, `services/`, `pages/`). Each owns its Hive
-box(es), routes its CRUD through its own service, and triggers the
-shared Drive uploader after every mutation. Every screen's AppBar
-carries the same four actions: **app switcher** (grid icon), **help**
-(context-sensitive), **settings** (opens the shared Data Management
-page), and an **EN/DA language** popup.
+Each tool lives in `lib/<area>/` with `models/`, `services/` and `pages/`, owns its boxes, and sends every change through its own service. Every screen's app bar has four actions: app switcher, help, settings (Data Management) and the EN/DA language popup.
 
 ### 1.1 4th Step Inventory (`lib/fourth_step/`)
-The original app, and the lowest Hive type IDs. Supports the 4th
-Step moral inventory: the user records **inventory entries** across
-four categories — resentment, fear, harms, sexual harms — using a
-five-field structure (who/what, cause/why, affects-my, my part,
-shortcomings). The category drives dynamic field labels and tooltips.
-Each entry can be tagged with one or more reusable **"I Am" identity
-definitions** (e.g. "Sober member in recovery"). Three tabs: a Form,
-an Entries list (persistent text filter that matches the first field
-only at ≥2 chars; in-memory category-filter chips; drag-to-reorder;
-default vs compact card layout), and a Settings tab (manage I Am
-definitions with a delete-in-use guard, toggle compact view, export
-CSV). CSV export uses `;` separators with a UTF-8 BOM for Excel/EU
-locales.
+
+Inventory entries in four categories (resentment, fear, harms, sexual harms) with five fields: who or what, why, what it affects, my part, shortcomings. The category decides the field labels and tooltips. An entry can carry one or more reusable "I Am" definitions; a definition in use cannot be deleted.
+
+Three tabs. Form. Entries: a text filter on the first field from two characters, category chips, drag to reorder, normal or compact cards. Settings: "I Am" definitions, compact view, CSV export with `;` separators and a UTF-8 byte order mark.
 
 ### 1.2 8th Step Amends (`lib/eighth_step/`)
-Supports Step 8: list everyone harmed and become willing to make
-amends. The user records **Person** entries, each in one of three
-willingness columns — **Yes / No / Maybe** — with optional amends
-notes and an "amends done" flag. The single screen is a
-drag-and-drop three-column board; cards move within and between
-columns via a 1000-gap `sortOrder` scheme that rebalances when gaps
-collapse. An add/edit dialog (`PersonEditDialog`) handles name,
-amends, column, and the done toggle.
+
+One `Person` per amend, in one of three willingness columns, Yes, No or Maybe, with notes and an "amends done" flag. The screen is a drag-and-drop board. `sortOrder` leaves gaps of 1000 and the column is renumbered when neighbours meet. `PersonEditDialog` adds and edits.
 
 ### 1.3 Morning Ritual (`lib/morning_ritual/`)
-A daily morning-practice runner. The user defines an ordered list of
-**ritual items** — *timer* items (a countdown meditation/silent
-prayer that rings an alarm at the end) and *prayer* items (text to
-read, e.g. 3rd Step, 7th Step, St. Francis). The **Today** tab runs
-the ritual step-by-step: a 1-second countdown, wake-lock held only
-while a timer actively runs, an alarm sound plus a 3× vibration, all gated
-by each item's sound/vibrate flags. The sound is the one named by
-`RitualItem.soundId` (default / notification / alarm / ringtone), resolved
-by [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart);
-only the alarm choice takes `FlutterRingtonePlayer`'s `asAlarm` stream. That
-plugin is android/ios only, so desktop falls back to a single
-`SystemSound.alert` and the item editor says so. It records each item completed/skipped and saves
-a **MorningRitualEntry** for the day. History and a week/month
-calendar review past days. An in-progress draft (device-local, in the
-`settings` box, **not synced**) survives navigate-away and same-day
-restart. An optional **auto-load** can force the app open into Morning
-Ritual once per calendar day inside a configured time window — decided
-in `main.dart` *after* the Drive sync/conflict check (so a freshly
-restored window is honoured) and re-checked on resume via `AppWidget`'s
-`WidgetsBindingObserver`.
 
-**Randomized readings ("Just for Today").** A *prayer* item may name a
-data-driven reading source in `RitualItem.randomizerSourceId` (Hive field
-11 / JSON `randomizerSourceId`) instead of carrying fixed `prayerText`.
-The item editor presents Timer, Prayer and Just for Today as three choices,
-but the third choice is presentation-only: it persists as `prayer=1` plus
-`randomizerSourceId: just_for_today`. Selecting it for an unnamed item fills
-the exact product name `Just for Today` in both UI languages.
-The only shipped source is `just_for_today`, whose ten options live in
-[`assets/content/morning_randomizer_v1.json`](../assets/content/morning_randomizer_v1.json)
-— **data, not Dart literals** — with `en` + `da` text and the stable option
-IDs Emotional Sobriety froze (`happy_and_still` … `exercise_the_soul`).
-One option is drawn when the day's ritual starts, held in the device-local
-draft (`randomizerSelections`) so resume, *previous*, and *start over* show
-the same reading, and snapshotted into the finished record as
-`RitualItemRecord.selectedContentId` / `selectedContentText` (Hive fields 5
-and 6, same JSON names). Both snapshot fields are present or both absent;
-static items and **missed** days keep them null. History re-resolves a known
-option ID into the current language and otherwise renders the stored
-snapshot, which may have come from the other app.
+An ordered list of ritual items: *timer* (a countdown that rings at the end) and *prayer* (a text to read). The Today tab runs them one by one and records each as completed or skipped; the finished day becomes one `MorningRitualEntry`. History and a week/month calendar show past days.
 
-Two rules make the definitions portable, and both are enforced on write
-*and* on import: at most **one** randomized item may exist (the other app
-rejects a backup with two), and `sortOrder` across all definitions must be
-unique and **contiguous from zero** (a single gap makes the other app
-refuse the entire file, not just the Morning section). Deleting an item
-compacts the sequence, and `MorningRitualService.migrateSortOrders()` runs
-at startup and after every restore to repair sets already on disk. A source
-ID must be non-blank and prayer-only; changing a randomized prayer to a
-timer clears it, and an unknown source ID is preserved and simply falls back
-to `prayerText`.
+- **Timer.** The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. Desktop plays the system alert, and the item editor says so.
+- **Draft.** A ritual in progress is kept in the `settings` box on this device only. It survives leaving the page and a restart on the same day.
+- **Auto-load.** If enabled, the app opens Morning Ritual once per calendar day inside a time window (default 05:00 to 09:00, start included, end excluded). `main.dart` decides after the Drive check, `AppWidget` again on resume.
+- **Day change.** On resume the calendar moves to today if the selection is the one the page set itself and no ritual is running ([`selected_day_rollover.dart`](../lib/morning_ritual/services/selected_day_rollover.dart)).
+
+**Just for Today.** A prayer item may name a reading source in `randomizerSourceId` instead of carrying its own text. The editor offers Timer, Prayer and Just for Today, but the third is stored as a prayer with `randomizerSourceId: just_for_today`. Its ten readings, in English and Danish, are data in [`morning_randomizer_v1.json`](../assets/content/morning_randomizer_v1.json), generated from the Emotional Sobriety catalogue ([assets/content/README.md](../assets/content/README.md)).
+
+- One reading is drawn when the day's ritual starts and held in the draft; resume, previous and start over show the same one.
+- The completed or skipped record stores `selectedContentId` and `selectedContentText`, both or neither. Other items and missed days store neither.
+- History shows a known reading in the current language and otherwise the stored text.
+- An unknown source is kept and falls back to the item's own text. A source is never blank, and only a prayer has one: changing the item to a timer clears it.
+- At most one item has a source, and `sortOrder` over all items is unique and contiguous from zero. Delete, reorder, startup and restore all keep it so.
 
 ### 1.4 Evening Ritual (`lib/evening_ritual/`)
-A nightly 10th-step self-examination. Each day the user records one or
-more **reflection entries** chosen from a fixed set of `ReflectionType`
-categories (resentful, selfish, dishonest, afraid, apology owed, kept
-to myself, kind and loving, could have done better, God's forgiveness,
-corrective measures), each with optional detail. A single per-day
-**"thinking focus" slider** (self ↔ others, stored 0–10) is persisted
-as a special reflection entry (`thinkingFocus != null`). A Form tab
-(with a week calendar to pick the day; today is editable, past days
-are read-only) and a List tab grouped by date.
+
+A nightly review: reflection entries of ten fixed types with optional detail, and one "thinking focus" slider per day (self to others, stored 0–10) kept as a reflection entry with `thinkingFocus` set. The Form tab has a week calendar; today can be edited, past days are read-only. The List tab groups by date and can delete a day.
 
 ### 1.5 Gratitude (`lib/gratitude/`)
-A daily gratitude journal. Each entry has two free-text fields —
-**"Gratitude towards"** (a person/place/thing) and **"Grateful for"**
-(what about it). A Today tab (collapsing form + today's entries; both
-fields required) and a read-only history grouped by day. Entries are
-**editable/deletable only on the day they were created**
-(`canEdit`/`canDelete` compare `date` to today).
 
-### 1.6 Agnosticism — "Surrender & Correction" (`lib/agnosticism/`)
-The user records **Barrier/Power pairs**: a *Barrier* (something
-blocking them — front/red side), the **connected fear** that keeps it
-unsurrendered (shown under the barrier on the front), and a *Power* (the
-corrective truth — back/blue side). The fear is `HiveField 7`, stored
-nullable and read through a non-null getter, so pairs written before it
-existed keep an empty value instead of failing to decode. Emotional
-Sobriety records the same three fields, and pairs move between the two
-apps through backups. The core UI is a single flippable **"current paper"**
-holding up to **5 active pairs**, with a real 3-D Y-axis flip (500ms)
-between the barriers side and the powers side, driven by a flip button
-and 40px horizontal swipes. Worked-through pairs are **archived**
-(never hard-deleted from the active flow) into an Archive tab where
-they can be restored (if under the 5-active cap) or permanently
-deleted. The two tabs use gesture-driven navigation
-(`NeverScrollableScrollPhysics`).
+Entries with two required fields, "Gratitude towards" and "Grateful for". The Today tab holds the form and today's entries; the history is grouped by day. An entry can be edited and deleted only on the day it was made.
 
-### 1.7 Notifications — reminders (`lib/notifications/`)
-A standalone reminder tool. Each **AppNotification** fires either
-*daily* or on selected *weekdays* at a chosen time, with per-reminder
-vibrate/sound toggles and an enable/disable switch. Schedules persist
-in Hive and register with the OS via `flutter_local_notifications`
-(timezone-aware; runtime permission asks on mobile; inexact alarms by
-design; iOS time-sensitive). Restoring a backup re-registers every
-reminder with the OS (`rescheduleAll()`).
+### 1.6 Agnosticism (`lib/agnosticism/`)
 
-### 1.8 Shared shell (`lib/shared/`, `lib/app/`, `lib/main.dart`)
-The cross-cutting backbone: the **app switcher** (a dialog listing all
-tools; persists the selected id; `AppRouter` swaps the active home
-widget), **Data Management** settings (Drive sign-in, backup
-list/restore, sync toggle, sync-status chip; plus a General Settings
-tab for the Morning Ritual auto-load window), **context-sensitive
-help**, **EN/DA localization**, the Drive/local backup engine, and the
-bootstrap in `main.dart` (Hive init, adapter registration, box open
-with corruption recovery, migrations, silent sign-in, conflict check,
-auto-load decision).
+Pairs of a *barrier* and a *power*, with the *connected fear* that holds the barrier in place. A paper with up to five active pairs flips between the barrier side (with the fear under each barrier) and the power side, by button or a 40 px swipe. Active pairs are archived, never deleted; the Archive tab restores a pair when there is room, or deletes it for good. An empty connected fear means "not recorded yet" and is kept as it is.
 
-**System bars: set no colours.** `ThemeData.appBarTheme.systemOverlayStyle`
-is
-[`appSystemOverlayStyle`](../lib/shared/utils/system_ui.dart), whose
-`statusBarColor`, `systemNavigationBarColor` and
-`systemNavigationBarDividerColor` are all **null** on purpose. Flutter's
-platform plugin calls Android's deprecated `setStatusBarColor` /
-`setNavigationBarColor` / `setNavigationBarDividerColor` once for each
-colour that is non-null, and Google Play flags the app for it; with no
-`AppBarTheme.systemOverlayStyle` at all, Material's AppBar default fills
-`statusBarColor` in by itself. Icon brightness stays specified — that half
-goes through `WindowInsetsControllerCompat` and is not deprecated. Since
-`targetSdk` is 36, Android 15 forces edge-to-edge, so **every `Scaffold`
-body needs `SafeArea(top: false, ...)`** (the AppBar covers the top) or it
-draws under the gesture bar.
+### 1.7 Notifications (`lib/notifications/`)
 
----
+Reminders, daily or on chosen weekdays, each with sound, vibration and an on/off switch, registered with the operating system through `flutter_local_notifications` in the device's time zone. Alarms are inexact, so a reminder may arrive some minutes late. A restore registers every reminder again.
 
-## 2. Data model & storage (non-functional invariants)
+### 1.8 The shell (`lib/main.dart`, `lib/app/`, `lib/shared/`)
 
-### 2.1 Hive type IDs — frozen, never reused
-All 17 adapters are registered in [lib/main.dart](../lib/main.dart)
-before any box is opened. Changing or reusing any `typeId` corrupts
-existing user data on disk. The authoritative map (the `.g.dart`
-adapters are the source of truth):
+Start-up, routing, the app switcher, Data Management (sign-in, backups, sync switch and status, and General Settings with the auto-load window), help, localization, and the backup engine.
 
-| typeId | Type | Area |
-|---|---|---|
+The app has one name, **12 Steps App**, in [`appDisplayName`](../lib/shared/app_identity.dart); the Android label, `CFBundleDisplayName` and the window title are equal to it in both languages. In the stores it is "12 Steps App" in English and "12 Trins App" in Danish. No text the public can read names the fellowship. [`naming_rule_test.dart`](../test/naming_rule_test.dart) checks both.
+
+**System bars.** `appBarTheme.systemOverlayStyle` is [`appSystemOverlayStyle`](../lib/shared/utils/system_ui.dart), whose three bar colours are null: Flutter calls an API that Android 15 deprecates for each colour that is set, and Material sets one when the theme does not. Android 15 draws edge to edge, so every `Scaffold` body has `SafeArea(top: false, …)`.
+
+**Material.** Widgets come from the `material_ui` package. `flutter_modular` still builds the home page as a route of Flutter's own Material library, so [`appPageTransitions`](../lib/shared/utils/page_transitions.dart) says how it moves when a page opens over it.
+
+## 2. Storage
+
+### 2.1 Hive type ids
+
+All 17 adapters are registered in `main.dart` before a box opens. A changed or reused id corrupts data on people's devices. The next free id is **17**.
+
+| Id | Type | Area |
+| --- | --- | --- |
 | 0 | `InventoryEntry` | fourth_step |
 | 1 | `IAmDefinition` | fourth_step |
-| 2 | `AppEntry` | shared (registered, never boxed) |
+| 2 | `AppEntry` (registered, never stored) | shared |
 | 3 | `Person` | eighth_step |
 | 4 | `ColumnType` | eighth_step |
 | 5 | `ReflectionEntry` | evening_ritual |
@@ -224,563 +87,183 @@ adapters are the source of truth):
 | 15 | `NotificationScheduleType` | notifications |
 | 16 | `AppNotification` | notifications |
 
-The next free typeId is **17**. Enum types (`ColumnType`,
-`ReflectionType`, `RitualItemType`, `RitualItemStatus`,
-`NotificationScheduleType`) are persisted **by ordinal index** in both
-Hive and JSON — new enum values must be **appended at the end**, never
-inserted, and adapters default unknown bytes to the first value.
-`HiveField` indices within a model are likewise frozen and additive
-(see each area's `CLAUDE.md`).
+`HiveField` numbers are fixed; a new field gets the next number and a decoder that accepts its absence. Enums are stored by position in Hive, and `ReflectionType`, `RitualItemType`, `RitualItemStatus` and `NotificationScheduleType` in JSON too, so a new value goes last. An unknown value reads as the first one.
 
-### 2.2 Hive boxes — frozen names
-| Box | Type | Area |
-|---|---|---|
-| `entries` | `InventoryEntry` | fourth_step |
-| `i_am_definitions` | `IAmDefinition` | fourth_step |
-| `people_box` | `Person` | eighth_step |
-| `reflections_box` | `ReflectionEntry` | evening_ritual |
-| `gratitude_box` | `GratitudeEntry` | gratitude |
-| `agnosticism_pairs` | `BarrierPowerPair` | agnosticism |
-| `morning_ritual_items` | `RitualItem` | morning_ritual |
-| `morning_ritual_entries` | `MorningRitualEntry` | morning_ritual |
-| `notifications_box` | `AppNotification` | notifications |
-| `settings` | untyped | shared (prefs, sync state, drafts) |
-| `windows_google_credentials` | untyped | shared (desktop OAuth only) |
+### 2.2 Boxes
 
-Every data box (all except `settings`) is opened in `main.dart` inside
-a try/catch that, on a decode failure, **deletes the box from disk and
-recreates it empty** — a deliberate "lose this box's local data rather
-than crash" recovery path (Drive/local restore is the recovery). The
-`settings` box has **no** such fallback: if it is corrupt, startup
-throws.
+| Box | Holds | Opened by |
+| --- | --- | --- |
+| `entries` | `InventoryEntry` | `main.dart` |
+| `i_am_definitions` | `IAmDefinition` | `main.dart` |
+| `people_box` | `Person` | `main.dart` |
+| `reflections_box` | `ReflectionEntry` | `main.dart` |
+| `gratitude_box` | `GratitudeEntry` | `main.dart` |
+| `agnosticism_pairs` | `BarrierPowerPair` | `main.dart` |
+| `morning_ritual_items` | `RitualItem` | `main.dart` |
+| `morning_ritual_entries` | `MorningRitualEntry` | `main.dart` |
+| `notifications_box` | `AppNotification` | `main.dart` |
+| `settings` | preferences, sync state, the ritual draft | `main.dart` |
+| `windows_google_credentials` | desktop sign-in tokens | the desktop sign-in |
 
-### 2.3 Per-app persistence & the shared sync trigger
-Each area writes to its own box, then calls
-`AllAppsDriveService.instance.scheduleUploadFromBox(box)` to trigger an
-upload — debounced 1000ms (the desktop `WindowsDriveServiceWrapper`
-adds a further 700ms coalesce). **Quirk to preserve:** most areas pass the
-`InventoryEntry` `entries` box as the trigger handle even for their own
-data — the passed box is only a trigger; the real payload always
-re-reads *every* box via `SyncPayloadBuilder`. Each trigger is wrapped
-in try/catch, so if the `entries` box isn't open the sync silently
-no-ops (debug-logged only).
+A data box that cannot be read is deleted and created empty, so the app starts; a backup brings the data back. `settings` has no such fallback: start-up stops when it is corrupt.
 
----
+### 2.3 From a change to a backup
 
-## 3. Google Drive sync & backup
+A service writes its box and calls `AllAppsDriveService.scheduleUploadFromBox(...)`. The box passed in only triggers; the payload is always read from every box. The call schedules a local backup, and a Drive upload when the person is signed in, sync is on and uploads are not blocked. Each waits 1000 ms, so quick edits become one backup.
 
-### 3.1 One JSON file, schema v8.0
-[`SyncPayloadBuilder`](../lib/shared/services/sync_payload_builder.dart)
-is the **single source of truth** for the export payload
-(`schemaVersion = '8.0'`). It reads every box and assembles one map.
-[`AllAppsDriveService`](../lib/shared/services/all_apps_drive_service_impl.dart)
-and [`LocalBackupService`](../lib/shared/services/local_backup_service.dart)
-both serialize through it, so the cloud and on-device formats are
-byte-identical.
+## 3. Backup and restore
 
-Frozen top-level JSON keys:
+### 3.1 The file
 
-```json
-{
-  "product": "twelve-steps",
-  "version": "8.0",
-  "exportDate": "2025-12-03T14:30:15.123Z",
-  "lastModified": "2025-12-03T14:30:15.123Z",
-  "iAmDefinitions": [...],        // 4th step I Am definitions
-  "entries": [...],               // 4th step inventory
-  "people": [...],                // 8th step
-  "reflections": [...],           // evening ritual
-  "gratitude": [...],             // gratitude
-  "agnosticism": [...],           // agnosticism barrier/power pairs
-  "morningRitualItems": [...],    // morning ritual definitions
-  "morningRitualEntries": [...],  // morning ritual daily completions
-  "notifications": [...],         // reminders
-  "appSettings": {                // v8.0+
-    "morningRitualAutoLoadEnabled": false,
-    "morningRitualStartTime": "05:00:00",
-    "morningRitualEndTime": "09:00:00",
-    "fourthStepCompactViewEnabled": false,
-    "language": "en",             // optional, device-portable
-    "selectedAppId": "..."        // optional, device-portable
-  }
-}
-```
+[`SyncPayloadBuilder`](../lib/shared/services/sync_payload_builder.dart) builds the payload for Drive, local backups and JSON export alike. It reads every box unguarded, so a box it reads must be opened in `main.dart`.
 
-`product` is a stable application identifier, independent of the store title
-or bundle/package identifiers. A current native restore requires the exact
-`twelve-steps` / `8.0` envelope. Product-less historical backups remain
-readable only when at least one Twelve Steps-only key proves their origin:
-`people`, `reflections`, `gratitude`, `gratitudeEntries`, `notifications`, or
-`appSettings`. A product-less document containing only the five shared
-sections is ambiguous and is rejected before a safety backup or box mutation.
+| Key | Content |
+| --- | --- |
+| `product`, `version` | `twelve-steps`, `8.0` |
+| `exportDate`, `lastModified` | UTC instants |
+| `iAmDefinitions`, `entries` | 4th Step |
+| `people` | 8th Step |
+| `reflections` | Evening Ritual |
+| `gratitude` | Gratitude |
+| `agnosticism` | Agnosticism |
+| `morningRitualItems`, `morningRitualEntries` | Morning Ritual |
+| `notifications` | Reminders |
+| `appSettings` | `morningRitualAutoLoadEnabled`, `morningRitualStartTime`, `morningRitualEndTime`, `fourthStepCompactViewEnabled`, optional `language` and `selectedAppId` |
 
-**Cross-app sections:** `iAmDefinitions`, `entries`, `agnosticism`,
-`morningRitualItems` and `morningRitualEntries` are shared with Emotional
-Sobriety and must serialize identically in both apps — that app rejects
-unknown keys and zone-less instants, so a field added on one side without
-the other is a broken import, not a warning.
-[`test/shared_json_parity_test.dart`](../test/shared_json_parity_test.dart)
-is the contract: it pins the exact key set of every shared record, the
-zoned-instant rule, the local-calendar-day exception for the ritual `date`,
-and checks all three against
-[`test/fixtures/emotional_sobriety_export_1_0.json`](../test/fixtures/emotional_sobriety_export_1_0.json)
-— a payload captured from that app's own builder, not hand-written. Both
-apps write `connectedFear`; an absent or empty value means "not recorded
-yet" and must be preserved, never dropped.
+Keys are only ever added. Restore also reads `gratitudeEntries` for `gratitude` and `agnosticismPapers` for `agnosticism`; neither is written. Files are UTF-8; reading falls back to Latin-1.
 
-**Legacy read-aliases (import only, never written):** restore accepts
-`gratitudeEntries` for `gratitude` and `agnosticismPapers` for
-`agnosticism`. Export only ever writes the new keys. Every `fromJson`
-decoder uses `field ?? default`, so older payloads — e.g. backups that
-predate `notifications` or `appSettings` — still import without
-throwing.
+### 3.2 Dated backups
 
-### 3.2 Dated backups & retention
-Every upload writes a **new** timestamped file (not an overwrite) into
-the Drive `appDataFolder`:
+Every upload creates a new file in Drive's `appDataFolder`, named `twelve_steps_backup_YYYY-MM-DD_HH-MM-SS.json`. Mobile, desktop and local backups use the same name, because listing, clean-up and the conflict check read the date from it.
 
-```
-twelve_steps_backup_2025-12-03_14-30-15.json   today, 2:30:15 PM
-twelve_steps_backup_2025-12-03_10-15-42.json   today, 10:15:42 AM
-twelve_steps_backup_2025-12-02.json            yesterday (one/day)
-twelve_steps_backup_2025-11-15.json            November (one/month)
-```
+| Kept | Drive | Local |
+| --- | --- | --- |
+| Today | all | all |
+| Previous 7 days | newest per day | newest per day |
+| Previous 12 months | newest per month | none |
 
-Filename pattern (load-bearing for listing, cleanup, and conflict
-detection across mobile / desktop / local — all three must stay
-identical):
+Clean-up runs after an upload, never while listing.
 
-```dart
-final dateStr = '${y}-${m2}-${d2}';                 // 2025-12-03
-final timeStr = '${h2}-${min2}-${s2}';              // 14-30-15
-'twelve_steps_backup_${dateStr}_$timeStr.json';
-```
+### 3.3 Which side is newer
 
-**Drive retention** (mobile + desktop): keep **all** of today's
-timestamps; keep **one per day** for the previous 7 days (latest);
-keep **one per month** for months within the last year (latest);
-**delete** anything older than 12 months. Cleanup groups backups by
-date (`backupsByDate`) and by month (`backupsByMonth`), builds a
-keep-set, and deletes the rest, using boundaries `weekCutoff = today −
-7 days` and `yearCutoff = the same day last year`. It runs *after* each
-upload — and is deliberately **not** run from `listAvailableBackups()`
-(decoupled to avoid deleting data while merely listing it).
+`lastModified` in `settings` is the local clock; the `lastModified` inside the newest Drive backup is the remote one, read from the start of the file. [`compareSyncClocks`](../lib/shared/services/sync_clocks.dart) gives one verdict for both directions:
 
-### 3.3 Conflict detection & no auto-overwrite
-The `settings` box key `lastModified` is the **local clock**; the
-newest backup's *internal* JSON `lastModified` (read cheaply via an
-HTTP Range prefix download, not a full parse) is the **remote clock**.
-On startup `isRemoteNewer()` compares them; if remote is newer it calls
-`blockUploads()`, and [AppWidget](../lib/app/app_widget.dart) shows a
-non-dismissible **"Newer Data Available"** dialog after first frame:
-*Fetch* downloads and restores the newest backup; *Keep Local* calls
-`unblockUploads()`. **Auto-restore is permanently disabled for safety**
-— `checkAndSyncIfNeeded()` is `@Deprecated` and always returns false;
-local data is mutated **only** by an explicit user fetch/restore.
+- **Remote newer:** uploads are blocked and [`AppWidget`](../lib/app/app_widget.dart) shows "Newer Data Available". *Fetch* restores the newest backup without a safety backup first; *Keep Local* unblocks uploads.
+- **Local newer:** `uploadIfLocalNewer()` uploads at start-up.
 
-**The other direction is automatic, and must stay so.** Both clocks go
-through `compareSyncClocks` in
-[sync_clocks.dart](../lib/shared/services/sync_clocks.dart), which returns
-`remoteNewer` / `localNewer` / `inSync`. `remoteNewer` blocks uploads and
-prompts (above); **`localNewer` pushes**, via
-`uploadIfLocalNewer()` at startup. That asymmetry is the point: restoring
-overwrites local data, so it needs consent, while uploading only ever writes
-a *new timestamped backup* and can't destroy anything.
+`flushPendingUpload()` sends a waiting upload when the app leaves the foreground. Nothing overwrites local data without the person asking: `checkAndSyncIfNeeded()` always returns false.
 
-Without the push, a lost upload stayed lost. `scheduleUploadFromBox` is a
-1000 ms debounce timer, and the OS suspends the process before it fires if
-the app is backgrounded inside that second — finishing a morning ritual and
-pocketing the phone is exactly that. Nothing retried, because startup only
-ever asked whether the *remote* was ahead, so the entry stayed on the device
-until an unrelated edit happened to schedule another upload.
-`AppWidget.didChangeAppLifecycleState` now also calls `flushPendingUpload()`
-when leaving the foreground to narrow the window; `uploadIfLocalNewer()` is
-the backstop that works even when the process is killed outright.
+### 3.4 Local backups
 
-### 3.4 Encoding
-Backups are written **UTF-8** (`utf8.encode`); `decodeBackupBytes()`
-decodes strict UTF-8 with a **Latin-1 fallback** so legacy files stay
-readable. **Never** write `String.codeUnits`: under UTF-16, any
-character above U+00FF (em-dash, smart quotes, Danish æ/ø/å, emoji) is
-rejected by the Drive media layer and the upload silently fails.
+[`LocalBackupService`](../lib/shared/services/local_backup_service.dart) writes the same payload to a `backups/` folder after every change, signed in or not. On phones the folder is in the app's documents directory; on desktop in the application support directory, because the documents directory there is the person's own. Files an older desktop build left in `~/Documents/backups/` are moved once.
 
-### 3.5 Local backups
-[`LocalBackupService`](../lib/shared/services/local_backup_service.dart)
-mirrors every Drive backup to a `backups/` folder with the same
-filename pattern and the same `SyncPayloadBuilder` content. It runs on
-every change (debounced 1000ms) **even when not signed into Drive**, so
-there is always a recovery path. It is also used to take a **pre-restore
-safety backup** before any destructive import. Local retention keeps
-today's = all and one/day for 7 days, then **deletes** older (no
-monthly tier, unlike Drive).
+### 3.5 Restore points
 
-**Where it lives is platform-dependent — and load-bearing.** On
-**mobile** the folder sits under `getApplicationDocumentsDirectory()`,
-which is the app-private sandbox. On **desktop** that same call resolves
-to the user's *real* `~/Documents` (XDG `DOCUMENTS`), so the service
-uses `getApplicationSupportDirectory()` there instead (`~/.local/share/…`
-on Linux) — otherwise every debounced change floods the user's Documents
-with dated JSON. A one-time best-effort migration relocates backups an
-older desktop build left in `~/Documents/backups/` into the new
-app-private dir. Don't switch desktop back to the documents dir.
+Data Management lists Drive backups when signed in and local backups when not. A restore from there, and a JSON import, first tries to take a safety backup.
 
-### 3.6 Restore / import path
-[`BackupRestoreService`](../lib/shared/services/backup_restore_service.dart)
-is the **single import path** (Drive restore, local restore, JSON file
-import). It validates (permissive — warns, never fails, on a missing
-`version`), takes a safety backup, then `_applyPayload` runs as **one
-all-or-nothing unit** in four phases:
+### 3.6 Restore and import
 
-1. **Decode** every section, touching no box. Unreadable records are
-   skipped and counted (`RestoreCounts.skippedRecords`), never fatal.
-2. **Pre-flight**: every box the payload can write must be open and must
-   have a rollback journal. A payload that fails here is refused with
-   `RestorePreflightException` and has changed nothing.
-3. **Snapshot** the full key→value map of every affected box
-   (`_BoxJournal`). Keys, not just values — the boxes mix `put` and `add`.
-4. **Write**: clear and rewrite each box present in the payload. Ordering
-   matters: **I Am definitions import before entries** (entries reference
-   them by id); inside the same phase it runs
-   `InventoryService.migrateOrderValues()`,
-   `MorningRitualService.migrateSortOrders()` and
-   `NotificationsService.rescheduleAll()`. **Any throw in this
-   phase rolls every snapshot back automatically** — the user never has to
-   know a restore failed to keep their data; a failed restore leaves the
-   boxes byte-identical to before. `rescheduleAll()` is wrapped and
-   non-fatal: re-registering with the OS can fail for reasons unrelated to
-   the backup, and it must not roll back a restore whose data was good.
+[`BackupRestoreService`](../lib/shared/services/backup_restore_service.dart) is the only way data comes in. It checks the origin, then applies the file as one unit:
 
-Only after `_applyPayload` returns — i.e. only on success — does
-`restoreFromPayload` update `lastModified` and fire
-`DataRefreshService.notifyDataRestored()`; neither runs on a rolled-back
-restore. `AppSettingsService.importFromSync` swallows its own exceptions,
-so the `settings` box is the one place a partial write cannot trigger a
-rollback (pre-existing; it only writes scalar preferences).
+1. **Decode** every section. An unreadable record is skipped and counted in `RestoreCounts.skippedRecords`.
+2. **Pre-flight.** Every target box is open and has a journal, or the restore is refused with nothing changed.
+3. **Snapshot** every affected box, keys and values.
+4. **Write.** Each section in the file replaces its box; a section the file lacks leaves its box alone. "I Am" definitions go before entries. Sort orders are repaired. If a write throws, every box is put back.
 
-`RestoreResult.rollbackFailed` is the **one** outcome that differs: the
-restore failed *and* the rollback threw (`BackupRollbackException`), so the
-boxes may hold a mix of old and new. Callers must surface it distinctly and
-point at the pre-restore safety backup, which stays as belt-and-braces —
-recovery, not the primary integrity mechanism. A restore is a **full
-replace** of the sections the payload carries, so local-only records in
-those sections are wiped; a section the payload does not carry leaves its
-box untouched. `afterSectionWriteForTest` is a `@visibleForTesting`
-fault-injection seam; production never sets it.
+After success `lastModified` is saved, `DataRefreshService` rebuilds the screens, and reminders have been registered again; a failure to register is not a failed restore. `RestoreResult.rollbackFailed` is the one outcome where data may be mixed; it points at the safety backup. `AppSettingsService.importFromSync` logs its own errors, so a failed preference write does not roll back.
 
-**Every section is decoded before its box is cleared.** A record this app
-cannot read is skipped and counted in `RestoreCounts.skippedRecords`
-rather than throwing part-way through a rewrite — which used to leave the
-box holding a fragment of the backup with the rest of the payload never
-applied.
+**Origin.** A native file is exactly `twelve-steps` / `8.0`, or has no `product` and at least one key only this app writes: `people`, `reflections`, `gratitude`, `gratitudeEntries`, `notifications` or `appSettings`. Anything else is refused before a safety backup or a write.
 
-### 3.6.1 Importing an Emotional Sobriety backup
-Emotional Sobriety writes a **different envelope**, not a newer version of
-this one: it tags itself `"product": "emotional-sobriety"`, `"version":
-"1.0"`, and names its agnosticism section `agnosticismPairs`. Twelve Steps
-writes `"product": "twelve-steps"`, so both origin and restore scope are
-decided from positive evidence.
+### 3.7 Emotional Sobriety
 
-Five sections map onto this app's keys — `iAmDefinitions`, `entries`,
-`agnosticismPairs` → `agnosticism`, `morningRitualItems`,
-`morningRitualEntries`. `workshopProgress`, `morningRitualDraft` and
-`emotionalSobrietySettings` are ignored without error. Sections this app
-owns but that product does not (people, reflections, gratitude,
-notifications, appSettings) are **absent** from the translated payload, so
-importing one adds its five datasets and keeps everything else on the
-device.
+The sibling app shares five sections: `iAmDefinitions`, `entries`, `agnosticism` (there `agnosticismPairs`), `morningRitualItems` and `morningRitualEntries`. People move them as a JSON file; neither app can see the other's Drive folder. That app refuses a whole file for one unknown key, one instant without a zone, a gap in `sortOrder` or a second reading source. The shared rules:
 
-The import is accepted **only on the manual JSON path**, behind
-`RestoreIntent.manualJsonImport` and a confirmation dialog that names each
-dataset and its record count before anything is written. All five shared
-sections must be present as lists. Automatic Drive, local-backup, startup, and
-other native restore paths keep `RestoreIntent.nativeRestore`, so they reject
-the foreign envelope before safety-backup creation or mutation (§3.3).
-Imported sets are then normalized to this app's rules: active pairs beyond the
-cap of five are **archived, never dropped**, and a second randomized reading
-loses only its source ID and stays an ordinary prayer.
+- A field in a shared record is added in both apps in the same change.
+- Instants are written in UTC and read tolerantly. The ritual `date` stays a local calendar day.
+- `connectedFear` is always written; an empty one is kept.
+- The reading ids and texts equal that app's catalogue. The asset is generated, never edited by hand.
 
-After the compatibility apply commits, the restore service calls the normal
-backup scheduler exactly once. It rebuilds from the live Hive boxes rather
-than copying the foreign JSON: the debounced local backup therefore contains
-the imported shared data, every retained Twelve Steps-only section, and
-`product: twelve-steps`; Drive receives the same canonical payload when sync
-state permits it. A scheduling error is logged after commit and does not turn
-the successful data restore into a false failure.
+An `emotional-sobriety` / `1.0` file is accepted only as a manual JSON import, with all five sections, after a dialog that names each dataset and its count. The five sections replace theirs here; everything else stays. More than five active pairs: the rest are archived. A second reading source: the item becomes an ordinary prayer. Then one new backup is made from the boxes under `product: twelve-steps`.
 
-### 3.7 Restore-point UX & scenarios
-When signed into Drive, the Data Management tab shows a **Select
-Restore Point** card: a Refresh button, a dropdown of available backups
-(today's by time, prior days by date, monthly points), and a *Restore
-from Backup* button (with an overwrite-confirm). This protects against:
-accidental deletion (roll back to earlier today / yesterday), bad
-imports (roll back to pre-import), sync mistakes (revert to an earlier
-point), and long-term loss (monthly points for up to a year).
+[`shared_json_parity_test.dart`](../test/shared_json_parity_test.dart) pins the record shapes, and `scripts/verify-cross-app-recovery.sh` proves both directions against the sibling checkout.
 
-### 3.8 First-time sign-in & fetch prompt
-On the **first interactive Google sign-in on a fresh install**, the app
-prompts "Fetch data from Google Drive?" — *Fetch* restores the latest
-backup (use this on a new device); *Cancel* starts fresh. Sync is
-enabled automatically after the prompt. The prompt fires **once per
-installation**, gated by `syncPromptedMobile` / `syncPromptedWindows`
-in `settings`; existing users with `syncEnabled = true` never see it.
+### 3.8 First sign-in
 
----
+The first interactive sign-in on an installation asks whether to fetch data from Drive, then turns sync on. `syncPromptedMobile` and `syncPromptedWindows` in `settings` remember that it was asked.
 
-## 4. Authentication (OAuth)
+## 4. Google sign-in
 
-The app uses the restricted **`drive.appdata`** scope only — it can see
-**only** the app-private `appDataFolder`, never the user's other Drive
-files. Two auth backends, chosen by platform:
+The Drive scope is `drive.appdata`: the app sees only its own folder.
 
-### 4.1 Mobile (Android / iOS)
-[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart)
-uses `google_sign_in` with scopes `['email', drive.appdata]`. **These
-scopes must match** the interactive sign-in in
-[data_management_tab_mobile.dart](../lib/shared/pages/data_management_tab_mobile.dart),
-or `signInSilently()` returns null under strict Play Services scope
-matching and background sync dies. `refreshTokenIfNeeded()` recovers
-the account via `signInSilently()` + auth-cache clear before re-minting
-a token. Android auth is wired via SHA-1 + package name; iOS via the
-iOS client ID in code and `Info.plist` (no per-build setup).
+### 4.1 Phones
 
-### 4.2 Desktop (Windows / macOS / Linux) — loopback OAuth
-`google_sign_in` has no desktop implementation, so **all desktop
-platforms** (dispatched by `PlatformHelper.isDesktop`) use the
-[Windows*](../lib/shared/services/google_drive/) services with a
-**loopback-IP** flow:
+[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `email` and `drive.appdata`. The sign-in button in [`data_management_tab_mobile.dart`](../lib/shared/pages/data_management_tab_mobile.dart) has its own instance and must ask for the same scopes, or silent sign-in returns nothing and background sync stops. An upload that fails with an error [`drive_auth_errors.dart`](../lib/shared/services/google_drive/drive_auth_errors.dart) recognizes clears the token, signs in silently and tries once more.
 
-1. User clicks sign-in → app starts a local HTTP server on
-   `127.0.0.1:PORT`.
-2. App opens the browser to the Google OAuth consent URL.
-3. User authorizes; Google redirects to `127.0.0.1:PORT`.
-4. App receives the auth code (browser shows a success page), exchanges
-   it for tokens, caches them in the `windows_google_credentials` Hive
-   box, and stops the server.
+### 4.2 Desktop
 
-Why loopback: it is Google's required method for native desktop apps
-(custom URI schemes are deprecated for desktop), needs no external
-server, binds only to `127.0.0.1` (not network-reachable), and the
-temporary server stops immediately after the callback. The refresh
-token is stored locally for silent re-auth. For desktop apps the OAuth
-client ID + secret merely *identify* the app (not true server secrets).
-The setup procedure and troubleshooting live in the
-[implementation_plan.md runbooks](./implementation_plan.md#release--environment-runbooks).
-
----
+Windows, macOS and Linux use the `Windows*` services in [`google_drive/`](../lib/shared/services/google_drive/). The app opens a server on a random port of `127.0.0.1`, sends the person to Google's consent page in the browser, receives the code there, exchanges it for tokens, stores them in `windows_google_credentials` and closes the server.
 
 ## 5. Localization
-All UI strings for all tools live centrally in
-[lib/shared/localizations.dart](../lib/shared/localizations.dart), in
-**English (en) and Danish (da)** only. `t(context, 'key')` returns the
-current-locale string (falls back en → raw key).
-[`LocaleProvider`](../lib/shared/services/locale_provider.dart) (a
-`ChangeNotifier`, injected via Modular, persisted under the `language`
-key) drives `MaterialApp.locale`; every screen's AppBar has the EN/DA
-popup. Key prefixes follow the area: `agnosticism_*`, `gratitude_*`,
-`morning_ritual_*`, `evening_ritual_*` / `reflection_type_*`,
-`eighth_step_*`, `category_*` / `*_field1` (4th step), `notifications_*`
-/ `weekday_*`, `app_*` (tool names/descriptions), `help_*`. Danish text
-runs longer than English — verify both lay out without clipping.
 
-**Dates are localized too, and not by `t()`.** `intl`'s `DateFormat`
-formats in `Intl.defaultLocale` (en_US) unless given a locale, which
-rendered "August 6, 2026" and "Wednesday" inside Danish screens. Every
-user-visible date goes through
-[shared/utils/date_formats.dart](../lib/shared/utils/date_formats.dart),
-which reads the active locale from the widget tree; `main.dart` calls
-`initializeDateFormatting()` at startup, and a widget test that renders a
-Danish screen must do the same. `TableCalendar` takes its own `locale`
-argument — pass it, or its header and weekday row stay English.
+English and Danish. Every text is in [`localizations.dart`](../lib/shared/localizations.dart) and read with `t(context, 'key')`, which falls back to English and then to the key. Both maps have the same keys. [`LocaleProvider`](../lib/shared/services/locale_provider.dart) holds the choice. Keys start with their area: `agnosticism_`, `gratitude_`, `morning_ritual_`, `evening_ritual_`, `reflection_type_`, `eighth_step_`, `category_`, `notifications_`, `app_`, `help_`.
 
----
+Dates go through [`date_formats.dart`](../lib/shared/utils/date_formats.dart), because `DateFormat` is English unless given a locale. The week calendar of both rituals is [`DayCalendar`](../lib/shared/widgets/day_calendar.dart), which gives `TableCalendar` the language and draws its header.
 
-## 6. App-switching & routing
-[`AppSwitcherService`](../lib/shared/services/app_switcher_service.dart)
-holds the active tool as a `ValueNotifier<String>` (`selectedAppNotifier`)
-backed by the `selected_app_id` key in `settings` (default
-`fourth_step_inventory`).
-[`AppRouter`](../lib/shared/pages/app_router.dart) listens to it and
-renders the matching `*Home`, each wrapped in `ValueKey(appId)` so
-switching apps rebuilds a fresh subtree. Unknown ids fall back to the
-4th-step home. App-id constants live in `AvailableApps`
-(`app_entry.dart`): `fourth_step_inventory`, `eighth_step_amends`,
-`evening_ritual`, `morning_ritual`, `gratitude`, `agnosticism`,
-`notifications`. `AppEntry` instances are built transiently from
-localized strings each call — they have a registered Hive adapter
-(typeId 2) but are **never** stored in a box.
+"12 Steps App" and "Just for Today" are names and are the same in both languages on every screen.
 
-The runtime flow:
+## 6. Start and routing
 
 ```
-main.dart  (Hive init · register 17 adapters · open 11 boxes ·
-            migrations · silent sign-in · isRemoteNewer→blockUploads ·
-            morning-ritual force check)
-   → ModularApp(AppModule, AppWidget)
-   → AppWidget  (MaterialApp.router · locale · resume-time auto-load ·
-                 "Newer Data Available" fetch prompt)
-   → AppModule  (Modular DI: LocaleProvider, DataRefreshService,
-                 settings Box; route '/')
-   → AppRouter  (selectedAppNotifier → active tool home)
-   → 4th Step · 8th Step · Morning · Evening · Gratitude · Agnosticism · Notifications
-        ↓ every mutation
-   → AllAppsDriveService.scheduleUploadFromBox()
-        → LocalBackupService (always) + Drive upload (if signed in & not blocked)
-        → payload built once by SyncPayloadBuilder
+main.dart   Hive, 17 adapters, boxes, reminders, migrations, silent sign-in,
+            clock check (block or upload), auto-load decision
+ → AppWidget   MaterialApp, locale, resume hooks, "Newer Data Available"
+ → AppRouter   the selected tool, rebuilt under ValueKey(appId)
+ → a tool      change → its service → AllAppsDriveService
+                 → local backup, and Drive when allowed
 ```
 
----
+[`AppSwitcherService`](../lib/shared/services/app_switcher_service.dart) keeps the selected tool in `settings` under `selected_app_id`; an unknown id opens the 4th Step. The ids are in `AvailableApps` ([`app_entry.dart`](../lib/shared/models/app_entry.dart)).
 
-## 7. Backend constraints (deliberately absent)
-The system excludes the following **by design**; these are invariants.
-The rationale for each is in
-[historic_implementation.md](./historic_implementation.md).
+## 7. What the app leaves out
 
-- **No Firebase / no server.** Sync is a single self-managed JSON file
-  on the user's own Drive, not a backend database.
-- **No full Drive scope.** Only `drive.appdata` (the app-private
-  folder). The app cannot read the user's other Drive content.
-- **No web platform.** Removed after early exploration; targets are
-  mobile + desktop only.
-- **No `MANAGE_EXTERNAL_STORAGE`.** Removed via the AndroidManifest
-  template for Play Store policy compliance.
-- **No billing.** The app is free to run; Drive is optional and uses
-  the user's own quota.
-- **No live multi-device merge.** Cross-device transfer is an explicit,
-  user-initiated restore — never an automatic overwrite of local data.
+No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, no `MANAGE_EXTERNAL_STORAGE`, no exact alarms, no billing, no automatic merge between devices, no languages beyond English and Danish. The records in [section 10](#10-decisions) say why.
 
-### 7.1 Release & distribution invariants
+## 8. Layers
 
-Building is not shipping, and uploading is not distributing. Two rules the
-tooling now enforces, both learned the hard way:
+| Layer | Location | Owns | May call |
+| --- | --- | --- | --- |
+| Start-up | `lib/main.dart`, `lib/app/` | adapters, boxes, migrations, start-up sync, routing | everything below |
+| Pages | `lib/<area>/pages/`, `lib/shared/pages/` | widgets, dialogs, what is on screen | the area's services, shared services |
+| Area services | `lib/<area>/services/` | every write to the area's boxes, `lastModified`, order, the upload trigger | own boxes and models, shared services |
+| Shared services | `lib/shared/services/` | sync, backup, restore, settings, locale, help | models, boxes, Drive; restore also calls the area services that repair order and register reminders |
+| Drive | `lib/shared/services/google_drive/` | transport and sign-in per platform | the network and the platform |
 
-- **Android publishes to the closed `alpha` track and nowhere else.**
-  `scripts/upload-aab-to-play.sh` hard-pins it; there is deliberately no
-  `--track` flag, and passing one is an error. Open testing and production
-  are not destinations for this script. Production is a separate, explicit
-  step — `scripts/promote-play-release.sh` — that never uploads a bundle and
-  only names a versionCode Play already holds.
-- **Play serves a tester the highest-priority track they belong to** —
-  `internal` → `closed` (alpha) → `open` (beta) → `production`. A release left
-  active on a *higher*-priority track therefore shadows the one just published,
-  and if its versionCode is lower Play can neither update nor downgrade, so the
-  Store offers nothing at all. It looks exactly like a broken package, and the
-  publish output stays green because every other check verifies what was
-  *uploaded* rather than what the store hands out. After committing, the script
-  re-reads the tracks and fails if `internal` holds an active release; `draft`
-  and `halted` releases serve nobody and are ignored. `--audit-tracks` runs the
-  same read-only, `--self-test` pins the query against fixtures. **The API does
-  not report a *paused* track** — a paused track still returns its last release
-  as `completed` — so an audit can only prove what is on a track, never that the
-  track is live. The gate fails on `internal` alone for exactly that reason.
-- **No store upload without proving the cross-app transfer.**
-  `scripts/verify-cross-app-recovery.sh` must exit 0 first: it runs this app's
-  import suites, builds a **live** payload from `SyncPayloadBuilder`, and feeds
-  it through Emotional Sobriety's **own `BackupValidator`** in the sibling
-  checkout (a throwaway probe test, always cleaned up), then runs their parity
-  suites. Both directions or nothing — `--peer none` reports and then fails.
-  Fixtures alone are insufficient: the last cross-app defect survived both
-  suites because every fixture on both sides was hand-authored.
-- **iOS: a build in App Store Connect reaches nobody without a beta group.**
-  An internal group with `hasAccessToAllBuilds` exists, so uploads distribute
-  automatically; adding an *external* tester would need a Beta App Review.
+- A page reads boxes and never writes one. Data Management is the exception: it clears the boxes for "Clear all" and keeps the sync switches in `settings`.
+- One area never calls another area's service; what two areas need lives in `lib/shared/`.
+- Drive is reached through `AllAppsDriveService` only. The phone's sign-in button is the one other user of Google's sign-in.
 
----
+## 9. Adding a tool
 
-## 8. Stack & layout
+1. An id in `AvailableApps` and its `getAll()`, and a case in `AppRouter`.
+2. `lib/<area>/` with models, services, pages, an `AGENTS.md` and its `CLAUDE.md` relay.
+3. Type ids from the next free one, the adapters and the box in `main.dart` with the recovery fallback, and the box in `test/support/hive_test_harness.dart`.
+4. A new key in `SyncPayloadBuilder`, and in `BackupRestoreService` the import plus the box in `_sectionBoxNames` and `_journalFor`.
+5. Every change through the service to `scheduleUploadFromBox`.
+6. English and Danish texts, a case in `AppHelpService`, and this document.
 
-```
-lib/
-  main.dart                     Bootstrap: Hive init, 17 adapter regs,
-                                11 box opens (corruption-recovery),
-                                migrations, silent sign-in, conflict
-                                check, morning-ritual force.
-  app/
-    app_module.dart             Flutter Modular DI + '/' route (AppHomePage)
-    app_widget.dart             Root MaterialApp.router; locale; resume
-                                auto-load; "Newer Data Available" prompt
+## 10. Decisions
 
-  shared/                       Cross-cutting backbone (all tools depend on it)
-    localizations.dart          All EN/DA strings; t(context, 'key')
-    models/app_entry.dart       AppEntry + AvailableApps (app-id constants)
-    pages/
-      app_router.dart           Active-tool switcher (ValueKey per app)
-      data_management_page.dart Settings: Data Management + General Settings tabs
-      data_management_tab_mobile.dart   Mobile sync/backup UI + fetch prompt
-      data_management_tab_windows.dart  Desktop (loopback) sync/backup UI
-    services/
-      all_apps_drive_service_impl.dart  Drive sync facade (debounce, block,
-                                        auth-recovery, conflict)
-      sync_payload_builder.dart         SINGLE export source (schema 8.0)
-      backup_restore_service.dart       SINGLE import/restore path
-      local_backup_service.dart         On-device backup mirror
-      app_switcher_service.dart         Selected-app state
-      app_settings_service.dart         appSettings (auto-load window, compact)
-      app_help_service.dart             Per-tool help dialogs
-      locale_provider.dart              EN/DA locale
-      app_version_service.dart          Version/install tracking
-      data_refresh_service.dart         Post-restore rebuild signal
-      google_drive/                     Mobile + desktop Drive/auth backends,
-                                        GoogleDriveCrudClient (Drive v3 CRUD)
-    utils/                              platform_helper, sync_utils
+| Record | Decision |
+| --- | --- |
+| [ADR-0001](decisions/ADR-0001-no-backend.md) | No backend; one backup file in the person's own Drive |
+| [ADR-0002](decisions/ADR-0002-restore-asks-upload-does-not.md) | A restore asks first, an upload does not |
+| [ADR-0003](decisions/ADR-0003-one-way-out-one-way-in.md) | One export path, one all-or-nothing import path |
+| [ADR-0004](decisions/ADR-0004-dated-backups.md) | Dated backups with a retention, mirrored on the device |
+| [ADR-0005](decisions/ADR-0005-unreadable-box-is-recreated.md) | An unreadable box is recreated empty |
+| [ADR-0006](decisions/ADR-0006-shared-data-with-emotional-sobriety.md) | Five sections shared with Emotional Sobriety, proven both ways before a release |
+| [ADR-0007](decisions/ADR-0007-loopback-sign-in-on-desktop.md) | Loopback sign-in on desktop, no web build |
+| [ADR-0008](decisions/ADR-0008-inexact-reminders.md) | Reminders are inexact |
+| [ADR-0009](decisions/ADR-0009-one-name-and-no-fellowship.md) | One app name, a Danish one in the stores, and the fellowship is never named |
+| [ADR-0010](decisions/ADR-0010-play-production-is-a-promotion.md) | Play production is a promotion of an uploaded build |
 
-  fourth_step/  eighth_step/  morning_ritual/  evening_ritual/
-  gratitude/    agnosticism/  notifications/    Each: models/ services/ pages/
-
-docs/
-  architecture.md               This file
-  historic_implementation.md    Build timeline + migration notes
-  implementation_plan.md        Roadmap + release/setup runbooks
-  local_files/                  Git-ignored secrets, keystores, LOCAL_SETUP.md + pack.sh mover
-  play_store-retain/            Store listing copy (retained)
-  static_guidelines/            CLAUDE.md authoring reference (frozen)
-test/
-  morning_ritual_progress_test.dart   Draft round-trip / same-day-resume guard
-  morning_randomizer_test.dart        Catalog, injected picker, draw stability
-  morning_ritual_runner_test.dart     The runner: draw / no-redraw / snapshot
-  morning_ritual_editor_and_import_dialog_test.dart
-                                      Both new dialogs, rendered in EN + DA
-  emotional_sobriety_import_test.dart Foreign import + normalization
-  shared_json_parity_test.dart        The cross-app wire contract
-  backup_round_trip_test.dart         This app's own boxes + legacy aliases
-  no_auto_overwrite_test.dart         Hard rule 8: block, never auto-restore
-  morning_ritual_reorder_test.dart    sortOrder across active + inactive
-  morning_randomizer_catalog_generation_test.dart
-                                      The catalog is generated, not typed
-  localized_dates_test.dart           Dates/calendar follow EN/DA; key parity
-  edge_to_edge_test.dart              No deprecated system-bar colours
-  morning_ritual_alarm_sound_test.dart soundId → platform sound
-  support/hive_test_harness.dart      Opens main.dart's box set
-  fixtures/                           Payloads captured from the other app
-```
-
-assets/content/ holds the bilingual randomizer catalog; it is a data file,
-not code, and its option IDs are a cross-app contract (§1.3). It is
-**generated** from Emotional Sobriety's Workshop catalog by
-`dart run tool/regenerate_morning_randomizer.dart` — never hand-edited; see
-[assets/content/README.md](../assets/content/README.md).
-
-`SyncPayloadBuilder` reads **every** box with `Hive.box<T>(...)`
-(non-open-safe). If `main.dart` ever stops opening one of these boxes,
-building the payload throws — keep `main.dart`'s open-set in sync with
-the builder's box list.
-
----
-
-## 9. Adding a new tool
-1. Add the app-id constant to `AvailableApps` in
-   [app_entry.dart](../lib/shared/models/app_entry.dart) and to
-   `AvailableApps.getAll()`.
-2. Add a case to `AppRouter._buildAppForId`.
-3. Create `lib/<area>/` with `models/`, `services/`, `pages/` and a
-   per-area `CLAUDE.md`.
-4. Register the new Hive type IDs (next free is **17**) in `main.dart`
-   and open the new box(es) with the corruption-recovery pattern.
-5. Add export in `SyncPayloadBuilder.buildPayload` and import in
-   `BackupRestoreService` (new top-level JSON key; keep decoders
-   tolerant).
-6. Route every mutation through your service →
-   `AllAppsDriveService.scheduleUploadFromBox`.
-7. Add EN + DA strings, a help case in `AppHelpService`, and update
-   this doc + [historic_implementation.md](./historic_implementation.md).
-</content>
-</invoke>
+Smaller decisions of the owner are in [owner-orders.md](decisions/owner-orders.md).

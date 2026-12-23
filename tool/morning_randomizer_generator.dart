@@ -5,7 +5,7 @@
 /// Ritual history record snapshots the ID *and* the text, and the other app
 /// re-resolves that ID against its own Workshop catalog. If someone edits our
 /// asset by hand — even to fix a typo — the two apps start disagreeing about
-/// what the same day meant, and nothing would notice (plan P3.4).
+/// what the same day meant, and nothing would notice.
 ///
 /// So the asset is generated, never typed. `tool/regenerate_morning_randomizer.dart`
 /// runs this against the real file in the sibling checkout, and

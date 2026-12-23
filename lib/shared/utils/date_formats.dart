@@ -20,6 +20,10 @@ String _localeCode(BuildContext context) =>
 String formatLongDate(BuildContext context, DateTime date) =>
     DateFormat.yMMMMd(_localeCode(context)).format(date);
 
+/// "August 2026" / "august 2026"
+String formatMonthAndYear(BuildContext context, DateTime date) =>
+    DateFormat.yMMMM(_localeCode(context)).format(date);
+
 /// "Aug" / "aug."
 String formatMonthAbbrev(BuildContext context, DateTime date) =>
     DateFormat.MMM(_localeCode(context)).format(date);

@@ -1,6 +1,6 @@
 //main.dart - Flutter Modular Integration
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -56,7 +56,7 @@ void main() async {
 
     // The window title is the app's NAME, so it is not translated and not
     // reworded — it must read exactly what the launcher, CFBundleDisplayName
-    // and MaterialApp.title read (CLAUDE.md hard rule 11). This used to pick
+    // and MaterialApp.title read. This used to pick
     // between "Twelve Steps app" and "Tolv Trins app" off the *system* locale,
     // which produced a third and fourth name for the app and could show an
     // English title above a Danish UI.

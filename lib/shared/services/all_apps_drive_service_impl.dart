@@ -695,7 +695,7 @@ class AllAppsDriveService {
   /// Safe by construction: an upload writes a **new timestamped backup**, never
   /// an overwrite, so pushing can't destroy anything in Drive. It runs only
   /// when the local clock is strictly ahead, and never while uploads are
-  /// blocked — that guard is what keeps hard rule 8 true.
+  /// blocked — that guard keeps a restore the person's choice [ADR-0002].
   ///
   /// Returns true when an upload was scheduled.
   Future<bool> uploadIfLocalNewer() async {

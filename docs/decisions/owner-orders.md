@@ -1,0 +1,24 @@
+# Owner's orders
+
+The owner's product, release and repository decisions that no document, decision record or script holds. A decision that a document or record takes over leaves this file.
+
+## Product
+
+- The app is in English and Danish only. (before 2026-08)
+- Both stores have the same description, tools and pictures in the same order, where their rules allow. (2026-12-23)
+- The privacy policy is the web page at storm-ish.dk. (2026-12-23)
+- On Google Play the developer account is a trader, and that status does not apply to this app. (2026-12-23)
+
+## Releases
+
+- A release goes to production: Google Play and the App Store for iPhone and iPad. The closed Play track and TestFlight are steps on the way, not releases of their own. (2026-12-23)
+- macOS and Windows are not released yet. (2026-12-23)
+- The owner presses "Submit for Review" in App Store Connect. (before 2026-08)
+
+## Repository
+
+- Plan, history, decisions, research and memory follow the way `../meloa` does it. (2026-12-23)
+- Documents in `docs/` say what is implemented now: no history, no text about the document. (2026-12-23)
+- What every agent can use lives in `.agents/`; `.claude/` refers to it. (2026-12-23)
+- Commits, pull requests, files and documents name no AI tool or its maker as author. (2026-12-18)
+- Work is committed on `main`; a commit, a push, a version change and a release each wait for the owner's word. (before 2026-08)

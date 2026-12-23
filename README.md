@@ -1,104 +1,75 @@
-# Twelve Step App
+# 12 Steps App
 
-A free, comprehensive recovery companion for people working the 12 Steps. Seven integrated tools to support your daily recovery practice.
+A free, private companion for twelve step work: six recovery tools and reminders in one app. No account, no ads, and it works offline.
 
 ## Download
 
-| Platform | Status | Link |
-|----------|--------|------|
-| **iOS** | ✅ Available | [Download on the App Store](https://apps.apple.com/dk/app/twelve-step-app/id6756220504) |
-| **Android** | ✅ Available | [Download on Play Store](https://play.google.com/store/apps/details?id=dk.stormstyrken.twelvestepsapp) |
-| **Windows** | ✅ Available | [Download from GitHub Releases](https://github.com/kasperstorm77/twelve_step_app/releases) |
+| Platform | Link |
+|----------|------|
+| **iPhone and iPad** | [App Store](https://apps.apple.com/dk/app/twelve-step-app/id6756220504) |
+| **Android** | [Google Play](https://play.google.com/store/apps/details?id=dk.stormstyrken.twelvestepsapp) |
 
 ---
 
-## Features
+## The tools
 
 ### 📋 4th Step Inventory
-Work through resentments, fears and harms in the familiar five-column form.
+A moral inventory of resentments, fears, harms and sexual harms.
 
-- Track resentments with cause, effects, and your part
-- Use "I Am" perspectives to view situations from different roles
-- Identify character defects and shortcomings
-- Category filters for resentments, fears, harms, and sexual conduct
+- Five fields per entry: who or what, why, what it affects, your part, your shortcomings
+- Reusable "I Am" definitions to see an entry from your different roles
+- Filter, reorder, and export as CSV
 
 ### 👥 8th Step Amends
-Organize your amends list with a simple Kanban board.
+Everyone you have harmed, on one board.
 
-- Three columns: To Do → In Progress → Done
-- Add notes and details for each person
-- Drag-and-drop to track progress
+- Three columns for your willingness: Yes, No and Maybe
+- Drag and drop, with notes and a mark for amends done
 
 ### 🌅 Morning Ritual
-Start your day with a structured spiritual practice.
+Build your own morning practice and run it step by step.
 
-- Create custom ritual items (prayers, meditations, readings)
-- Set timers with alarm/vibration when complete
-- Track daily completion with timestamps
-- View history to maintain consistency
+- Timers with an alarm, and prayers or texts to read
+- *Just for Today*: one of ten readings, drawn each morning
+- History and calendar, and the app can open here by itself in the morning
 
 ### 🌙 Evening Ritual
-End your day with reflection and review.
+The nightly review.
 
-- Guided evening reflection questions
-- Track what went well and what could improve
-- Identify character defects that showed up
-- Build awareness through daily practice
+- Ten questions to choose from, with room for details
+- A slider for how much you thought of yourself and of others
 
-### 🙏 Gratitude Journal
-Cultivate gratitude with daily entries.
+### 🙏 Gratitude
+A daily journal: gratitude towards, and grateful for.
 
-- Quick and simple gratitude logging
-- Review past entries by date
-- Build a positive mindset over time
-
-### 📖 Agnosticism Papers (Step 2)
-Work through barriers to belief and develop your own conception of a Higher Power.
-
-- Pair barriers with new powers/conceptions
-- Track spiritual growth
-- Build personal understanding
+### 📖 Agnosticism
+The barrier, the fear beneath it, and the power that answers it, on a paper you turn over.
 
 ### 🔔 Notifications
-Set custom reminders for your recovery practice.
-
-- Daily or weekly schedules
-- Customizable message content
-- Enable/disable individual reminders
+Your own reminders, every day or on chosen weekdays.
 
 ---
 
-## Key Benefits
+## Your data
 
-### 🔄 Google Drive Sync
-Sign in with Google to automatically back up and sync your data across devices. Your recovery work is always safe and accessible.
+- Everything is stored on your device. Nothing leaves it until you turn sync on.
+- Sync is optional and saves dated backups in the app's own private folder in your Google Drive. The app cannot see the rest of your Drive.
+- On a new device you fetch your latest backup. You can go back to an earlier one, and export or import a JSON file.
+- No tracking and no analytics. See the [privacy policy](https://storm-ish.dk/twelve-steps/privacy.html).
+- English and Danish, switched from any screen.
 
-### 🌍 Multi-Language Support
-Available in **English** and **Danish**. Switch languages instantly from any screen.
-
-### 🔒 Privacy First
-- All data stored locally on your device
-- Google Drive sync is optional
-- No accounts required to use the app
-- No ads, no tracking, no data collection
-
-### ⚡ Seamless App Switching
-All seven tools are integrated into one app. Switch between them instantly using the grid icon in the top bar.
+This is an independent app. It is not affiliated with or endorsed by any twelve step fellowship.
 
 ---
+
+## For developers
+
+Start with [docs/quick_start.md](docs/quick_start.md). It shows how to run the app and which document holds what. [docs/architecture.md](docs/architecture.md) describes how the app works.
 
 ## Support
 
-Having issues or suggestions? Open an issue on [GitHub](https://github.com/kasperstorm77/twelve_step_app/issues).
-
----
-
-## Privacy Policy
-
-See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for details on how your data is handled.
-
----
+Problems or ideas? Open an issue on [GitHub](https://github.com/kasperstorm77/twelve_step_app/issues).
 
 ## License
 
-This project is open source. See [LICENSE](LICENSE) for details.
+This project is open source. See [LICENSE](LICENSE).

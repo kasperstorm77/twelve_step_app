@@ -87,6 +87,15 @@ for (const v of versions.data ?? []) {
       for (const set of sets.data ?? []) {
         const s = await asc(`/appScreenshotSets/${set.id}/appScreenshots?limit=20`)
         shots += (s.data ?? []).length
+        if (process.env.ASC_SHOW_TEXT === '1') {
+          console.log(`    ${la.locale} ${set.attributes?.screenshotDisplayType}: ${(s.data ?? []).length}`)
+          for (const [i, shot] of (s.data ?? []).entries()) {
+            const img = shot.attributes?.imageAsset ?? {}
+            const url = (img.templateUrl ?? '')
+              .replace('{w}', img.width).replace('{h}', img.height).replace('{f}', 'png')
+            console.log(`      ${i + 1} ${shot.attributes?.fileName} ${img.width}x${img.height} ${url}`)
+          }
+        }
       }
     } catch {
       /* ignore */

@@ -19,7 +19,7 @@ library;
 
 enum SyncClockVerdict {
   /// Drive holds work this device does not. Block uploads and let the user
-  /// decide — never overwrite local data automatically (hard rule 8).
+  /// decide — never overwrite local data automatically [ADR-0002].
   remoteNewer,
 
   /// This device holds work Drive does not. Safe to push: uploading cannot

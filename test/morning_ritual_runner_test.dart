@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
@@ -12,7 +11,7 @@ import 'package:twelvestepsapp/morning_ritual/services/morning_randomizer_source
 
 /// Drives the real Today-tab runner.
 ///
-/// The selection semantics implementation-plan P2.5 asks for — start draws,
+/// The selection semantics of a reading — start draws,
 /// previous / start-over / resume do **not** redraw, complete and skip
 /// snapshot what was shown — live in this widget, so proving them means
 /// pumping the widget rather than calling the service.
@@ -122,7 +121,7 @@ void main() {
   /// in flight, the fake zone never pumps the real event loop, and the suite
   /// hangs rather than fails. Measured: a full ten minutes before it was
   /// killed. Don't "fix" the ordering here without reading
-  /// lib/morning_ritual/CLAUDE.md first.
+  /// docs/research/hive-widget-tests.md first.
   Future<void> act(WidgetTester tester, Future<void> Function() body) async {
     await tester.runAsync(() async {
       await body();
@@ -180,11 +179,7 @@ void main() {
         supportedLocales: const [Locale('en'), Locale('da')],
         // Mirror AppWidget: without these, Danish has no MaterialLocalizations
         // and the framework throws.
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Scaffold(
           body: MorningRitualTodayTab(selectedDate: DateTime.now()),
         ),

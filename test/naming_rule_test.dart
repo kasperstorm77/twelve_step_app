@@ -74,6 +74,11 @@ void main() {
     );
   });
 
+  test('the release notes never name it', () {
+    // Both stores show them.
+    checkText('release.md', File('release.md').readAsStringSync());
+  });
+
   test('the privacy policy never names it', () {
     // Linked from both store pages, so it is as public as the listing.
     checkText(
@@ -103,12 +108,33 @@ void main() {
     }
   });
 
-  group('the app has exactly one name', () {
-    // It has carried four at once: "12 Steps App" on the launcher,
-    // "Twelve Steps app"/"Tolv Trins app" on the desktop window (off the
-    // *system* locale, so a Danish UI could show an English title),
-    // "12 Steps App - Recovery" staged on the App Store and
-    // "12 Trins App - Værktøjer" briefly on Play.
+  group('the app has one name, and one Danish name in the stores', () {
+    // It has carried four at once, some with a word added. On the device and
+    // inside the app it is `appDisplayName` in both languages; the two stores
+    // use these names and nothing else.
+    const storeNames = {
+      'Title (en-GB)': '12 Steps App',
+      'Title (da-DK)': '12 Trins App',
+      'Name (en-GB)': '12 Steps App',
+      'Name (da)': '12 Trins App',
+    };
+    final storeDoc = File(
+      'docs/play_store-retain/PLAY_STORE_DESCRIPTIONS.md',
+    ).readAsStringSync();
+    // Every "### Field (language) — length" heading and its fenced text.
+    final storeTexts = {
+      for (final m in RegExp(
+        r'^### ([^\n]*?\([a-zA-Z-]+\))[^\n]*\n+```\n(.*?)\n```',
+        multiLine: true,
+        dotAll: true,
+      ).allMatches(storeDoc))
+        m.group(1)!: m.group(2)!,
+    };
+
+    test('the name in the app is English in both languages', () {
+      expect(appDisplayName, '12 Steps App');
+    });
+
     test('android:label matches', () {
       final manifest = File(
         'android/app/src/main/AndroidManifest.xml',
@@ -124,26 +150,56 @@ void main() {
       expect(match?.group(1), appDisplayName);
     });
 
-    test('the store listing titles match', () {
-      final doc = File(
-        'docs/play_store-retain/PLAY_STORE_DESCRIPTIONS.md',
-      ).readAsStringSync();
-      // Every "### Title (…)" / "### Name" block's fenced value.
-      final titles = RegExp(
-        r'###\s+(?:Title\s*\([^)]*\)|Name)[^\n]*\n+```\n([^\n]*)\n```',
-      ).allMatches(doc).map((m) => m.group(1)!.trim()).toList();
-      expect(titles, isNotEmpty, reason: 'no listing titles found to check');
-      for (final title in titles) {
+    test('every store text is read by this test', () {
+      final headings = RegExp(
+        r'^###\s+(.*?\([a-zA-Z-]+\))',
+        multiLine: true,
+      ).allMatches(storeDoc).map((m) => m.group(1)!);
+      expect(storeTexts.keys, unorderedEquals(headings));
+      expect(storeTexts, hasLength(14));
+    });
+
+    test('each store has exactly its two names', () {
+      final names = {
+        for (final entry in storeTexts.entries)
+          if (entry.key.startsWith(RegExp('Title|Name')))
+            entry.key: entry.value,
+      };
+      expect(names, storeNames);
+    });
+
+    test('a store text calls the app by the name of its language', () {
+      final anyName = RegExp(
+        r'\b(?:12|twelve|tolv)[\s-]*(?:steps?|trins?)[\s-]*app\w*'
+        r'(?:\s*[-–:|]\s*\w+)?',
+        caseSensitive: false,
+      );
+      for (final language in const ['en-GB', 'da-DK', 'da']) {
+        final allowed = language == 'en-GB' ? '12 Steps App' : '12 Trins App';
+        final texts = storeTexts.entries.where(
+          (e) => e.key.endsWith('($language)'),
+        );
+        expect(texts, isNotEmpty, reason: 'no $language texts found');
+        for (final text in texts) {
+          for (final name in anyName.allMatches(text.value)) {
+            expect(
+              name.group(0)!.replaceAll(RegExp(r'\s+'), ' '),
+              allowed,
+              reason: text.key,
+            );
+          }
+        }
+      }
+      for (final language in const ['en-GB', 'da-DK']) {
         expect(
-          title,
-          appDisplayName,
-          reason: 'a store listing title must be the app name, untranslated',
+          storeTexts['Full description ($language)'],
+          contains(storeNames['Title ($language)']!),
         );
       }
     });
 
     test('no Dart file hardcodes a rival name', () {
-      // app_identity.dart documents the old names in prose; everything else
+      // app_identity.dart documents the store names in prose; everything else
       // must go through the constant.
       final offenders = <String>[];
       for (final file

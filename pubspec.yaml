@@ -10,15 +10,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   csv: ^5.0.0
   flutter_file_dialog: ^3.0.2
   file_picker: ^10.3.3
   flutter_modular: ^6.3.4
-  google_fonts: ^6.3.2
+  google_fonts: ^9.0.0
   googleapis_auth: ^1.4.1
   googleapis: ^11.4.0
   http: ^1.2.0
@@ -37,9 +35,11 @@ dependencies:
   flutter_timezone: ^3.0.1
   flutter_ringtone_player: ^4.0.0+3  # For morning ritual alarm sound (cross-platform)
   wakelock_plus: ^1.2.10  # Keep screen on during morning ritual timer
-  intl: any  # Provided by flutter_localizations
+  intl: any  # Pinned by Flutter's localizations
   app_links: ^6.3.2  # Deep link handling for Windows OAuth
   window_manager: ^0.4.3  # Window size management for desktop
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:

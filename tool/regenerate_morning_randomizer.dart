@@ -13,7 +13,7 @@ import 'morning_randomizer_generator.dart';
 /// `--check` writes nothing and exits 2 if the asset is out of date, which is
 /// what you want on a machine that has both checkouts. The test suite runs the
 /// same comparison against a captured fixture, so drift is caught even without
-/// the sibling repo (plan P3.4).
+/// the sibling repo.
 const _defaultSource =
     '../emotional_sobriety/assets/defaults/workshop_exercises_v1.json';
 const _assetPath = 'assets/content/morning_randomizer_v1.json';

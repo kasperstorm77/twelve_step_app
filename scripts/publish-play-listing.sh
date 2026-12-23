@@ -8,7 +8,7 @@
 #   edits.insert → listings.update ×N → edits.validate → edits.commit
 #
 # The copy is prose someone wrote and reviewed, so it is read out of the doc
-# rather than retyped here — scripts/lib/play-listing.py parses it and enforces
+# rather than retyped here — scripts/lib/store-listing.py parses it and enforces
 # Play's limits (title 30, short 80, full 4000). The doc is hard-wrapped at ~78
 # columns like every other document in this repository; Play renders newlines
 # literally, so paragraphs and bullets are unwrapped before sending. Use
@@ -25,6 +25,13 @@
 #   bash scripts/publish-play-listing.sh             # publish (prompts first)
 #   bash scripts/publish-play-listing.sh --yes       # publish without the prompt
 #   bash scripts/publish-play-listing.sh --verbatim  # keep the doc's line breaks
+#   bash scripts/publish-play-listing.sh --pictures build/store_pictures/play
+#                                                    # also replace the pictures
+#
+# --pictures takes <folder>/<language>/<type>/*.png, such as
+# en-GB/phoneScreenshots/01_fourth_step.png, and shows them in the order of
+# their names. A type without a folder is left alone, an empty one is refused.
+# --remove <language>/<type> empties one type in the store; repeat it for more.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -47,6 +54,9 @@ dry_run=0
 assume_yes=0
 verbatim=0
 titles_only=0
+pictures=""
+remove=""
+picture_types="phoneScreenshots sevenInchScreenshots tenInchScreenshots featureGraphic icon"
 
 while (( $# )); do
   case "$1" in
@@ -54,9 +64,11 @@ while (( $# )); do
     --package)  shift; package="${1:?--package needs a value}" ;;
     --dry-run)  dry_run=1 ;;
     --titles-only) titles_only=1 ;;
+    --pictures) shift; pictures="${1:?--pictures needs a folder}" ;;
+    --remove)   shift; remove="$remove ${1:?--remove needs <language>/<type>}" ;;
     --verbatim) verbatim=1 ;;
     -y|--yes)   assume_yes=1 ;;
-    -h|--help)  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)  sed -n '2,34p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) err "unknown flag: $1"; exit 2 ;;
   esac
   shift
@@ -79,7 +91,7 @@ header "Listing copy"
 # EMPTY array under `set -u` is itself an "unbound variable" error.
 parse_flag=""
 [ "$verbatim" -eq 1 ] && parse_flag="--verbatim"
-if ! listings=$(python3 scripts/lib/play-listing.py $parse_flag); then
+if ! listings=$(python3 scripts/lib/store-listing.py $parse_flag); then
   err "Could not read the listing copy (see above)."
   exit 1
 fi
@@ -94,6 +106,28 @@ while IFS= read -r lang; do
     "$c_bold" "$lang" "$c_reset" "${#t}" "${#s}" "${#f}"
 done <<<"$languages"
 ok "Copy parsed and within Play's limits"
+
+# Every picture mistake is found here, before an edit is opened.
+if [ -n "$pictures" ]; then
+  [ -d "$pictures" ] || { err "No such picture folder: $pictures"; exit 1; }
+  while IFS= read -r lang; do
+    [ -d "$pictures/$lang" ] || { err "$pictures has no folder for $lang"; exit 1; }
+  done <<<"$languages"
+  while IFS= read -r folder; do
+    lang=$(basename "$(dirname "$folder")"); type=$(basename "$folder")
+    grep -qxF "$lang" <<<"$languages" || { err "unknown language folder: $folder"; exit 1; }
+    [[ " $picture_types " == *" $type "* ]] || { err "unknown picture type: $folder"; exit 1; }
+    others=$(find "$folder" -type f ! -name '*.png' ! -name '.DS_Store')
+    [ -z "$others" ] || { err "only .png is sent, but there is: $others"; exit 1; }
+    [ -n "$(find "$folder" -name '*.png')" ] || { err "no pictures in $folder"; exit 1; }
+  done < <(find "$pictures" -mindepth 2 -maxdepth 2 -type d | sort)
+fi
+for target in $remove; do
+  grep -qxF "${target%%/*}" <<<"$languages" && [[ " $picture_types " == *" ${target#*/} "* ]] \
+    || { err "--remove does not know: $target"; exit 1; }
+  [ -z "$pictures" ] || [ ! -d "$pictures/$target" ] \
+    || { err "$target is both sent and removed"; exit 1; }
+done
 
 if [ "$dry_run" -eq 1 ]; then
   header "Dry run — the exact text that would be published"
@@ -151,6 +185,28 @@ header "Open edit"
 edit_id=$(http POST "$api/edits" | jq -r .id)
 ok "Edit $edit_id"
 
+header "Live now, against the copy"
+# "<" is what the store holds, ">" is what would replace it.
+picture_types="phoneScreenshots sevenInchScreenshots tenInchScreenshots featureGraphic icon"
+for lang in $(http GET "$api/edits/$edit_id/listings" | jq -r '.listings[]?.language'); do
+  live=$(http GET "$api/edits/$edit_id/listings/$lang")
+  printf '\n  %s%s%s\n' "$c_bold" "$lang" "$c_reset"
+  for field in title:title short:shortDescription full:fullDescription; do
+    ours=$(jq -r --arg l "$lang" --arg f "${field%%:*}" '.[$l][$f] // ""' <<<"$listings")
+    theirs=$(jq -r --arg f "${field##*:}" '.[$f] // ""' <<<"$live")
+    if [ "$ours" = "$theirs" ]; then
+      echo "    ${field%%:*}: the same"
+    else
+      echo "    ${field%%:*}: differs"
+      diff <(printf '%s\n' "$theirs") <(printf '%s\n' "$ours") | sed 's/^/      /' || true
+    fi
+  done
+  for type in $picture_types; do
+    http GET "$api/edits/$edit_id/listings/$lang/$type" \
+      | jq -r --arg t "$type" '(.images // []) | "    \($t): \(length)", (to_entries[] | "      \(.key + 1) \(.value.sha256[0:12]) \(.value.url)")'
+  done
+done
+
 header "Write the listings"
 while IFS= read -r lang; do
   # --titles-only rewrites the name and nothing else. Play's listings.update
@@ -171,6 +227,32 @@ while IFS= read -r lang; do
   ok "$lang written"
 done <<<"$languages"
 
+if [ -n "$pictures" ]; then
+  header "Replace the pictures"
+  upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
+  while IFS= read -r lang; do
+    for type in $picture_types; do
+      folder="$pictures/$lang/$type"
+      [ -d "$folder" ] || continue
+      http DELETE "$api/edits/$edit_id/listings/$lang/$type" >/dev/null
+      count=0
+      for file in "$folder"/*.png; do
+        sent=$(http POST "$upload_api/edits/$edit_id/listings/$lang/$type?uploadType=media" \
+          -H "Content-Type: image/png" --data-binary "@$file" | jq -r .image.sha256)
+        [ "$sent" = "$(shasum -a 256 "$file" | cut -d' ' -f1)" ] \
+          || { err "$file did not arrive whole"; exit 1; }
+        count=$((count + 1))
+      done
+      ok "$lang $type: $count"
+    done
+  done <<<"$languages"
+fi
+
+for target in $remove; do
+  http DELETE "$api/edits/$edit_id/listings/$target" >/dev/null
+  ok "$target: emptied"
+done
+
 header "Validate"
 # This is the step that fails 403 without "Manage store presence" — the writes
 # above return 200 either way, so a green run up to here proves nothing.
@@ -187,6 +269,9 @@ fi
 if [ "$assume_yes" -ne 1 ]; then
   printf '\n%sReplace the live Play store listing for %s? This is public. [y/N] %s' \
     "$c_bold" "$(tr '\n' ' ' <<<"$languages")" "$c_reset"
+  if [ -n "$pictures$remove" ]; then
+    printf '\nPictures from: %s. Emptied:%s ' "${pictures:-none}" "${remove:- none}"
+  fi
   read -r reply
   if [[ ! "$reply" =~ ^[Yy]$ ]]; then
     http DELETE "$api/edits/$edit_id" >/dev/null
@@ -217,7 +302,21 @@ while IFS= read -r lang; do
       mismatch=1
     fi
   done
-  [ "$mismatch" -eq 0 ] && ok "$lang matches"
+  for type in $picture_types; do
+    if [ -n "$pictures" ] && [ -d "$pictures/$lang/$type" ]; then
+      ours=$(shasum -a 256 "$pictures/$lang/$type"/*.png | cut -d' ' -f1)
+    elif [[ " $remove " == *" $lang/$type "* ]]; then
+      ours=""
+    else
+      continue
+    fi
+    theirs=$(http GET "$api/edits/$verify_id/listings/$lang/$type" | jq -r '.images[]?.sha256')
+    if [ "$ours" != "$theirs" ]; then
+      err "$lang $type does not match what was sent"
+      mismatch=1
+    fi
+  done
+  if [ "$mismatch" -eq 0 ]; then ok "$lang matches"; fi
 done <<<"$languages"
 http DELETE "$api/edits/$verify_id" >/dev/null
 

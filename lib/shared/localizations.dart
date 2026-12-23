@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 final Map<String, Map<String, String>> localizedValues = {
   'en': {
@@ -1060,7 +1060,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_ritual_minutes': 'Minutter',
     'morning_ritual_seconds': 'Sekunder',
     // Distinct from 'morning_ritual_type_prayer' ("Bøn") on purpose — the type
-    // dropdown and this text field sit in the same dialog (historic Phase 21).
+    // dropdown and this text field sit in the same dialog.
     'morning_ritual_prayer_text': 'Bønnens tekst',
     'morning_ritual_prayer_text_hint':
         'Indtast teksten på bønnen, der skal vises',

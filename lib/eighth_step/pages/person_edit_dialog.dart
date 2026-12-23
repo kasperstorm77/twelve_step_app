@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/person.dart';
 import '../../shared/localizations.dart';
 
@@ -6,7 +6,7 @@ import '../../shared/localizations.dart';
 ///
 /// This used to live in `eighth_step_settings_tab.dart` alongside a list UI
 /// that was never routed; `EighthStepHome` imported that whole file just to
-/// reach this dialog. The list view is gone (historic Phase 21) and the dialog now
+/// reach this dialog. The list view is gone and the dialog now
 /// stands on its own.
 class PersonEditDialog extends StatefulWidget {
   final Person? person;

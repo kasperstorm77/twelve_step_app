@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:twelvestepsapp/shared/localizations.dart';
 import 'package:twelvestepsapp/shared/utils/date_formats.dart';
 
-/// Dates and calendar labels follow the EN/DA popup (implementation plan P1.6).
+/// Dates and calendar labels follow the EN/DA popup.
 ///
 /// Every `DateFormat` in this app used to be constructed without a locale, so
 /// `Intl.defaultLocale` (en_US) won a Danish screen: "August 6, 2026" and
@@ -24,11 +23,7 @@ void main() {
       MaterialApp(
         locale: Locale(languageCode),
         supportedLocales: const [Locale('en'), Locale('da')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: Builder(
           builder: (context) {
             value = build(context);
@@ -119,7 +114,7 @@ void main() {
   });
 
   test('the Danish prayer type and prayer text field read differently', () {
-    // They were both "Bøn", in the same dialog (plan P3.4b).
+    // They were both "Bøn", in the same dialog.
     final da = localizedValues['da']!;
     expect(
       da['morning_ritual_prayer_text'],

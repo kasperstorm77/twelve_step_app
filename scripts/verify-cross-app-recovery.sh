@@ -124,13 +124,22 @@ header "3. Their validator accepts this live export"
 # removes it again — the peer repository is left exactly as it was found.
 probe_rel="test/shared/sync/zz_live_twelve_steps_export_probe_test.dart"
 probe="$peer_path/$probe_rel"
-cleanup() { rm -f "$probe"; }
-trap cleanup EXIT
-
 if [ -e "$probe" ]; then
   err "A probe file already exists at $probe_rel — refusing to overwrite it."
   exit 1
 fi
+# Running their tests can rewrite their pubspec.lock when this Flutter is newer
+# than the one it was resolved with, so it is put back too.
+lock_copy=$(mktemp)
+[ -f "$peer_path/pubspec.lock" ] && cp -p "$peer_path/pubspec.lock" "$lock_copy"
+cleanup() {
+  rm -f "$probe"
+  if [ -s "$lock_copy" ]; then
+    cmp -s "$lock_copy" "$peer_path/pubspec.lock" || cp -p "$lock_copy" "$peer_path/pubspec.lock"
+  fi
+  rm -f "$lock_copy"
+}
+trap cleanup EXIT
 
 cat > "$probe" <<'DART'
 // TEMPORARY probe written by the Twelve Steps repository's

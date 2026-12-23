@@ -16,7 +16,7 @@ import 'package:twelvestepsapp/notifications/models/app_notification.dart';
 import 'package:twelvestepsapp/shared/services/backup_restore_service.dart';
 import 'package:twelvestepsapp/shared/services/sync_payload_builder.dart';
 
-/// Importing an Emotional Sobriety backup (implementation plan P2.6).
+/// Importing an Emotional Sobriety backup.
 ///
 /// The fixture is **captured from that app's own `SyncPayloadBuilder`**, not
 /// hand-written: the last cross-app defect survived both suites precisely

@@ -4,7 +4,7 @@ import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 ///
 /// `soundId` is persisted (Hive field 10) and synced, and the item editor has
 /// offered these four choices for a long time — but the runner used to play the
-/// system alarm regardless, so the dropdown did nothing (historic Phase 21).
+/// system alarm regardless, so the dropdown did nothing.
 class AlarmSound {
   const AlarmSound({
     required this.android,

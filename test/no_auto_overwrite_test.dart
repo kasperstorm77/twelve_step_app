@@ -5,8 +5,8 @@ import 'package:twelvestepsapp/shared/services/all_apps_drive_service.dart';
 
 import 'support/hive_test_harness.dart';
 
-/// "Never auto-overwrite local data" is hard rule 8, and it rests on three
-/// things that are easy to undo by accident (implementation plan P3.3):
+/// "Never auto-overwrite local data" [ADR-0002] rests on three
+/// things that are easy to undo by accident:
 /// `checkAndSyncIfNeeded()` staying a no-op, `blockUploads()` actually
 /// stopping uploads, and only an explicit unblock releasing them.
 void main() {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:twelvestepsapp/agnosticism/models/barrier_power_pair.dart';
@@ -16,7 +16,7 @@ import 'package:twelvestepsapp/shared/services/sync_payload_builder.dart';
 
 import 'support/hive_test_harness.dart';
 
-/// Round-tripping the boxes only this app has (implementation plan P3.3).
+/// Round-tripping the boxes only this app has.
 ///
 /// The cross-app sections already had coverage; people, reflections, gratitude,
 /// notifications and appSettings had none, and neither did the two legacy
@@ -150,7 +150,7 @@ void main() {
         await Hive.box<dynamic>('settings').clear();
 
         // A wiped settings box must read back the canonical defaults, not 06:00
-        // from one code path and 05:00 from another (plan P2.3).
+        // from one code path and 05:00 from another.
         final wiped = AppSettingsService.getMorningRitualSettings();
         expect(wiped['enabled'], isFalse);
         expect(wiped['startTime'], AppSettingsService.defaultMorningStartTime);

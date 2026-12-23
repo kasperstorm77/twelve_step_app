@@ -320,7 +320,7 @@ Future<void> main(List<String> args) async {
     'r0',
     RitualItem(
       id: 'r0',
-      name: pick('Just for Today', 'Kun for i dag'),
+      name: 'Just for Today',
       type: RitualItemType.prayer,
       prayerText: pick(
         'One reading is chosen when the ritual begins.',
@@ -386,7 +386,7 @@ Future<void> main(List<String> args) async {
         items: [
           RitualItemRecord(
             ritualItemId: 'r0',
-            ritualItemName: pick('Just for Today', 'Kun for i dag'),
+            ritualItemName: 'Just for Today',
             status: RitualItemStatus.completed,
             selectedContentId: 'present_moment',
             selectedContentText: pick(

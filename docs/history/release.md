@@ -1,0 +1,45 @@
+# History: releases
+
+## Rules
+
+#### Play
+- DO: read the tracks back after an upload. A release left on `internal` hides the new one from testers while every upload check passes.
+- DO NOT: match a version code as text. "11" matches "110"; `upload-aab-to-play.sh --self-test` holds the cases.
+- DO NOT: end a shell function on a test under `set -e`. Its false result stopped the script before the check ran.
+- DO: send the bundle again after an HTTP 503 from Play. It was passing.
+- DO: raise the build number to attach a mapping to a changed bundle. Play uses a version code once.
+
+#### App Store
+- DO: look at every picture on the page itself. The iPad ones were an empty screen with the question about notifications, and the count was right.
+- DO: send the description with its lines joined. Pasted from the document it broke in the middle of sentences.
+- DO: check which build the pending version carries with `appstore-status.sh`. It once held build 108 while TestFlight had 112.
+- DO: write the store page's notes with `set-appstore-release-notes.sh`. The TestFlight upload does not, and the Danish page once showed English notes.
+
+- DO: write only to a version in preparation or sent back. A script that called everything but the live one open would have changed one in review.
+
+#### Builds
+- DO: look at the bundle's own time and version after a build. A failed build left an old bundle that looked new.
+- DO: keep `gradle-wrapper.properties` in Git. It holds the Gradle version, and an ignored one leaves the next machine with a build that fails.
+
+#### Signing
+- DO: keep signing files in `local_files/`. The debug key there is the one registered with Google; with another, sign-in fails in debug builds.
+
+## Done, newest first
+
+2026-12-23 | Play page | Names, texts and seven phone pictures per language are live, the two old tablet pictures are gone; the App Store got its promotional text | -
+2026-12-23 | store texts for both | One document gives both stores their texts; `publish-appstore-listing.sh` compares and writes Apple's, `publish-play-listing.sh` also sends pictures | -
+2026-12-23 | aab-key-check-path | `build-aab.sh` checks the key file Gradle reads, `local_files/key.properties` | -
+2026-08-27 | 2.3.9+118 | R8 is on and the mapping goes to Play with the bundle; build 118 is on `alpha` | 3e954a5
+2026-08-27 | 2.3.9+117 | On Play production, put there by the owner in Play Console; on the App Store version 2.3.9, not submitted | 7229ee3
+2026-08-27 | production script | `promote-play-release.sh` puts an uploaded build on production; Play refused it, the service account lacks the permission | cab3dd1, 4ba3f5e
+2026-08-27 | version record | `create-appstore-version.sh` makes the next App Store version | 7229ee3
+2026-08-26 | 2.3.8+116 | `alpha` and TestFlight | c3a3903
+2026-08-26 | local files | Keys, passwords and local setup live in `local_files/`, with a script that packs them for another machine | 41f67b9
+2026-08-09 | 2.3.7+115 | `alpha` and TestFlight, without the cross-app gate on the owner's one-time order | 45ceeb9
+2026-08-09 | 2.3.6+114 | `alpha` and TestFlight | 5a2fcaf
+2026-08-07 | 2.3.5+113 | `alpha`, TestFlight and attached to the App Store version | 7c62e71
+2026-08-07 | store scripts | Scripts show the App Store state, write its notes, attach a build and publish the Play listing | 59561fa, e9c116a, 7c62e71, f6bbcbd
+2026-08-07 | track check | The upload goes to `alpha` only and fails when `internal` hides it | 914c541, 96ef754
+2026-08-07 | iOS 15 | The lowest iOS version is 15.0, which Apple asks for | 482212c
+2026-08-06 | screenshots | Demo data and settings for store pictures come from `tool/` | 0f1dc5f
+2026-06-28 | upload scripts | Android and iOS are built, uploaded and given notes by script | 2c7cb0d

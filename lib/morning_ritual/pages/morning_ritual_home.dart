@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:table_calendar/table_calendar.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../services/morning_ritual_service.dart';
 import '../services/selected_day_rollover.dart';
@@ -10,6 +9,7 @@ import '../../shared/services/app_help_service.dart';
 import '../../shared/models/app_entry.dart';
 import '../../shared/pages/data_management_page.dart';
 import '../../shared/services/locale_provider.dart';
+import '../../shared/widgets/day_calendar.dart';
 import 'morning_ritual_today_tab.dart';
 import 'morning_ritual_history_tab.dart';
 import 'morning_ritual_settings_tab.dart';
@@ -246,53 +246,21 @@ class _MorningRitualHomeState extends State<MorningRitualHome>
               children: [
                 // Hide calendar when ritual is in progress
                 if (!_ritualInProgress)
-                  Card(
-                    margin: const EdgeInsets.all(8.0),
-                    child: TableCalendar(
-                      firstDay: DateTime.utc(2020, 1, 1),
-                      lastDay: DateTime.utc(2030, 12, 31),
-                      focusedDay: _focusedDay,
-                      selectedDayPredicate: (day) =>
-                          isSameDay(_selectedDay, day),
-                      locale: Localizations.localeOf(context).languageCode,
-                      calendarFormat: CalendarFormat.week,
-                      availableCalendarFormats: {
-                        CalendarFormat.week: t(context, 'calendar_week'),
-                        CalendarFormat.month: t(context, 'calendar_month'),
-                      },
-                      eventLoader: (day) {
-                        return MorningRitualService.hasEntryForDate(day)
-                            ? [true]
-                            : [];
-                      },
-                      onDaySelected: (selectedDay, focusedDay) {
-                        setState(() {
-                          _selectedDay = selectedDay;
-                          _focusedDay = focusedDay;
-                        });
-                      },
-                      onPageChanged: (focusedDay) {
-                        setState(() {
-                          _focusedDay = focusedDay;
-                        });
-                      },
-                      calendarStyle: CalendarStyle(
-                        todayDecoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.5),
-                          shape: BoxShape.circle,
-                        ),
-                        selectedDecoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        markerDecoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.secondary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
+                  DayCalendar(
+                    focusedDay: _focusedDay,
+                    selectedDay: _selectedDay,
+                    hasEntry: MorningRitualService.hasEntryForDate,
+                    onDaySelected: (selectedDay, focusedDay) {
+                      setState(() {
+                        _selectedDay = selectedDay;
+                        _focusedDay = focusedDay;
+                      });
+                    },
+                    onPageChanged: (focusedDay) {
+                      setState(() {
+                        _focusedDay = focusedDay;
+                      });
+                    },
                   ),
                 Expanded(
                   child: MorningRitualTodayTab(

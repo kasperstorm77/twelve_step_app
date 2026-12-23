@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 /// Service for managing app-wide settings like morning ritual auto-load
@@ -22,10 +22,7 @@ class AppSettingsService {
 
   /// The auto-load window a user with nothing saved sees.
   ///
-  /// This used to be 06:00 here and 05:00 in the catch-block fallback, in
-  /// `importFromSync` and in the General Settings UI, so the same user could be
-  /// shown two different "defaults" depending on which path read them first
-  /// (historic Phase 21). Every default now comes from these two constants — don't
+  /// Settings, restore and the General Settings page all read these two; don't
   /// inline an hour anywhere else.
   static const TimeOfDay defaultMorningStartTime = TimeOfDay(
     hour: 5,

@@ -2,7 +2,7 @@ import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twelvestepsapp/morning_ritual/services/alarm_sound.dart';
 
-/// `RitualItem.soundId` actually selects a sound (implementation plan P2.1).
+/// `RitualItem.soundId` actually selects a sound.
 ///
 /// The value has been persisted and synced for a long time, and the item editor
 /// has offered all four choices — but the runner played the system alarm

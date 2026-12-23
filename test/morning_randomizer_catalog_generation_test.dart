@@ -10,7 +10,7 @@ import '../tool/morning_randomizer_generator.dart';
 /// record snapshots the ID and the text, and the other app re-resolves that ID
 /// against its own copy. Nothing used to stop someone editing our asset by
 /// hand, and the only signal would have been a user seeing different words in
-/// each app (plan P3.4).
+/// each app.
 ///
 /// `emotional_sobriety_workshop_v1.json` is the `just_for_today` exercise
 /// lifted verbatim out of that app's real `workshop_exercises_v1.json` — not

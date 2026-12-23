@@ -4,9 +4,8 @@
 // not the widget's stale context. The analyzer cannot distinguish this case.
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_modular/flutter_modular.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../shared/services/locale_provider.dart';
 import '../shared/services/app_settings_service.dart';
@@ -16,6 +15,7 @@ import '../shared/services/backup_restore_service.dart';
 import '../shared/models/app_entry.dart';
 import '../shared/localizations.dart';
 import '../shared/app_identity.dart';
+import '../shared/utils/page_transitions.dart';
 import '../shared/utils/system_ui.dart';
 
 class AppWidget extends StatefulWidget {
@@ -234,14 +234,11 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       locale: _localeProvider.locale,
       supportedLocales: const [Locale('en'), Locale('da')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
         primarySwatch: Colors.blue,
+        pageTransitionsTheme: appPageTransitions,
         appBarTheme: const AppBarTheme(
           systemOverlayStyle: appSystemOverlayStyle,
         ),

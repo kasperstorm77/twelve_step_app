@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/morning_ritual_entry.dart';
 import '../services/morning_ritual_service.dart';
