@@ -14,7 +14,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | **Nice to have** | | | | |
 | [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
 | [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android | routine | cause proven |
-| [evening-test-flake](#evening-test-flake) | An unsteady test of the Evening Ritual form | all | routine | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -88,16 +87,6 @@ None.
   - **Root cause:** Android only. `getNextFireDateMatchingDateTimeComponents` in `flutter_local_notifications` 18 writes the moved hour, 03:30 for 02:30, as the new hour of the reminder. iOS repeats by calendar parts and has no fault.
   - **State:** cause proven. It cannot be corrected in this repository without a copy of the package.
   - **Next:** see whether a later version of the package has the fault; if it does, report it there.
-
-### evening-test-flake
-
-- [ ] **An unsteady test of the Evening Ritual form** (all, routine)
-  - **What:** "over midnight a new entry stays open and is saved on its own day" in `evening_ritual_form_test.dart` failed once in a full run on 2026-12-23, on `mounted` in `ScaffoldMessengerState.hideCurrentSnackBar`, after the test had completed. Alone it passed three times of three.
-  - **Why:** a red run that means nothing hides one that does.
-  - **Done when:**
-    - [ ] the file passes ten times in a row while the machine is busy
-  - **State:** seen once. Likely cause, not proven: the message about the saved entry gets its timer on the real clock, and on a slow machine it runs out while the test takes the page down. The assertion is only in debug builds.
-  - **Next:** let the test wait until the message is gone, and prove it under load.
 
 ### desktop-alarm-sound
 

@@ -25,6 +25,7 @@
 
 ## Done, newest first
 
+2026-12-23 | evening-test-flake | The Evening Ritual tests no longer fail on a busy machine: each step lets a message that ended run its last callback while the page is there; proven by forcing the delay | -
 2026-12-23 | evening-past-midnight | An Evening Ritual entry stays open over midnight and is saved on the day it was begun; then the page moves to today | -
 2026-12-23 | evening-drafts-kept | Unsaved text in Evening Ritual survives another tool, the List tab, a look at another day, midnight and a restore; the pencils wait while something is typed | -
 2026-12-23 | evening-delete-while-editing | Deleting the entry being changed closes the form; the question before a day is deleted counts the reflections and not the slider | -

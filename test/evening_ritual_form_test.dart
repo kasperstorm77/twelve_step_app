@@ -43,6 +43,9 @@ void main() {
       await writesDone([box()]);
     });
     await tester.pumpAndSettle();
+    // On a slow machine a message ends during the step. What it leaves for the
+    // real clock must run while the page is still there.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
   }
 
   Future<void> open(WidgetTester tester) async {
