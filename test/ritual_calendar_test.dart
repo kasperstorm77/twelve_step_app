@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:twelvestepsapp/evening_ritual/models/reflection_entry.dart';
 import 'package:twelvestepsapp/evening_ritual/pages/evening_ritual_home.dart';
 import 'package:twelvestepsapp/evening_ritual/pages/evening_ritual_list_tab.dart';
+import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
 import 'package:twelvestepsapp/morning_ritual/pages/morning_ritual_home.dart';
 
 import 'support/hive_test_harness.dart';
@@ -39,7 +42,15 @@ void main() {
   Future<void> act(WidgetTester tester, Future<void> Function() body) async {
     await tester.runAsync(() async {
       await body();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // A page writes while it is drawn, so it is drawn on the real clock too.
+      for (var round = 0; round < 3; round++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pumpAndSettle();
+      }
+      await writesDone([
+        Hive.box<ReflectionEntry>('reflections_box'),
+        Hive.box<MorningRitualEntry>('morning_ritual_entries'),
+      ]);
     });
     await tester.pumpAndSettle();
     // A page animation started above also ends on the real clock; until it
