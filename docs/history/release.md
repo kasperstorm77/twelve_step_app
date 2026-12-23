@@ -12,6 +12,7 @@
 #### App Store
 - DO: look at every picture on the page itself. The iPad ones were an empty screen with the question about notifications, and the count was right.
 - DO: send the description with its lines joined. Pasted from the document it broke in the middle of sentences.
+- DO: compare each picture's checksum with the file after an upload. The API gives the MD5, and a repeated or missing picture shows at once.
 - DO: check which build the pending version carries with `appstore-status.sh`. It once held build 108 while TestFlight had 112.
 - DO: write the store page's notes with `set-appstore-release-notes.sh`. The TestFlight upload does not, and the Danish page once showed English notes.
 - DO: write only to a version in preparation or sent back. A script that called everything but the live one open would have changed one in review.
@@ -27,10 +28,17 @@
 - DO NOT: raise `wakelock_plus` past 1.8.0 alone. 1.8.1 needs a newer `dbus` than `flutter_local_notifications` 18 takes, so both go together.
 
 #### Signing
+- DO: find out which sign-in client is in use from the key fingerprint. Google's "last used" date was the same day for every client, also for one that no code uses, and the names mislead.
 - DO: keep signing files in `local_files/`. The debug key there is the one registered with Google; with another, sign-in fails in debug builds.
 
 ## Done, newest first
 
+2026-12-23 | release-2.4.0 | 2.4.0 (119) is sent to both stores: Play production took it, Apple has it for review. The release build rang a reminder, signed in, backed up, restored and sounded a timer on the Samsung and the iPhone | b344c22
+2026-12-23 | app-store-submit | `submit-appstore-version.sh --yes` submitted 2.4.0 and read `WAITING_FOR_REVIEW` back | -
+2026-12-23 | picture-review | All 42 new pictures are in the stores; the 28 at Apple are read back in order and byte for byte | -
+2026-12-23 | ipad-pictures | The App Store version has seven real iPad pictures per language in place of the empty screens | -
+2026-12-23 | policy-review | The privacy policy is held against the code, the Android manifest and the packages; nothing left to correct | -
+2026-12-23 | google-keys | Two unused sign-in clients are deleted, the web one and an old debug one; sign-in, backup list and restore on the Samsung work without them | -
 2026-12-23 | store-review | Both store pages and all pictures are held against the app; all 42 pictures are taken again for the next version, and iOS is told that the app has Danish | -
 2026-12-23 | promotion-read-back | `promote-play-release.sh` reports a successful promotion as one; it always ended as failed | -
 2026-12-23 | testflight-notes | `upload-ipa-to-testflight.sh` refuses notes of another version and ends with 4 when Apple has the build but not its notes | -

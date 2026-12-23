@@ -8,14 +8,12 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
 | **Need to have** | | | | |
-| [policy-review](#policy-review) | Review the privacy policy before the next release | all | standard | open |
-| [picture-review](#picture-review) | Review the store pictures before the next release | Android, iOS | standard | open |
-| [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | waits for the owner |
+| [app-store-2-4-0](#app-store-2-4-0) | 2.4.0 at the stores' reviews | Android, iOS | standard | open |
+| [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | open |
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
-| [ipad-pictures](#ipad-pictures) | The iPad pictures on the App Store are empty | iOS | standard | built |
-| [app-store-submit](#app-store-submit) | Submit to App Review by script | iOS | standard | built |
 | **Nice to have** | | | | |
 | [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
+| [restore-message-language](#restore-message-language) | The message after a restore in the old language | all | routine | cause proven |
 | [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android | routine | cause proven |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
@@ -28,30 +26,16 @@ None.
 
 ## Need to have
 
-### policy-review
+### app-store-2-4-0
 
-- [ ] **Review the privacy policy before the next release** (all, standard)
-  - **What:** read <https://storm-ish.dk/twelve-steps/privacy.html> line by line against what the app stores, sends and asks for.
-  - **Why:** the owner's order of 2026-12-23. The release waits for it.
+- [ ] **2.4.0 at the stores' reviews** (Android, iOS, standard)
+  - **What:** version 2.4.0, build 119, is sent to both stores from commit `b344c22`, and customers get it when each store has approved it.
+  - **Why:** until then customers have 2.3.9.
   - **Done when:**
-    - [x] each claim is held against the code, the Android manifest and the iOS `Info.plist`, packages included
-    - [x] English and Danish say the same
-    - [x] the data answers in Play Console and App Store Connect agree with it
-    - [x] what is wrong is corrected on the page
-  - **State:** read again on 2026-12-23 against the code, the merged Android manifest and the packages' privacy files for 2.4.0. Nothing to correct after the two sentences of the same day. Both stores say that no data is collected; Google's own answer on Data safety allows that for a backup to the person's own Drive that the developer cannot read.
-  - **Next:** close with the release.
-
-### picture-review
-
-- [ ] **Review the store pictures before the next release** (Android, iOS, standard)
-  - **What:** hold every picture in both stores, both languages, phone and iPad, against the app that is released.
-  - **Why:** the owner's order of 2026-12-23. The release waits for it. The finished Morning Ritual and the buttons of a running one look different now.
-  - **Done when:**
-    - [x] each picture is looked at on the page itself
-    - [x] one that no longer matches is taken again, see [deployment.md](deployment.md#store-pictures)
-    - [ ] the new ones are in both stores
-  - **State:** all seven per language are taken again on 2026-12-23 for the App Store on iPhone and iPad and for Google Play, from the screens of the next version, and each is looked at. They are in `build/store_pictures`, which `flutter clean` deletes. Google Play shows the earlier ones, which are right for 2.3.9.
-  - **Next:** upload them with the release, not before. If a screen changes until then, take its picture again.
+    - [ ] the page on Google Play shows 2.4.0
+    - [ ] `appstore-status.sh` says `READY_FOR_SALE` for 2.4.0
+  - **State:** on 2026-12-23 Play production took build 119, while the public page still showed 2.3.9. Apple says `WAITING_FOR_REVIEW`; it goes on sale by itself after approval.
+  - **Next:** read both. If Apple sends it back, its reason becomes a bug, and the fix is a new build of 2.4.0.
 
 ### store-pages
 
@@ -63,10 +47,10 @@ None.
     - [x] Play: `publish-play-listing.sh --pictures build/store_pictures/play --remove en-GB/sevenInchScreenshots --remove en-GB/tenInchScreenshots --yes`, read back
     - [x] Play: the policy address, seen on both live pages on 2026-12-23
     - [x] App Store: the promotional text, read back
-    - [ ] Google's sign-in page showed no link to the policy: look in Google Cloud Console, Branding, and add it if it is missing
-    - [ ] App Store, with the next version: `publish-appstore-listing.sh --yes`, and the iPhone pictures in App Store Connect
-  - **State:** Google Play has the names, texts and pictures; the App Store has the promotional text.
-  - **Next:** see in Play Console, Publishing overview, that Google has approved the trader answer. The rest comes with the next App Store version. Whether "12 Trins App" is free on the App Store shows when it is saved there. If it is not, the Danish line on the policy page, which names both stores, must be corrected.
+    - [x] App Store: names, texts, policy address and pictures on version 2.4.0, read back
+    - [ ] Google's sign-in page links to the policy: the fields for home page and policy are empty in Google Cloud Console, Branding
+  - **State:** both stores have the names, texts and pictures; the App Store shows them once 2.4.0 is on sale. Apple took "12 Trins App" as the Danish name.
+  - **Next:** fill in Branding. Google asks for a home page too, and says that it must verify the page before people see it, so read what it asks for first. See in Play Console, Publishing overview, that Google has approved the trader answer.
 
 ### app-store-language
 
@@ -77,30 +61,7 @@ None.
     - [x] `CFBundleLocalizations` names `en` and `da`, and the app still opens in the language chosen in it
     - [ ] the page lists both languages after the next version
   - **State:** built, with a test that holds the list against the app's languages. Danish and English opened on an iPad set to English.
-  - **Next:** read the live page after the release. On a Danish iPhone, Apple's own windows in the app become Danish.
-
-### ipad-pictures
-
-- [ ] **The iPad pictures on the App Store are empty** (iOS, standard)
-  - **What:** all seven per language show a grey screen with the question about notifications.
-  - **Why:** a person with an iPad sees nothing of the app.
-  - **Done when:**
-    - [x] seven pictures per language from an iPad, 2752×2064, in `build/store_pictures/app-store-ipad`
-    - [ ] they are on the next version
-  - **State:** made again on 2026-12-23 from the screens of the next version, not uploaded.
-  - **Next:** upload them in App Store Connect with the next version, beside the iPhone pictures. `build/` is not in Git, so `flutter clean` deletes them; [deployment.md](deployment.md#store-pictures) says how to make them again.
-
-### app-store-submit
-
-- [ ] **Submit to App Review by script** (iOS, standard)
-  - **What:** `submit-appstore-version.sh` submits the prepared version once the owner has ordered the release.
-  - **Why:** it was the one step of a release done by hand in App Store Connect.
-  - **Done when:**
-    - [x] the dry run names the version, its build, notes and pictures, and refuses when one is missing
-    - [x] the `release` skill uses it
-    - [ ] `--yes` has submitted a version and read the state back
-  - **State:** built and tried against a made-up App Store; no version is waiting to be submitted.
-  - **Next:** the next release.
+  - **Next:** read the live page when 2.4.0 is on sale. On a Danish iPhone, Apple's own windows in the app become Danish.
 
 ## Nice to have
 
@@ -114,6 +75,17 @@ None.
     - [ ] stop, pause and skip cancel it
   - **State:** open. Android needs the exact-alarm permission for it, which [ADR-0008] leaves out, so it is a product choice.
   - **Next:** ask the owner whether an inexact ring, some minutes late, is worth having.
+
+### restore-message-language
+
+- [ ] **The message after a restore in the old language** (all, routine)
+  - **What:** a restore that changes the app from English to Danish shows "Restored: 2 inventory, …" in English on the Danish screen.
+  - **Why:** seen on both phones on 2026-12-23. It shows once, for some seconds.
+  - **Done when:**
+    - [ ] the message is in the language the screen has after the restore
+  - **Root cause:** the text is looked up before the screen has been drawn in the restored language.
+  - **State:** seen, not corrected.
+  - **Next:** build the text when it is shown.
 
 ### skipped-hour-reminder
 
