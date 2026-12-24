@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'drive_account.dart';
+import 'drive_auth_errors.dart';
 import 'drive_config.dart';
 import 'drive_crud_client.dart';
 
@@ -12,7 +13,9 @@ import 'drive_crud_client.dart';
 class MobileGoogleAuthService implements DriveAccount {
   // iOS needs the server's client id for access to Drive; Android does not.
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: ['email', driveScope],
+    // iOS always gets the address. Asked for by name it never counts as given,
+    // and Google's page would come at every sign-in.
+    scopes: [if (!Platform.isIOS) 'email', driveScope],
     serverClientId: Platform.isIOS
         ? '628217349107-2u1kqe686mqd9a2mncfs4hr9sgmq4f9k.apps.googleusercontent.com'
         : null,
@@ -20,6 +23,10 @@ class MobileGoogleAuthService implements DriveAccount {
 
   GoogleSignInAccount? _user;
   String? _accessToken;
+
+  /// Google's page is open. The app comes back from it before the person has
+  /// answered everything, and must not take up the account by itself then.
+  bool _asking = false;
 
   @override
   bool get isSignedIn => _user != null && _accessToken != null;
@@ -32,6 +39,7 @@ class MobileGoogleAuthService implements DriveAccount {
 
   @override
   Future<bool> signInSilently() async {
+    if (_asking) return false;
     try {
       return await _use(await _googleSignIn.signInSilently());
     } catch (e) {
@@ -40,8 +48,25 @@ class MobileGoogleAuthService implements DriveAccount {
     }
   }
 
+  /// Asks once more for Drive when the person went on without the tick for it.
   @override
-  Future<bool> signIn() async => _use(await _googleSignIn.signIn());
+  Future<bool> signIn() async {
+    _asking = true;
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account == null) return false;
+      if (!await _googleSignIn.requestScopes([driveScope])) {
+        throw const NoDriveAccessException();
+      }
+      return await _use(account);
+    } catch (e) {
+      // The next try then starts over. After a lost connection it need not.
+      if (isMissingDriveAccess(e)) await signOut();
+      rethrow;
+    } finally {
+      _asking = false;
+    }
+  }
 
   @override
   Future<void> signOut() async {

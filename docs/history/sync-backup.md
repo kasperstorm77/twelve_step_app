@@ -32,6 +32,7 @@
 
 ## Done, newest first
 
+2026-12-24 | drive-box-unticked | A sign-in without the tick for Drive on Google's page is asked for it once more, and else nobody is signed in and the message names the box. On both phones a signed-in person stays signed in after the update, and signing out, in and a backup work. The missing tick itself is proven by tests only, since the test account has given access | -
 2026-12-23 | restore-message-language | The messages of a restore are in the language the screen has after it; they showed once in the old one | -
 2026-12-23 | restore-hides-newer-data | A local backup or a JSON file brought in no longer hides what another device has put in Drive; the question comes first | -
 2026-12-23 | restore-and-upload-together | A restore and an upload wait for each other, so Drive and the device end with the same data | -

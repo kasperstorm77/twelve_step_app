@@ -19,6 +19,7 @@ String driveErrorText(BuildContext context, Object error) {
   if (_noConnection.any(text.contains)) {
     return t(context, 'drive_no_connection');
   }
+  if (isMissingDriveAccess(text)) return t(context, 'drive_no_access');
   if (text.contains('not authenticated') || isRecoverableAuthError(text)) {
     return t(context, 'drive_sign_in_again');
   }

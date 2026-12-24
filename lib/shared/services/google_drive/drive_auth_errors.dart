@@ -23,6 +23,29 @@
 /// is no good" belong here.
 library;
 
+/// The person signed in without the tick for Drive on Google's page.
+class NoDriveAccessException implements Exception {
+  const NoDriveAccessException();
+
+  @override
+  String toString() => 'insufficient_scope';
+}
+
+/// The account is fine, but the app has no access to its Drive.
+bool isMissingDriveAccess(Object error) {
+  final message = error.toString().toLowerCase();
+  return _noAccessMarkers.any(message.contains);
+}
+
+const _noAccessMarkers = <String>[
+  'insufficient_scope',
+  'insufficient authentication scopes',
+  'access_token_scope_insufficient',
+  // Android, instead of a token.
+  'failed_to_recover_auth',
+  'user_recoverable_auth',
+];
+
 /// Substrings that mean the credential is stale, revoked or wrongly scoped.
 ///
 /// Matched case-insensitively against the exception's `toString()`, because
