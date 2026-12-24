@@ -44,7 +44,7 @@ class NotificationsService {
       linux: linuxInit,
     );
 
-    await _plugin.initialize(initSettings);
+    await _plugin.initialize(settings: initSettings);
 
     _initialized = true;
   }
@@ -203,13 +203,11 @@ class NotificationsService {
     try {
       for (final MapEntry(key: id, value: weekday) in slots.entries) {
         await _plugin.zonedSchedule(
-          id,
-          notification.title,
-          notification.body,
-          _nextInstance(notification.timeMinutes, weekday),
-          _details(notification),
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
+          id: id,
+          title: notification.title,
+          body: notification.body,
+          scheduledDate: _nextInstance(notification.timeMinutes, weekday),
+          notificationDetails: _details(notification),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           matchDateTimeComponents: weekday == null
               ? DateTimeComponents.time
@@ -258,7 +256,7 @@ class NotificationsService {
     // After a reinstall the plugin's stored list can be stale, and it throws.
     try {
       for (final id in _pluginIdsOf(notification)) {
-        await _plugin.cancel(id);
+        await _plugin.cancel(id: id);
       }
     } catch (e) {
       if (kDebugMode) print('NotificationsService: cancelling failed: $e');
@@ -272,7 +270,7 @@ class NotificationsService {
     try {
       final listed = box.values.expand((n) => _slotsOf(n).keys).toSet();
       for (final pending in await _plugin.pendingNotificationRequests()) {
-        if (!listed.contains(pending.id)) await _plugin.cancel(pending.id);
+        if (!listed.contains(pending.id)) await _plugin.cancel(id: pending.id);
       }
     } catch (e) {
       if (kDebugMode) {

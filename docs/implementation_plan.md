@@ -14,7 +14,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
 | **Nice to have** | | | | |
 | [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
-| [skipped-hour-reminder](#skipped-hour-reminder) | A reminder in the hour the clock skips | Android | routine | cause proven |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -60,10 +59,10 @@ None.
     - [x] App Store: the promotional text, read back
     - [x] App Store: names, texts, policy address and pictures on version 2.4.0, read back
     - [x] Google's sign-in page links to the policy, seen on the page itself
-    - [ ] Google has approved the trader answer in Play Console
+    - [x] Google has approved the trader answer: published on 2026-12-23, read in Play Console
     - [ ] the App Store page shows it all once 2.4.0 is on sale
   - **State:** both stores have the names, texts and pictures; the App Store shows them once 2.4.0 is on sale. Apple took "12 Trins App" as the Danish name.
-  - **Next:** see in Play Console, Publishing overview, that Google has approved the trader answer, and read the App Store page when 2.4.0 is on sale.
+  - **Next:** read the App Store page when 2.4.0 is on sale.
 
 ### app-store-language
 
@@ -88,17 +87,6 @@ None.
     - [ ] stop, pause and skip cancel it
   - **State:** open. Android needs the exact-alarm permission for it, which [ADR-0008] leaves out, so it is a product choice.
   - **Next:** ask the owner whether an inexact ring, some minutes late, is worth having.
-
-### skipped-hour-reminder
-
-- [ ] **A reminder in the hour the clock skips** (Android, routine)
-  - **What:** a reminder between 02:00 and 03:00 does not ring on the night the clock goes forward, and after it rings at the next hour until the app is opened.
-  - **Why:** one reminder a year comes late; the hour is rare.
-  - **Done when:**
-    - [ ] the reminder has its own hour the day after, without the app being opened
-  - **Root cause:** Android only. `getNextFireDateMatchingDateTimeComponents` in `flutter_local_notifications` 18 writes the moved hour, 03:30 for 02:30, as the new hour of the reminder. iOS repeats by calendar parts and has no fault.
-  - **State:** cause proven. It cannot be corrected in this repository without a copy of the package.
-  - **Next:** see whether a later version of the package has the fault; if it does, report it there.
 
 ### desktop-alarm-sound
 

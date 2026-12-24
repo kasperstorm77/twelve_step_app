@@ -25,7 +25,8 @@
 #### Builds
 - DO: look at the bundle's own time and version after a build. A failed build left an old bundle that looked new.
 - DO: keep `gradle-wrapper.properties` in Git. It holds the Gradle version, and an ignored one leaves the next machine with a build that fails.
-- DO NOT: raise `wakelock_plus` past 1.8.0 alone. 1.8.1 needs a newer `dbus` than `flutter_local_notifications` 18 takes, so both go together.
+- DO NOT: raise `wakelock_plus` past 1.8.0 alone. 1.8.1 needs a newer `dbus`; `flutter_local_notifications` takes it from 22.3.2, not tried yet.
+- DO NOT: take `flutter_local_notifications` 23 without Android SDK 37. It compiles against it, and Flutter 3.50 gives 36.
 
 #### Signing
 - DO: find out which sign-in client is in use from the key fingerprint. Google's "last used" date was the same day for every client, also for one that no code uses, and the names mislead.

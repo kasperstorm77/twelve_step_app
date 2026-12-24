@@ -25,6 +25,7 @@
 
 ## Done, newest first
 
+2026-12-24 | skipped-hour-reminder | A reminder in the hour the clock skips has its own hour again the day after; `flutter_local_notifications` 22.3.3 corrects it. Its own rule, run on 2027-03-28: 18.0.1 stays at 03:30, 22.3.3 goes back to 02:30. On the Samsung a reminder set in 2.4.1 rang after the update, before the app was opened; on the iPhone one rang on time | -
 2026-12-23 | evening-test-flake | The tests of the Evening Ritual and of both calendars hold on a busy machine: a step draws the page on the real clock, waits for its writes, and lets a message that ended run its last callback | -
 2026-12-23 | evening-past-midnight | An Evening Ritual entry stays open over midnight and is saved on the day it was begun; then the page moves to today | -
 2026-12-23 | evening-drafts-kept | Unsaved text in Evening Ritual survives another tool, the List tab, a look at another day, midnight and a restore; the pencils wait while something is typed | -
