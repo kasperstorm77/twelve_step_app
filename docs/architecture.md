@@ -24,7 +24,7 @@ One `Person` per amend, in one of three willingness columns, Yes, No or Maybe, w
 
 An ordered list of ritual items: *timer* (a countdown that rings at the end) and *prayer* (a text to read). The Today tab runs them one by one and records each as completed or skipped; the finished day becomes one `MorningRitualEntry`. History and a week/month calendar show past days.
 
-- **Timer.** The time left is read from the clock, so it is right after the app was away; a timer that ended meanwhile rings when the app is back. Stop puts back the full time, Pause keeps it. The timer goes on behind History and Settings. The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. Desktop plays the system alert, and the item editor says so.
+- **Timer.** The time left is read from the clock, so it is right after the app was away; and the phone rings for one that ends while the app is away: when the app is hidden, [`timer_alarm.dart`](../lib/morning_ritual/services/timer_alarm.dart) leaves the end with it, for a receiver of our own on Android and as a one-time notification on iOS, and the app takes it back when it is opened [ADR-0011]. What the phone could not ring, the app rings then. Stop puts back the full time, Pause keeps it. The timer goes on behind History and Settings. The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. The sound ends after half a minute at the latest. Desktop plays the system alert, and the item editor says so.
 - **Draft.** A ritual in progress is kept in the `settings` box on this device only. It survives leaving the page and a restart on the same day. Steps are known by item id, so items can be moved or deleted during a ritual.
 - **Auto-load.** If enabled, the app opens Morning Ritual once per calendar day inside a time window (default 05:00 to 09:00, start included, end excluded). `main.dart` decides after the Drive check, `AppWidget` again on resume.
 - **Day change.** A ritual belongs to the day it was started on. When the app comes back on a new day, an unfinished one is dropped, without ringing, if the app was away for an hour or more and its timer no longer runs, and the calendar moves to today if the page chose the day itself ([`selected_day_rollover.dart`](../lib/shared/utils/selected_day_rollover.dart)).
@@ -204,7 +204,7 @@ The Drive scope is `drive.appdata`: the app sees only its own folder. Both kinds
 
 ### 4.1 Phones
 
-[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `email` and `drive.appdata`. It is the only instance; the button and the silent sign-in share it.
+[`MobileGoogleAuthService`](../lib/shared/services/google_drive/mobile_google_auth_service.dart) uses `google_sign_in` with `drive.appdata`, on Android also `email`. It is the only instance; the button and the silent sign-in share it. A person can sign in without the tick for Drive on Google's page: the app then asks once more, and without it nobody is signed in and the message names the box.
 
 ### 4.2 Desktop
 
@@ -233,7 +233,7 @@ main.dart   Hive, 17 adapters, boxes, reminders, migrations, auto-load decision;
 
 ## 7. What the app leaves out
 
-No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, no `MANAGE_EXTERNAL_STORAGE`, no exact alarms, no billing, no automatic merge between devices, no languages beyond English and Danish. The records in [section 10](#10-decisions) say why.
+No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, no `MANAGE_EXTERNAL_STORAGE`, no exact alarms for reminders, no billing, no automatic merge between devices, no languages beyond English and Danish. The records in [section 10](#10-decisions) say why.
 
 ## 8. Layers
 
@@ -272,5 +272,6 @@ No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, 
 | [ADR-0008](decisions/ADR-0008-inexact-reminders.md) | Reminders are inexact |
 | [ADR-0009](decisions/ADR-0009-one-name-and-no-fellowship.md) | One app name, a Danish one in the stores, and the fellowship is never named |
 | [ADR-0010](decisions/ADR-0010-play-production-is-a-promotion.md) | Play production is a promotion of an uploaded build |
+| [ADR-0011](decisions/ADR-0011-ritual-timer-on-a-locked-phone.md) | The phone rings the ritual timer when the app is away |
 
 Smaller decisions of the owner are in [owner-orders.md](decisions/owner-orders.md).

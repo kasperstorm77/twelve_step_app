@@ -92,6 +92,7 @@ android/app/src/*
 !android/app/src/main/
 android/app/src/main/*
 !android/app/src/main/AndroidManifest.xml
+!android/app/src/main/kotlin/
 
 # iOS - track essential config files (no secrets)
 ios/*

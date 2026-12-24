@@ -39,7 +39,9 @@ The Play service account needs three permissions for this app, in Play Console u
 
 ## Android build
 
-`scripts/build-aab.sh` builds the bundle and checks that the release key signed it. The release build is shrunk with R8 (keep rules in `android/app/proguard-rules.pro`), and the upload script sends its `mapping.txt` along, so Play can read crash reports. The manifest removes `MANAGE_EXTERNAL_STORAGE`, `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM`, which packages could bring in.
+`scripts/build-aab.sh` builds the bundle and checks that the release key signed it. The release build is shrunk with R8 (keep rules in `android/app/proguard-rules.pro`), and the upload script sends its `mapping.txt` along, so Play can read crash reports. The manifest removes `MANAGE_EXTERNAL_STORAGE` and `USE_EXACT_ALARM`, which packages could bring in, and asks for `SCHEDULE_EXACT_ALARM` [ADR-0011].
+
+We upload with our own release key, and Google Play signs what people get with a key Google holds. The owner chose to keep it so. The app is in production, so only Play's "Upgrade key" could bring our own key, and Android 12 and older would not get it.
 
 ## iOS build
 

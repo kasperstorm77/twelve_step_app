@@ -12,8 +12,8 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 to the App Store after 2.4.0 | Android, iOS | standard | open |
 | [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | open |
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
+| [policy-alarm-permission](#policy-alarm-permission) | The privacy policy names the alarm permission | Android | routine | open |
 | **Nice to have** | | | | |
-| [timer-while-suspended](#timer-while-suspended) | A ritual timer that rings while the app is closed | Android, iOS | standard | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -75,18 +75,17 @@ None.
   - **State:** built, with a test that holds the list against the app's languages. Danish and English opened on an iPad set to English.
   - **Next:** read the live page when 2.4.0 is on sale. On a Danish iPhone, Apple's own windows in the app become Danish.
 
-## Nice to have
+### policy-alarm-permission
 
-### timer-while-suspended
-
-- [ ] **A ritual timer that rings while the app is closed** (Android, iOS, standard)
-  - **What:** a timer rings only while the app is on the screen. When the phone is locked by hand, it rings when the app is opened again.
-  - **Why:** someone who meditates with the phone locked does not hear the end.
+- [ ] **The privacy policy names the alarm permission** (Android, routine)
+  - **What:** the page lists notifications, vibration and starting after a restart, but not "Alarms & reminders", which the next version asks for.
+  - **Why:** the policy must name each permission the released app has.
   - **Done when:**
-    - [ ] a timer that ends while the app is suspended rings, on both phones
-    - [ ] stop, pause and skip cancel it
-  - **State:** open. Android needs the exact-alarm permission for it, which [ADR-0008] leaves out, so it is a product choice.
-  - **Next:** ask the owner whether an inexact ring, some minutes late, is worth having.
+    - [ ] the page names it in English and Danish before the version with [ADR-0011] is released
+  - **State:** open. The released 2.4.1 does not have the permission, so the page is right today.
+  - **Next:** add the line in step 2 of the `release` skill, on the owner's order for the release.
+
+## Nice to have
 
 ### desktop-alarm-sound
 

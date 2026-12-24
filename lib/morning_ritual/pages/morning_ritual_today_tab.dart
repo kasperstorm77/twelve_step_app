@@ -11,6 +11,7 @@ import '../models/morning_ritual_entry.dart';
 import '../services/alarm_sound.dart';
 import '../services/morning_randomizer_source.dart';
 import '../services/morning_ritual_service.dart';
+import '../services/timer_alarm.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/platform_helper.dart';
 import '../../shared/utils/selected_day_rollover.dart';
@@ -40,7 +41,7 @@ class MorningRitualTodayTab extends StatefulWidget {
 /// A ritual belongs to the day it was started on, [MorningRitualTodayTab]'s
 /// `selectedDate`, also when it is finished after midnight.
 class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   // Ritual state
   bool _ritualStarted = false;
   List<RitualItem> _ritualItems = [];
@@ -66,10 +67,17 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
   bool _timerPaused = false;
   bool get _timerRunning => _timerEnd != null;
 
+  /// Set while the phone rings for the timer, because the app is away. Tells
+  /// whether the phone took it.
+  Future<bool>? _handedOver;
+
   /// Counts the alarms and their ends, so that a vibration under way notices
   /// that it is over.
   int _alarmTurn = 0;
   bool _alarmOn = false;
+
+  /// Ends the sound: many alarm sounds repeat without end.
+  Timer? _alarmEnd;
 
   /// One object, because every `listenable()` is a new one and only the one
   /// that was listened to can be left again.
@@ -90,6 +98,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     // away / switching apps / restarting the app).
     _maybeRestoreProgress();
     _boxes.addListener(_onBoxesChanged);
+    WidgetsBinding.instance.addObserver(this);
     _loadReadings();
   }
 
@@ -117,6 +126,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _releaseTimer();
     _stopAlarm();
     _boxes.removeListener(_onBoxesChanged);
@@ -164,9 +174,59 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     widget.onRitualStartedChanged?.call(false);
   }
 
-  /// Lets go of the timer and lets the screen sleep again. Every way out of a
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden && _timerRunning) _handOver();
+    if (state == AppLifecycleState.resumed) _takeBack();
+  }
+
+  /// Leaves the running timer with the phone. The ticks may go on for a while,
+  /// but the end is the phone's to ring.
+  Future<void> _handOver() async {
+    if (_handedOver != null) return;
+    final handedOver = _handedOver = TimerAlarm.set(
+      context,
+      _currentItem!,
+      _timerEnd!,
+    );
+    if (await handedOver || _handedOver != handedOver) return;
+    _endHandOver(rang: false);
+  }
+
+  Future<void> _takeBack() async {
+    final handedOver = _handedOver;
+    if (handedOver == null || !await handedOver) return;
+    final rang = await TimerAlarm.takeBack();
+    if (_handedOver != handedOver) return;
+    _endHandOver(rang: rang);
+    // Locked again before the phone had answered.
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_timerRunning &&
+        (state == AppLifecycleState.hidden ||
+            state == AppLifecycleState.paused)) {
+      _handOver();
+    }
+  }
+
+  void _endHandOver({required bool rang}) {
+    if (_timerRunning) _readClock();
+    _handedOver = null;
+    if (_remainingSeconds == 0 && !rang) _playAlarm();
+  }
+
+  /// Lets go of the timer, also of the phone's alarm for it. Every way out of a
   /// running timer goes through here.
   void _releaseTimer() {
+    _stopCounting();
+    final handedOver = _handedOver;
+    _handedOver = null;
+    handedOver?.then((taken) {
+      if (taken) TimerAlarm.takeBack();
+    });
+  }
+
+  /// Lets the screen sleep again.
+  void _stopCounting() {
     _timer?.cancel();
     _timer = null;
     _timerEnd = null;
@@ -175,12 +235,13 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
   }
 
   /// Silence the timer-end alarm. Called when the user moves on from an item
-  /// (complete/skip/previous/start over) or leaves the page, so the alarm
-  /// plays to its natural end otherwise instead of being cut off mid-sound.
+  /// (complete/skip/previous/start over) or leaves the page, and after half a
+  /// minute.
   void _stopAlarm() {
     if (!_alarmOn) return;
     _alarmOn = false;
     _alarmTurn++;
+    _alarmEnd?.cancel();
     // A desktop has neither plugin.
     FlutterRingtonePlayer().stop().ignore();
     Vibration.cancel().ignore();
@@ -366,7 +427,11 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     widget.onRitualStartedChanged?.call(true);
 
     await _ensureRandomizerSelections();
-    if (mounted) _saveProgress();
+    if (!mounted) return;
+    _saveProgress();
+    if (_ritualItems.any((item) => item.type == RitualItemType.timer)) {
+      await TimerAlarm.askForExactTime(context);
+    }
   }
 
   /// Puts the timer of the current step at its full time.
@@ -397,9 +462,10 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
       } else {
         _remainingSeconds = max(0, left.round());
       }
-      if (_remainingSeconds == 0) _releaseTimer();
+      if (_remainingSeconds == 0) _stopCounting();
     });
-    if (_remainingSeconds == 0) _playAlarm();
+    if (_remainingSeconds > 0) return;
+    _handedOver == null ? _playAlarm() : TimerAlarm.ringIfLate();
   }
 
   void _pauseTimer() {
@@ -416,6 +482,8 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
   Future<void> _playAlarm() async {
     final turn = ++_alarmTurn;
     _alarmOn = true;
+    _alarmEnd?.cancel();
+    _alarmEnd = Timer(const Duration(seconds: 30), _stopAlarm);
     final item = _currentItem;
     final vibrateEnabled = item?.vibrateEnabled ?? true;
     final soundEnabled = item?.soundEnabled ?? true;
@@ -431,9 +499,8 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
         try {
           // Use flutter_ringtone_player to play the chosen system sound.
           // This works reliably on both Android and iOS.
-          // `looping: false` lets the alarm tone play once to its natural end —
-          // we deliberately do NOT force-stop it after a fixed delay, which used
-          // to truncate the sound. It is silenced by `_stopAlarm()` when the
+          // `looping: false` does not end a tone that repeats by itself;
+          // `_alarmEnd` does. `_stopAlarm()` silences it before that when the
           // user advances to the next item or leaves the page (see dispose).
           await FlutterRingtonePlayer().play(
             android: sound.android,

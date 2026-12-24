@@ -17,6 +17,7 @@ import 'evening_ritual/models/reflection_entry.dart';
 import 'morning_ritual/models/ritual_item.dart';
 import 'morning_ritual/models/morning_ritual_entry.dart';
 import 'morning_ritual/services/morning_ritual_service.dart';
+import 'morning_ritual/services/timer_alarm.dart';
 import 'gratitude/models/gratitude_entry.dart';
 import 'agnosticism/models/barrier_power_pair.dart';
 import 'shared/services/all_apps_drive_service.dart';
@@ -143,6 +144,9 @@ void main() async {
   } catch (e) {
     if (kDebugMode) print('startup: Notifications init failed: $e');
   }
+
+  // A timer ends with the app that ran it, and so does its alarm.
+  await timed('TimerAlarm.takeBack', TimerAlarm.takeBack);
 
   // Migration: Assign order values to existing entries (runs once, also called after restore)
   await timed(

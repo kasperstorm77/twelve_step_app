@@ -5,7 +5,9 @@
 #### Running a ritual
 - DO: draw only a missing reading. Resume, previous and start over must show the day's own.
 - DO: draw after the first frame. `initState` cannot read the language from the context.
-- DO NOT: stop the alarm after a fixed time. It cut the sound off; the sound is finite and stops by itself or when the person goes on.
+- DO: end the alarm after half a minute, never sooner. An early stop cut the sound off, and without one the Samsung's alarm sound went on for more than a minute.
+- DO NOT: ring a timer on Android with a notification's sound. A phone on silent keeps it back, also on a channel with the alarm sound.
+- DO NOT: stop the Android alarm with a delete intent. The broadcast waits until the one that rings is finished, so the ringing one looks whether its message is still shown.
 - DO: let only the alarm choice use the alarm stream. The quiet sounds would play at full alarm volume.
 - DO: read the time left from the clock. Ticks stop while the phone sleeps, and the timer ran late.
 - DO: know a step by its item id. By position, a step moved or deleted in Settings made the ritual repeat or skip one.
@@ -24,6 +26,7 @@
 
 ## Done, newest first
 
+2026-12-24 | timer-while-suspended | The phone rings a ritual timer that ends while the app is away [ADR-0011], and every alarm ends after half a minute. Samsung: on time with the screen off, on silent, with the app stopped and without the permission; a swipe or opening the app stops it. iPhone: the message on time with the app away, none after Stop; it stood on silent, so its sound was not heard | -
 2026-12-23 | timer-by-clock | The timer follows the clock, also when that is set back and behind History, Settings and other apps; one that ended meanwhile rings when the app is back | -
 2026-12-23 | stop-and-pause | Stop puts back the full time and Pause keeps it; Start is off at 00:00 | -
 2026-12-23 | ritual-past-midnight | A ritual is saved on the day it was started; an unfinished one from an earlier day is dropped when the app comes back after an hour or more, not after a look at a message | -

@@ -54,11 +54,18 @@ days saved as `MorningRitualEntry`. See
   `completed`. Wake-lock is held **only** while a timer actively counts: every
   way out of a running timer goes through `_releaseTimer`.
 - **The time left comes from the clock** (`_timerEnd`), not from counted ticks:
-  they stop while the phone sleeps. A timer that ended meanwhile rings when the
-  app is back. Stop puts back the full time, Pause keeps it.
-- **The timer-end alarm plays to its natural end** (`looping: false`) —
-  never force-stop it after a fixed delay. It is silenced by `_stopAlarm()` when the user advances
-  (complete/skip/previous/start over) or leaves the page (`dispose`), which also ends the vibration.
+  they stop while the phone sleeps. Stop puts back the full time, Pause keeps it.
+- **While the app is hidden, the phone rings** (`services/timer_alarm.dart`,
+  `_handedOver`). The ticks may go on, but must not ring too. On resume
+  `_takeBack` rings only what the phone did not. On Android the ring is
+  `TimerAlarm.kt`, not a notification sound, which a phone on silent keeps
+  back. `_readClock` ends a timer with `_stopCounting`, not `_releaseTimer`,
+  which would take the alarm away just before it rings.
+- **The timer-end alarm ends after 30 seconds** (`_alarmEnd`, `LONGEST`):
+  `looping: false` does not end the many alarm sounds that repeat by
+  themselves. Never cut it shorter. Before that `_stopAlarm()` silences it and
+  the vibration when the user advances (complete/skip/previous/start over) or
+  leaves the page (`dispose`).
 - **`soundId` selects the sound**, resolved by `services/alarm_sound.dart`
   (default / notification / alarm / ringtone). Only the alarm choice passes
   `asAlarm: true` — routing the quiet options through the alarm stream would

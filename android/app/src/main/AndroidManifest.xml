@@ -4,10 +4,11 @@
     <!-- Remove MANAGE_EXTERNAL_STORAGE that some plugins might add -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove"/>
     
-    <!-- Remove exact alarm permissions - app is not primarily an alarm clock -->
-    <!-- Using inexact alarms instead (acceptable for reminder notifications) -->
+    <!-- The ritual timer rings to the minute on a locked phone, if the person
+         allows it. Reminders do not need it. USE_EXACT_ALARM is for alarm
+         clocks, so no plugin may bring it in. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"/>
     
     <!-- Required for Google Drive sync -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -50,6 +51,9 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <receiver
+            android:name=".TimerAlarm"
+            android:exported="false" />
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />

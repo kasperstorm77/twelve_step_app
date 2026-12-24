@@ -73,6 +73,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'keep_local': 'Keep Local',
     'sync_failed': 'Sync failed',
     'drive_sign_in_again': 'Please sign in with Google again',
+    'drive_no_access':
+        'The app has no access to Google Drive. Sign out, sign in again and tick the box for Google Drive on Google\'s page.',
     'drive_no_connection': 'No connection to Google Drive',
     'sync_off': 'Sync is off',
     'newer_data_available': 'Newer Data Available',
@@ -199,6 +201,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'lang_english': 'English',
     'lang_danish': 'Dansk',
     'yes': 'Yes',
+    'allow': 'Allow',
+    'not_now': 'Not now',
     'no': 'No',
     'morning_ritual_timer_early_complete_title': 'Are you sure?',
     'morning_ritual_timer_early_complete_message':
@@ -421,6 +425,10 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_ritual_timer_pause': 'Pause',
     'morning_ritual_timer_resume': 'Resume',
     'morning_ritual_timer_stop': 'Stop',
+    'morning_ritual_timer_done': 'The timer is done',
+    'morning_ritual_exact_alarm_title': 'Ring on time when locked?',
+    'morning_ritual_exact_alarm_message':
+        'When the phone is locked, Android may let a timer ring some minutes late. To hear it on time, turn on "Alarms & reminders" for 12 Steps App on the next screen.',
     'morning_ritual_skip': 'Skip',
     'morning_ritual_complete': 'Complete',
     'morning_ritual_completed': 'Morning ritual completed!',
@@ -453,7 +461,7 @@ final Map<String, Map<String, String>> localizedValues = {
         'A morning practice you build yourself and then run step by step, so it happens the same way each day without having to remember the order.',
     'help_morning_ritual_items_title': 'Timers and Readings',
     'help_morning_ritual_items':
-        'Build your ritual from two kinds of item:\n• Timer - counts down for meditation or silent prayer and rings at the end. You choose the sound and whether it vibrates.\n• Prayer - text you read. Paste in whatever you use.\n\nA prayer item can instead draw a "Just for Today" reading, which picks one of ten each morning. Drag items into the order you want them.',
+        'Build your ritual from two kinds of item:\n• Timer - counts down for meditation or silent prayer and rings at the end. You choose the sound and whether it vibrates. It rings for up to half a minute, on a locked phone too. An iPhone does so only if the app may send notifications with sound: it uses its own notification sound and vibration, and stays quiet in silent mode or a Focus; a timer without sound waits there until you open the app. On Android 12 and later it is on time when "Alarms & reminders" is on for the app in the phone\'s settings, and may otherwise be some minutes late.\n• Prayer - text you read. Paste in whatever you use.\n\nA prayer item can instead draw a "Just for Today" reading, which picks one of ten each morning. Drag items into the order you want them.',
     'help_morning_ritual_practice_title': 'Daily Practice',
     'help_morning_ritual_practice':
         'Start from the Today tab and work through the items, completing or skipping each one; you can also step back. The calendar marks the days you finished, and History shows what you did and any reading you were given.',
@@ -634,6 +642,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'keep_local': 'Behold Lokal',
     'sync_failed': 'Synkronisering fejlede',
     'drive_sign_in_again': 'Log ind med Google igen',
+    'drive_no_access':
+        'Appen har ikke adgang til Google Drive. Log ud, log ind igen, og sæt kryds i feltet for Google Drive på Googles side.',
     'drive_no_connection': 'Ingen forbindelse til Google Drive',
     'sync_off': 'Synkronisering er slået fra',
     'newer_data_available': 'Nyere Data Tilgængelig',
@@ -760,6 +770,8 @@ final Map<String, Map<String, String>> localizedValues = {
     'lang_english': 'English',
     'lang_danish': 'Dansk',
     'yes': 'Ja',
+    'allow': 'Tillad',
+    'not_now': 'Ikke nu',
     'no': 'Nej',
     'morning_ritual_timer_early_complete_title': 'Er du sikker?',
     'morning_ritual_timer_early_complete_message':
@@ -989,6 +1001,11 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_ritual_timer_pause': 'Pause',
     'morning_ritual_timer_resume': 'Genoptag',
     'morning_ritual_timer_stop': 'Stop',
+    'morning_ritual_timer_done': 'Timeren er færdig',
+    'morning_ritual_exact_alarm_title':
+        'Ring til tiden, når telefonen er låst?',
+    'morning_ritual_exact_alarm_message':
+        'Når telefonen er låst, kan Android lade en timer ringe nogle minutter for sent. Slå "Alarmer og påmindelser" til for 12 Steps App på næste skærm for at høre den til tiden.',
     'morning_ritual_skip': 'Spring over',
     'morning_ritual_complete': 'Fuldfør',
     'morning_ritual_completed': 'Morgenritual fuldført!',
@@ -1021,7 +1038,7 @@ final Map<String, Map<String, String>> localizedValues = {
         'En morgenpraksis, du selv bygger og derefter kører trin for trin, så den sker på samme måde hver dag uden at du skal huske rækkefølgen.',
     'help_morning_ritual_items_title': 'Timere og læsninger',
     'help_morning_ritual_items':
-        'Byg dit ritual af to slags elementer:\n• Timer - tæller ned til meditation eller stille bøn og ringer til sidst. Du vælger lyden, og om den skal vibrere.\n• Bøn - tekst du læser. Indsæt det, du bruger.\n\nEt bøn-element kan i stedet trække en "Just for Today"-læsning, som vælger én ud af ti hver morgen. Træk elementerne i den rækkefølge, du vil have dem.',
+        'Byg dit ritual af to slags elementer:\n• Timer - tæller ned til meditation eller stille bøn og ringer til sidst. Du vælger lyden, og om den skal vibrere. Den ringer i op til et halvt minut, også på en låst telefon. En iPhone gør det kun, hvis appen må sende notifikationer med lyd: den bruger sin egen notifikationslyd og vibration og er stille på lydløs eller i Fokus; en timer uden lyd venter dér, til du åbner appen. På Android 12 og nyere ringer den til tiden, når "Alarmer og påmindelser" er slået til for appen i telefonens indstillinger, og ellers måske nogle minutter for sent.\n• Bøn - tekst du læser. Indsæt det, du bruger.\n\nEt bøn-element kan i stedet trække en "Just for Today"-læsning, som vælger én ud af ti hver morgen. Træk elementerne i den rækkefølge, du vil have dem.',
     'help_morning_ritual_practice_title': 'Daglig Praksis',
     'help_morning_ritual_practice':
         'Start fra fanen I dag og gå elementerne igennem, og fuldfør eller spring hvert enkelt over; du kan også gå tilbage. Kalenderen markerer de dage, du gennemførte, og Historik viser hvad du gjorde og den læsning, du fik.',

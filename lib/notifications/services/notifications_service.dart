@@ -19,6 +19,9 @@ class NotificationsService {
       FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
 
+  /// The id of the ritual timer's alarm on iOS. Reminders count from 0 up.
+  static const _timerAlarmId = -1;
+
   /// The clock, so that a test can stand on the day before a change of the hour.
   @visibleForTesting
   static DateTime Function() now = DateTime.now;
@@ -268,7 +271,10 @@ class NotificationsService {
   /// ring on, and the person could not see or delete it.
   static Future<void> _cancelUnlisted() async {
     try {
-      final listed = box.values.expand((n) => _slotsOf(n).keys).toSet();
+      final listed = {
+        _timerAlarmId,
+        for (final notification in box.values) ..._slotsOf(notification).keys,
+      };
       for (final pending in await _plugin.pendingNotificationRequests()) {
         if (!listed.contains(pending.id)) await _plugin.cancel(id: pending.id);
       }
@@ -308,6 +314,82 @@ class NotificationsService {
     await cancel(notification);
     await box.delete(notification.id);
     _triggerSync();
+  }
+
+  static AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  /// Has an iPhone ring once at [end], for a ritual timer that ends while the
+  /// app is away. False when the person does not allow it.
+  static Future<bool> setTimerAlarm({
+    required DateTime end,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final allowed = await _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.checkPermissions();
+      if (allowed == null || !allowed.isEnabled || !allowed.isSoundEnabled) {
+        return false;
+      }
+      await initialize();
+      await _plugin.zonedSchedule(
+        id: _timerAlarmId,
+        title: title,
+        body: body,
+        // Not the local time, which comes twice when the clock is set back.
+        scheduledDate: tz.TZDateTime.from(end, tz.UTC),
+        notificationDetails: const NotificationDetails(
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
+        ),
+        // Asked for on every platform, used on Android only.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+      return true;
+    } catch (e) {
+      if (kDebugMode) print('NotificationsService: no timer alarm: $e');
+      return false;
+    }
+  }
+
+  /// Takes the timer's alarm from the iPhone, also one that is shown. True when
+  /// it has rung.
+  static Future<bool> takeTimerAlarmBack() async {
+    try {
+      final waiting = await _plugin.pendingNotificationRequests();
+      await _plugin.cancel(id: _timerAlarmId);
+      return !waiting.any((request) => request.id == _timerAlarmId);
+    } catch (e) {
+      if (kDebugMode) print('NotificationsService: timer alarm not taken: $e');
+      return false;
+    }
+  }
+
+  /// Whether the phone rings a timer to the minute. Android asks the person.
+  static Future<bool> mayRingOnTime() async {
+    try {
+      return await _android?.canScheduleExactNotifications() ?? true;
+    } catch (e) {
+      if (kDebugMode) print('NotificationsService: exact alarms unknown: $e');
+      return true;
+    }
+  }
+
+  /// Opens the phone's setting for it.
+  static Future<void> requestRingOnTime() async {
+    try {
+      await _android?.requestExactAlarmsPermission();
+    } catch (e) {
+      if (kDebugMode) print('NotificationsService: no alarm setting: $e');
+    }
   }
 
   static void _triggerSync() =>

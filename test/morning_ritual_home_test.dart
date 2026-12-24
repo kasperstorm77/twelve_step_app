@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -25,6 +26,14 @@ void main() {
   late int alarms;
   late List<String> vibration;
 
+  // What the phone holds and allows: the alarm the app left with it, whether it
+  // takes one, and whether it may ring to the minute.
+  late Map<dynamic, dynamic>? phoneAlarm;
+  late bool takesAlarms;
+  late bool mayBeExact;
+  late int asked;
+  late int rungNow;
+
   RitualItem prayer(String id, int order) => RitualItem(
     id: id,
     name: 'Prayer $id',
@@ -44,12 +53,20 @@ void main() {
   Box<MorningRitualEntry> entries() =>
       Hive.box<MorningRitualEntry>('morning_ritual_entries');
 
-  setUpAll(initializeDateFormatting);
+  setUpAll(() async {
+    await initializeDateFormatting();
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+  });
   setUp(() async {
     now = DateTime(2026, 12, 22, 7);
     awake = false;
     alarms = 0;
     vibration = [];
+    phoneAlarm = null;
+    takesAlarms = true;
+    mayBeExact = true;
+    asked = 0;
+    rungNow = 0;
     TestWidgetsFlutterBinding.ensureInitialized();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       ..setMockMethodCallHandler(
@@ -62,6 +79,42 @@ void main() {
         vibration.add(call.method);
         return call.method == 'hasVibrator' ? true : null;
       })
+      ..setMockMethodCallHandler(
+        const MethodChannel('dexterous.com/flutter/local_notifications'),
+        (call) async {
+          switch (call.method) {
+            case 'initialize':
+              return true;
+            case 'canScheduleExactNotifications':
+              return mayBeExact;
+            case 'requestExactAlarmsPermission':
+              asked++;
+              return mayBeExact = true;
+          }
+          return null;
+        },
+      )
+      // As TimerAlarm.kt does it.
+      ..setMockMethodCallHandler(
+        const MethodChannel('dk.stormstyrken.twelvestepsapp/timer_alarm'),
+        (call) async {
+          switch (call.method) {
+            case 'set':
+              if (!takesAlarms) throw PlatformException(code: 'refused');
+              phoneAlarm = call.arguments as Map;
+              return null;
+            case 'ringNow':
+              phoneAlarm = null;
+              rungNow++;
+              return null;
+            case 'takeBack':
+              final rang = phoneAlarm == null;
+              phoneAlarm = null;
+              return rang;
+          }
+          throw MissingPluginException(call.method);
+        },
+      )
       // The tests run on a desktop, where the alarm is the system's alert.
       ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'SystemSound.play' &&
@@ -150,25 +203,33 @@ void main() {
   Future<void> close(WidgetTester tester) =>
       act(tester, () => tester.pumpWidget(const MaterialApp()));
 
-  /// The app is left now, and comes back [at] that time.
-  Future<void> comeBack(WidgetTester tester, {required DateTime at}) =>
-      act(tester, () async {
-        for (final state in [
-          AppLifecycleState.inactive,
-          AppLifecycleState.hidden,
-          AppLifecycleState.paused,
-        ]) {
-          tester.binding.handleAppLifecycleStateChanged(state);
-        }
-        now = at;
-        for (final state in [
-          AppLifecycleState.hidden,
-          AppLifecycleState.inactive,
-          AppLifecycleState.resumed,
-        ]) {
-          tester.binding.handleAppLifecycleStateChanged(state);
-        }
-      });
+  /// The phone is locked, or another app opened.
+  Future<void> leave(WidgetTester tester) => act(tester, () async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+  });
+
+  /// The app was left, and comes back [at] that time.
+  Future<void> comeBack(WidgetTester tester, {required DateTime at}) async {
+    if (tester.binding.lifecycleState != AppLifecycleState.paused) {
+      await leave(tester);
+    }
+    await act(tester, () async {
+      now = at;
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    });
+  }
 
   Future<void> goToTab(WidgetTester tester, int index) => act(
     tester,
@@ -454,6 +515,19 @@ void main() {
       expect(done.actualDurationSeconds, 600);
     });
 
+    testWidgets('ends its alarm by itself', (tester) async {
+      await open(tester, [timer(0)]);
+      await press(tester, 'Start Ritual');
+      await pressTimer(tester, 'Start');
+      await pass(tester, const Duration(minutes: 10));
+      expect(alarms, 1);
+      await tester.pump(const Duration(seconds: 25));
+      expect(vibration, isNot(contains('cancel')));
+      await tester.pump(const Duration(seconds: 6));
+      expect(vibration, contains('cancel'), reason: 'some sounds never end');
+      await close(tester);
+    });
+
     testWidgets('goes on when the clock is set back', (tester) async {
       await open(tester, [timer(0)]);
       await press(tester, 'Start Ritual');
@@ -524,5 +598,182 @@ void main() {
         await close(tester);
       });
     }
+  });
+
+  group('a timer on a locked phone', () {
+    late DateTime end;
+    setUp(() {
+      // The plugin takes no time that is over on the real clock.
+      final today = DateTime.now();
+      now = DateTime(today.year, today.month, today.day + 1, 7);
+      end = now.add(const Duration(minutes: 10));
+    });
+
+    Future<void> startAndLock(WidgetTester tester) async {
+      await open(tester, [timer(0), prayer('b', 1)]);
+      await press(tester, 'Start Ritual');
+      await pressTimer(tester, 'Start');
+      await leave(tester);
+    }
+
+    testWidgets('is left with the phone, which rings on time', (tester) async {
+      await startAndLock(tester);
+      expect(phoneAlarm!['at'], end.millisecondsSinceEpoch);
+      expect(phoneAlarm!['title'], 'Meditation');
+
+      phoneAlarm = null; // It has rung.
+      await comeBack(tester, at: end.add(const Duration(minutes: 3)));
+      expect(find.text('00:00'), findsOneWidget);
+      expect(alarms, 0, reason: 'the phone rang already');
+      await close(tester);
+    });
+
+    testWidgets('does not ring twice when the app still runs', (tester) async {
+      await startAndLock(tester);
+      await pass(tester, const Duration(minutes: 10));
+      expect(alarms, 0);
+      expect(phoneAlarm, isNotNull, reason: 'the phone is about to ring');
+      await comeBack(tester, at: end);
+      expect(alarms, 1, reason: 'the app was opened before the phone rang');
+      expect(phoneAlarm, isNull);
+      await close(tester);
+    });
+
+    testWidgets('is taken back when the app is opened before its end', (
+      tester,
+    ) async {
+      await startAndLock(tester);
+      await comeBack(tester, at: end.subtract(const Duration(minutes: 6)));
+      expect(phoneAlarm, isNull);
+      expect(find.text('06:00'), findsOneWidget);
+      expect(alarms, 0);
+      await pass(tester, const Duration(minutes: 6));
+      expect(alarms, 1);
+      await close(tester);
+    });
+
+    testWidgets('rings in the app when the phone took no alarm', (
+      tester,
+    ) async {
+      takesAlarms = false;
+      await startAndLock(tester);
+      expect(phoneAlarm, isNull);
+      await comeBack(tester, at: end.add(const Duration(minutes: 3)));
+      expect(find.text('00:00'), findsOneWidget);
+      expect(alarms, 1);
+      await close(tester);
+    });
+
+    testWidgets('a paused one leaves nothing with the phone', (tester) async {
+      await open(tester, [timer(0)]);
+      await press(tester, 'Start Ritual');
+      await pressTimer(tester, 'Start');
+      await pressTimer(tester, 'Pause');
+      await leave(tester);
+      expect(phoneAlarm, isNull);
+      await comeBack(tester, at: end);
+      await close(tester);
+    });
+
+    testWidgets('is taken away when the app comes back to another tool', (
+      tester,
+    ) async {
+      await startAndLock(tester);
+      expect(phoneAlarm, isNotNull);
+      await act(tester, () async {
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pumpWidget(const MaterialApp());
+      });
+      expect(phoneAlarm, isNull);
+      expect(alarms, 0);
+    });
+
+    testWidgets('asks once whether it may ring to the minute', (tester) async {
+      mayBeExact = false;
+      await open(tester, [timer(0), prayer('b', 1)]);
+      await press(tester, 'Start Ritual');
+      expect(find.text('Ring on time when locked?'), findsOneWidget);
+      await press(tester, 'Not now');
+      expect(asked, 0);
+
+      await press(tester, 'Skip');
+      await press(tester, 'Skip');
+      await act(tester, entries().clear);
+      await press(tester, 'Start Ritual');
+      expect(
+        find.text('Ring on time when locked?'),
+        findsNothing,
+        reason: 'it asks once',
+      );
+      await close(tester);
+    });
+
+    testWidgets('has the phone ring at once when it would be late', (
+      tester,
+    ) async {
+      mayBeExact = false;
+      await open(tester, [timer(0)]);
+      await press(tester, 'Start Ritual');
+      await press(tester, 'Not now');
+      await pressTimer(tester, 'Start');
+      await leave(tester);
+      expect(phoneAlarm, isNotNull);
+      await act(
+        tester,
+        () => pass(tester, const Duration(minutes: 10, seconds: 1)),
+      );
+      await act(tester, () async {});
+      expect(rungNow, 1);
+      await comeBack(tester, at: end.add(const Duration(minutes: 1)));
+      expect(rungNow, 1);
+      expect(alarms, 0, reason: 'the phone rang already');
+      await close(tester);
+    });
+
+    testWidgets('is left with the phone again after a short look', (
+      tester,
+    ) async {
+      await startAndLock(tester);
+      await act(tester, () async {
+        // Opened and locked again before the phone has answered.
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      });
+      expect(phoneAlarm, isNotNull);
+      await comeBack(tester, at: end.subtract(const Duration(minutes: 1)));
+      await close(tester);
+    });
+
+    testWidgets('the question opens the setting of the phone', (tester) async {
+      mayBeExact = false;
+      await open(tester, [timer(0)]);
+      await press(tester, 'Start Ritual');
+      await press(tester, 'Allow');
+      expect(asked, 1);
+      expect(find.text('10:00'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a ritual without a timer asks nothing', (tester) async {
+      mayBeExact = false;
+      await open(tester, [prayer('a', 0)]);
+      await press(tester, 'Start Ritual');
+      expect(find.text('Ring on time when locked?'), findsNothing);
+      await close(tester);
+    });
   });
 }

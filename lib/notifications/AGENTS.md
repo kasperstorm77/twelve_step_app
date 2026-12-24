@@ -34,8 +34,11 @@ weekdays, registered with the OS via `flutter_local_notifications`. See
 - **On resume `followDeviceTimeZone()`** registers all again when the device's
   time zone changed.
 - **Alarms are inexact by design** (`inexactAllowWhileIdle`) — the app
-  isn't an alarm clock and avoids `SCHEDULE_EXACT_ALARM`. Don't switch
-  without a Play Store declaration.
+  isn't an alarm clock. `SCHEDULE_EXACT_ALARM` is in the manifest for the
+  ritual timer alone [ADR-0011]; never use it for reminders.
+- **Plugin id -1 is the ritual timer's alarm on iOS** (`setTimerAlarm`). Reminders
+  have ids from 0 up. `_cancelUnlisted` leaves it, and the start of the app
+  removes it, because a timer ends with the app that ran it.
 - **Restore must call `rescheduleAll()` after the data is committed,**
   never inside the part that can roll back. It registers the list and
   cancels every reminder the OS holds that is not in it.
