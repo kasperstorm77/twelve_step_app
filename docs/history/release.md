@@ -16,6 +16,7 @@
 - DO: check which build the pending version carries with `appstore-status.sh`. It once held build 108 while TestFlight had 112.
 - DO: write the store page's notes with `set-appstore-release-notes.sh`. The TestFlight upload does not, and the Danish page once showed English notes.
 - DO: write only to a version in preparation or sent back. A script that called everything but the live one open would have changed one in review.
+- DO: read what Apple found in a build before you call a change of it done. `CFBundleLocalizations` named Danish, a test held it, and the page still listed only English.
 
 #### Scripts
 - DO: treat a failed read-back as unknown. An empty answer passed the check that testers get the new build.
@@ -34,6 +35,9 @@
 
 ## Done, newest first
 
+2026-12-25 | policy-alarm-permission | The privacy policy names "Alarms & reminders" in both languages, read on the live page, before a version that asks for it is released | -
+2026-12-25 | app-store-2-4-0 | 2.4.0 (119) is on sale in the App Store since 2026-12-24, read from Apple and on the live page | b344c22
+2026-12-25 | store-pages | Both stores show the names, one description, seven pictures per language and device, and the new policy address; read on the live pages in both languages | -
 2026-12-24 | release-2-4-1 | 2.4.1+120: Play production has it, TestFlight has it, and the App Store gets it after 2.4.0. On both phones a Danish backup restored in English gave Danish messages; sign-in, upload, a reminder and the timer work | 1e498bc
 2026-12-24 | note-length | The upload scripts count the characters of the release notes, also in a shell without a language; they counted bytes and refused 498 Danish characters as 513 | -
 2026-12-23 | sign-in-page-policy | Google's sign-in page links to the privacy policy and the app's home page, verified by Google | -

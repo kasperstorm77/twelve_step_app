@@ -101,6 +101,8 @@ ios/*
 ios/Runner/*
 !ios/Runner/Info.plist
 !ios/Runner/AppDelegate.swift
+!ios/Runner/en.lproj/
+!ios/Runner/da.lproj/
 !ios/Runner.xcodeproj/
 ios/Runner.xcodeproj/*
 !ios/Runner.xcodeproj/project.pbxproj

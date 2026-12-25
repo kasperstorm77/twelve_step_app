@@ -12,6 +12,7 @@ The owner's product, release and repository decisions that no document, decision
 ## Releases
 
 - A release goes to production: Google Play and the App Store for iPhone and iPad. The closed Play track and TestFlight are steps on the way, not releases of their own. (2026-12-23)
+- A release goes to Google Play and Apple together. A test build may go to one of them alone. (2026-12-25)
 - macOS and Windows are not released yet. (2026-12-23)
 - A script may press "Submit for Review" at Apple once the owner has ordered the release. (2026-12-23)
 - Before a release the privacy policy and the store pictures get a thorough review. (2026-12-23)

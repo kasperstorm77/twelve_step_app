@@ -115,7 +115,38 @@ void main() {
     );
   });
 
-  test('iOS is told every language, which the App Store lists', () {
+  test('iOS has a folder for every language, which the App Store lists', () {
+    // The list in Info.plist alone was not read by Apple.
+    final project = File(
+      'ios/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    final folders = {
+      for (final folder in Directory('ios/Runner').listSync())
+        if (folder.path.endsWith('.lproj') &&
+            !folder.path.endsWith('Base.lproj'))
+          folder.uri.pathSegments.lastWhere((s) => s.isNotEmpty).split('.')[0],
+    };
+    expect(folders, localizedValues.keys.toSet());
+    for (final language in folders) {
+      final path = '$language.lproj/InfoPlist.strings';
+      final texts = RegExp(r'^(\w+) = "(.+)";$', multiLine: true)
+          .allMatches(File('ios/Runner/$path').readAsStringSync())
+          .map((m) => m[1]!);
+      expect(
+        texts,
+        unorderedEquals(
+          RegExp(
+            r'<key>(NS\w+UsageDescription)</key>',
+          ).allMatches(plist).map((m) => m[1]),
+        ),
+        reason: 'every question iOS asks, in $path',
+      );
+      expect(project, contains('path = $path;'));
+    }
+  });
+
+  test('iOS is told every language', () {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     final listed = RegExp(
       r'<key>CFBundleLocalizations</key>\s*<array>(.*?)</array>',

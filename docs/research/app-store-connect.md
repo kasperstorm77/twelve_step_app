@@ -6,6 +6,7 @@
 - **Two kinds of notes.** TestFlight's "What to Test" and the store page's "What's New" are different fields.
 - **The name of a version on sale is frozen.** A new name comes with the next version.
 - **Screenshots.** `APP_IPHONE_67` (1290×2796) is the largest phone size the API takes. A picture from a 6.9-inch simulator (1320×2868) is scaled to 1290 wide and cropped to 2796.
+- **The list of languages** on the store page follows the `.lproj` folders in the app, say answers on Apple's developer forum (read in search results only, the pages were not opened). Seen here: `CFBundleLocalizations` beside a lone `Base.lproj` did not count. `GET /builds?include=buildBundles` gives `locales`, and it said `en` for builds 119 and 120.
 - **Danish** is `da` at Apple and `da-DK` at Play.
 
 Sources: [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi), and the scripts in `scripts/lib/asc-*.mjs`.

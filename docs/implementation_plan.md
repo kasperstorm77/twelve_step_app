@@ -8,13 +8,10 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
 | [backup-test-fixed-wait](#backup-test-fixed-wait) | A backup test fails when the computer is busy | tests | routine | open |
-| [store-pictures-sign-in](#store-pictures-sign-in) | The picture version can reach a real Drive | iOS, tools | hard | open |
+| [store-pictures-sign-in](#store-pictures-sign-in) | The picture version can reach a real Drive | iOS, tools | hard | cause proven |
 | **Need to have** | | | | |
-| [app-store-2-4-0](#app-store-2-4-0) | 2.4.0 at Apple's review | iOS | standard | open |
-| [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 to the App Store after 2.4.0 | Android, iOS | standard | open |
-| [store-pages](#store-pages) | The same page in both stores, with the new names | Android, iOS | standard | open |
-| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
-| [policy-alarm-permission](#policy-alarm-permission) | The privacy policy names the alarm permission | Android | routine | open |
+| [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 at Apple's review | iOS | standard | open |
+| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | cause proven |
 | **Nice to have** | | | | |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
@@ -31,103 +28,70 @@ None.
   - **What:** `afterTheWait` in `test/upload_outcome_test.dart` waits 1.4 s for a local backup that the app begins after 1 s. On a loaded computer the file was not there yet, and the test that followed failed on the boxes the first had left open.
   - **Why:** a red run that says nothing about the app costs a search each time.
   - **Done when:**
-    - [ ] the test waits for the file, with a limit, and not for a fixed time
-    - [ ] it is green with several test runs beside it
-  - **State:** open. Seen on 2026-12-25 in "a preference is backed up when it is saved, signed out too", with three test runs at once.
-  - **Next:** wait for the backup in the harness, as `writesDone` does for the boxes.
+    - [ ] the two tests in "a preference is backed up when it is saved, signed out too" wait for the file, with a limit, and not for a fixed time
+    - [ ] a test that fails there leaves no open boxes to the next
+    - [ ] the file is green with several test runs beside it
+  - **State:** open. Seen on 2026-12-25 with three test runs at once.
+  - **Next:** ask for the backup file again and again until it is there or a limit is reached. The third use, in "Clear all sends no empty backup after itself", proves that nothing more comes and keeps its wait.
 
 ### store-pictures-sign-in
 
 - [ ] **The picture version can reach a real Drive** (iOS, tools, hard)
-  - **What:** an iPhone keeps the Google sign-in when the app is removed. A build of `tool/store_pictures.dart` then signs in by itself, turns sync on and stands beside that person's backup with demo data.
-  - **Why:** "Newer Data Available" stopped it on 2026-12-25 and nothing was uploaded, but with no newer backup in Drive nothing would stop a later upload of demo data.
+  - **What:** a build of `tool/store_pictures.dart`, which makes the store pictures from demo data, signs in to Google by itself on an iPhone where the app was signed in before. It then stands beside that person's backup with sync on.
+  - **Why:** "Newer Data Available" stopped it on 2026-12-25 and nothing was uploaded. With no newer backup in Drive, nothing would stop a later upload of demo data.
+  - **Root cause:** the iPhone keeps the sign-in when the app is removed, `_QuietMessenger` silences the reminders only, and `tool/set_demo_settings.dart` leaves sync as it is by default.
   - **Done when:**
     - [ ] the picture version cannot reach a Google account
     - [ ] its settings show no account after a round on a phone that has a sign-in left
-  - **State:** open. Cause proven on an iPhone 17.
-  - **Next:** let `_QuietMessenger` answer every channel of `google_sign_in` with null, and set `syncEnabled` to false in `tool/set_demo_settings.dart`. A temporary build did both on 2026-12-25 and stayed signed out.
+  - **State:** cause proven on an iPhone 17. A temporary build with the change below stayed signed out.
+  - **Next:** let `_QuietMessenger` give no answer (`Future.value()`) on each channel with `google_sign_in` in its name, and set `syncEnabled` to false in `tool/set_demo_settings.dart`. Do it before the next store pictures.
 
 ## Need to have
 
-### app-store-2-4-0
-
-- [ ] **2.4.0 at Apple's review** (iOS, standard)
-  - **What:** version 2.4.0, build 119, from commit `b344c22`, waits for Apple. Customers on Android have it.
-  - **Why:** until then customers on iPhone and iPad have 2.3.9.
-  - **Done when:**
-    - [x] the page on Google Play shows 2.4.0
-    - [ ] `appstore-status.sh` says `READY_FOR_SALE` for 2.4.0
-  - **State:** on 2026-12-24 at 00:31 Apple says `WAITING_FOR_REVIEW`; it goes on sale by itself after approval.
-  - **Next:** read it. If Apple sends it back, its reason becomes a bug, and the fix is a new build of 2.4.0.
-
 ### app-store-2-4-1
 
-- [ ] **2.4.1 to the App Store after 2.4.0** (Android, iOS, standard)
-  - **What:** version 2.4.1, build 120, from commit `1e498bc`, is in Play production and in TestFlight. Apple takes one open version at a time, so it follows when 2.4.0 is on sale. The owner has approved this release, the submission included.
-  - **Why:** the messages of a restore are in the restored language.
+- [ ] **2.4.1 at Apple's review** (iOS, standard)
+  - **What:** version 2.4.1, build 120, from commit `1e498bc`, waits for Apple. Apple takes one open version at a time, so the next version is submitted when this one is on sale; its other work does not wait.
+  - **Why:** customers on Android have it; those on iPhone and iPad have 2.4.0, where the messages of a restore can be in the wrong language.
   - **Done when:**
-    - [ ] the page on Google Play shows 2.4.1
-    - [ ] 2.4.1 is submitted to Apple, and `appstore-status.sh` says `READY_FOR_SALE` for it
-  - **State:** tested on the Samsung and the iPhone on 2026-12-24. The notes in `release.md` repeat those of 2.4.0, since customers on Android went past it within hours.
-  - **Next:** when 2.4.0 is on sale, step 5 of the skill `release` from `create-appstore-version.sh` on.
-
-### store-pages
-
-- [ ] **The same page in both stores, with the new names** (Android, iOS, standard)
-  - **What:** both stores show "12 Steps App" in English and "12 Trins App" in Danish, one description, seven pictures per language in one order, and the policy page <https://storm-ish.dk/twelve-steps/privacy.html>.
-  - **Why:** the pages differ, the Danish Play page has no pictures, and both link to an old policy.
-  - **Done when:**
-    - [x] the texts are in the document and both scripts compare them with what is live
-    - [x] Play: `publish-play-listing.sh --pictures build/store_pictures/play --remove en-GB/sevenInchScreenshots --remove en-GB/tenInchScreenshots --yes`, read back
-    - [x] Play: the policy address, seen on both live pages on 2026-12-23
-    - [x] App Store: the promotional text, read back
-    - [x] App Store: names, texts, policy address and pictures on version 2.4.0, read back
-    - [x] Google's sign-in page links to the policy, seen on the page itself
-    - [x] Google has approved the trader answer: published on 2026-12-23, read in Play Console
-    - [ ] the App Store page shows it all once 2.4.0 is on sale
-  - **State:** both stores have the names, texts and pictures; the App Store shows them once 2.4.0 is on sale. Apple took "12 Trins App" as the Danish name.
-  - **Next:** read the App Store page when 2.4.0 is on sale.
+    - [x] the page on Google Play shows 2.4.1
+    - [x] 2.4.1 is submitted to Apple
+    - [ ] `appstore-status.sh` says `READY_FOR_SALE` for it
+  - **State:** open. Submitted on 2026-12-25 and read back as `WAITING_FOR_REVIEW`; it goes on sale by itself after approval.
+  - **Next:** read the state with `appstore-status.sh`. If Apple sends it back, its reason becomes a bug.
 
 ### app-store-language
 
 - [ ] **The App Store says the app is only in English** (iOS, routine)
-  - **What:** the page lists "Languages: English", because `ios/Runner/Info.plist` did not name Danish.
+  - **What:** the page lists "Languages: English", also for 2.4.0, whose `Info.plist` names Danish.
   - **Why:** the Danish text on the same page promises Danish and English, and a Dane may pass the app by.
+  - **Root cause:** Apple reads only `en` from builds 119 and 120 (`locales` of the build bundle in its API). Both name `en` and `da` in `CFBundleLocalizations`, but the only language folder in the app is `Base.lproj`. Answers on Apple's developer forum say that the page goes by these folders.
   - **Done when:**
-    - [x] `CFBundleLocalizations` names `en` and `da`, and the app still opens in the language chosen in it
-    - [ ] the page lists both languages after the next version
-  - **State:** built, with a test that holds the list against the app's languages. Danish and English opened on an iPad set to English.
-  - **Next:** read the live page when 2.4.0 is on sale. On a Danish iPhone, Apple's own windows in the app become Danish.
-
-### policy-alarm-permission
-
-- [ ] **The privacy policy names the alarm permission** (Android, routine)
-  - **What:** the page lists notifications, vibration and starting after a restart, but not "Alarms & reminders", which the next version asks for.
-  - **Why:** the policy must name each permission the released app has.
-  - **Done when:**
-    - [ ] the page names it in English and Danish before the version with [ADR-0011] is released
-  - **State:** open. The released 2.4.1 does not have the permission, so the page is right today.
-  - **Next:** add the line in step 2 of the `release` skill, on the owner's order for the release.
+    - [ ] the built app holds `en.lproj` and `da.lproj`, and a test holds them against the app's languages
+    - [ ] Apple reads `en` and `da` from a build in TestFlight
+    - [ ] the live page lists both languages
+  - **State:** cause proven; that the folders are enough is not tried yet.
+  - **Next:** for the version after 2.4.1, add an `InfoPlist.strings` with one text in each language to the Xcode project, and let both folders through in `.gitignore`, which leaves out new files in `ios/Runner/`. Ask Apple for `locales` before that version is submitted.
 
 ## Nice to have
 
 ### desktop-alarm-sound
 
 - [ ] **A real alarm sound on desktop** (desktop, standard)
-  - **What:** `flutter_ringtone_player` supports phones only; desktop plays the system alert, which is often silent on Linux.
+  - **What:** `flutter_ringtone_player` supports phones only. A ritual timer on desktop ends with the system alert, which is often silent on Linux; the window of the timer says that the chosen sound is for phones and tablets.
   - **Why:** a timer can end without a sound.
   - **Done when:**
     - [ ] a short sound with a free licence plays on macOS, Windows and Linux
   - **State:** open; desktop is not released.
-  - **Next:** wait until desktop is in scope.
+  - **Next:** wait until the owner takes desktop in.
 
 ### macos-file-dialogs
 
 - [ ] **Export and import on macOS** (desktop, routine)
-  - **What:** both files in `macos/Runner/*.entitlements` lack `com.apple.security.files.user-selected.read-write`, so `file_picker` stops with an error before the window opens. `flutter build macos` also moves the project to macOS 12 and Swift packages; those edits are not committed.
-  - **Why:** export, import and CSV cannot work on a Mac. The fault is older than `file_picker` 13.
+  - **What:** both files in `macos/Runner/*.entitlements` lack `com.apple.security.files.user-selected.read-write`, so `file_picker` stops with an error before the window opens. `flutter build macos` also moves the project from macOS 10.15 to 12 and to Swift packages; those edits are not committed.
+  - **Why:** export, import and CSV cannot work on a Mac.
   - **Done when:**
-    - [ ] a backup is exported and imported on a Mac
+    - [ ] a backup and a CSV are exported, and the backup is imported, on a Mac
     - [ ] the project change is committed, with macOS 12 as the oldest version
   - **State:** open; desktop is not released.
-  - **Next:** wait until desktop is in scope.
+  - **Next:** wait until the owner takes desktop in.
