@@ -19,6 +19,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_fields.dart';
 import '../../shared/widgets/notice.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class SettingsTab extends StatefulWidget {
   final Box<InventoryEntry> box;
@@ -65,18 +66,18 @@ class _SettingsTabState extends State<SettingsTab> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                OutlinedButton.icon(
+                AppButton.outlined(
+                  label: t(context, 'export_csv'),
+                  icon: Icons.download,
                   onPressed: () => _exportCsv(context),
-                  icon: const Icon(Icons.download, size: 18),
-                  label: Text(t(context, 'export_csv')),
                 ),
                 const SizedBox(height: 24),
                 SectionTitle(t(context, 'i_am_definitions')),
                 const SizedBox(height: 8),
-                ElevatedButton.icon(
+                AppButton(
+                  label: t(context, 'add_i_am'),
+                  icon: Icons.add,
                   onPressed: () => _addIAm(box),
-                  icon: const Icon(Icons.add),
-                  label: Text(t(context, 'add_i_am')),
                 ),
                 const SizedBox(height: 6),
                 if (definitions.isEmpty)

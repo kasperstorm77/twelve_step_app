@@ -9,6 +9,7 @@ import '../../shared/utils/unsaved_drafts.dart';
 import '../../shared/widgets/app_dialogs.dart';
 import '../../shared/widgets/labelled_text.dart';
 import '../../shared/widgets/row_buttons.dart';
+import '../../shared/widgets/app_buttons.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_fields.dart';
 import '../../shared/widgets/day_header.dart';
@@ -321,7 +322,7 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
                             _detailRow(
                               label: 'reflection_detail',
                               icon: Icons.check,
-                              tooltip: 'save_changes',
+                              tooltip: 'save',
                             ),
                           ],
                         ),
@@ -382,10 +383,10 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton.filled(
+            RoundButton(
+              icon: icon,
+              name: t(context, tooltip),
               onPressed: _saveEntry,
-              icon: Icon(icon),
-              tooltip: t(context, tooltip),
             ),
             const SizedBox(height: 4),
             IconButton(

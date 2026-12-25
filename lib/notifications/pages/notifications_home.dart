@@ -15,6 +15,7 @@ import '../../shared/widgets/app_fields.dart';
 import '../../shared/widgets/toggle_box.dart';
 import '../../shared/utils/app_theme.dart';
 import '../../shared/utils/date_formats.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class _NotificationFormResult {
   final String title;
@@ -229,10 +230,9 @@ class _NotificationsHomeState extends State<NotificationsHome> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: AddButton(
+        name: t(context, 'notifications_add'),
         onPressed: _createNotification,
-        tooltip: t(context, 'notifications_add'),
-        child: const Icon(Icons.add),
       ),
     );
   }
@@ -350,13 +350,12 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
           },
         ),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
+        AppButton.outlined(
+          label:
+              '${t(context, 'notifications_field_time')}: '
+              '${formatClock(context, _time)}',
+          icon: Icons.access_time,
           onPressed: _pickTime,
-          icon: const Icon(Icons.access_time),
-          label: Text(
-            '${t(context, 'notifications_field_time')}: '
-            '${formatClock(context, _time)}',
-          ),
         ),
         const SizedBox(height: 12),
         if (isWeekly) ...[

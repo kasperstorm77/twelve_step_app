@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../localizations.dart';
 import '../utils/app_theme.dart';
+import 'app_buttons.dart';
 
 /// How the button that says yes looks.
 enum ConfirmStyle {
@@ -43,27 +44,25 @@ Future<bool?> askToConfirm(
         title: Text(title),
         content: SingleChildScrollView(child: content),
         actions: [
-          TextButton(
+          AppButton.text(
+            label: cancel ?? t(dialogContext, 'cancel'),
             onPressed: () => answer(false),
-            child: Text(cancel ?? t(dialogContext, 'cancel')),
           ),
           if (style == ConfirmStyle.delete)
-            TextButton(
+            AppButton.text(
+              label: action,
               onPressed: () => answer(true),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(dialogContext).colorScheme.error,
-              ),
-              child: Text(action),
+              color: badColor,
             )
           else
-            ElevatedButton(
+            AppButton(
+              label: action,
               onPressed: () => answer(true),
-              style: switch (style) {
-                ConfirmStyle.replace => filledWith(warnColor),
-                ConfirmStyle.danger => filledWith(badColor),
+              color: switch (style) {
+                ConfirmStyle.replace => warnColor,
+                ConfirmStyle.danger => badColor,
                 _ => null,
               },
-              child: Text(action),
             ),
         ],
       ),
@@ -117,9 +116,9 @@ class CloseDialog extends StatelessWidget {
           ),
     content: SizedBox(width: double.maxFinite, child: content),
     actions: [
-      TextButton(
+      AppButton.text(
+        label: t(context, 'close'),
         onPressed: () => Navigator.of(context).pop(),
-        child: Text(t(context, 'close')),
       ),
     ],
   );
@@ -163,18 +162,16 @@ class EditDialog extends StatelessWidget {
     ),
     actions: [
       if (onDelete != null)
-        TextButton(
+        AppButton.text(
+          label: t(context, 'delete'),
           onPressed: onDelete,
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          child: Text(t(context, 'delete')),
+          color: badColor,
         ),
-      TextButton(
+      AppButton.text(
+        label: t(context, 'cancel'),
         onPressed: () => Navigator.of(context).pop(),
-        child: Text(t(context, 'cancel')),
       ),
-      ElevatedButton(onPressed: onSave, child: Text(t(context, 'save'))),
+      AppButton(label: t(context, 'save'), onPressed: onSave),
     ],
   );
 }

@@ -72,6 +72,7 @@ The app has one name, **12 Steps App**, in [`appDisplayName`](../lib/shared/app_
 | [`reading_text.dart`](../lib/shared/widgets/reading_text.dart) | a prayer or a reading, in full or as a note |
 | [`empty_state.dart`](../lib/shared/widgets/empty_state.dart) | a page or list with nothing in it |
 | [`app_dialogs.dart`](../lib/shared/widgets/app_dialogs.dart) | a question with two answers, a message, and the window that changes one thing |
+| [`app_buttons.dart`](../lib/shared/widgets/app_buttons.dart) | every button with words on it, the round + of a page with a list, and the small round one beside a field |
 | [`app_card.dart`](../lib/shared/widgets/app_card.dart) | the frame around one thing on a page |
 | [`app_fields.dart`](../lib/shared/widgets/app_fields.dart) | a field to write in, a list to choose from, a switch |
 | [`toggle_box.dart`](../lib/shared/widgets/toggle_box.dart) | a row of boxes that are on or off |

@@ -57,6 +57,8 @@ model is exactly what it exists to catch.
   building a second in a page.
 - **`askToConfirm` returns null when nobody answered.** Test for `== true`, and
   take the messenger and texts before the question.
+- **A button is pale; a fill means something:** `AppButton(color:)` takes only
+  `goodColor`, `warnColor` or `badColor`. The button that saves says "Save".
 - **Colours and edges come from `utils/app_theme.dart`:** `goodColor`,
   `warnColor`, `badColor`, `pagePadding`, `belowAddButton`.
 - **`ReadingText` changes only what is drawn,** never the stored text.

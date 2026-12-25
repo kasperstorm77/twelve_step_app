@@ -22,6 +22,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_fields.dart';
 import '../widgets/notice.dart';
 import '../utils/app_theme.dart';
+import '../widgets/app_buttons.dart';
 
 /// Sign-in, sync, export, import, restore and "Clear all", on phones and on
 /// computers. The list of backups is Drive's when signed in, else the local.
@@ -337,16 +338,14 @@ class _DataManagementTabState extends State<DataManagementTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ElevatedButton.icon(
+              AppButton(
+                label: !_signedIn
+                    ? t(context, 'sign_in_google')
+                    : name == null
+                    ? t(context, 'sign_out_google')
+                    : '${t(context, 'sign_out_google')} ($name)',
+                icon: _signedIn ? Icons.logout : Icons.login,
                 onPressed: _signedIn ? _signOut : _signIn,
-                icon: Icon(_signedIn ? Icons.logout : Icons.login),
-                label: Text(
-                  !_signedIn
-                      ? t(context, 'sign_in_google')
-                      : name == null
-                      ? t(context, 'sign_out_google')
-                      : '${t(context, 'sign_out_google')} ($name)',
-                ),
               ),
               gap,
               SwitchRow(
@@ -369,39 +368,39 @@ class _DataManagementTabState extends State<DataManagementTab> {
                 ),
                 gap,
               ],
-              ElevatedButton(
+              AppButton(
+                label: t(context, 'export_json'),
                 onPressed: _exportJson,
-                child: Text(t(context, 'export_json')),
               ),
               gap,
-              ElevatedButton(
+              AppButton(
+                label: t(context, 'import_json'),
                 onPressed: _importJson,
-                child: Text(t(context, 'import_json')),
               ),
               gap,
               _restoreCard(context),
               gap,
               if (_signedIn) ...[
-                ElevatedButton.icon(
+                AppButton(
+                  label: t(context, 'upload_to_drive_manual'),
+                  icon: Icons.cloud_upload,
                   onPressed: _uploadNow,
-                  icon: const Icon(Icons.cloud_upload),
-                  label: Text(t(context, 'upload_to_drive_manual')),
-                  style: filledWith(goodColor),
+                  color: goodColor,
                 ),
                 gap,
               ],
               if (kDebugMode && _signedIn) ...[
-                OutlinedButton.icon(
+                AppButton.outlined(
+                  label: t(context, 'delete_all_backups'),
+                  icon: Icons.delete_forever,
                   onPressed: _deleteAllBackups,
-                  icon: const Icon(Icons.delete_forever),
-                  label: Text(t(context, 'delete_all_backups')),
                 ),
                 gap,
               ],
-              ElevatedButton(
-                style: filledWith(badColor),
+              AppButton(
+                label: t(context, 'clear_all'),
                 onPressed: _clearAll,
-                child: Text(t(context, 'clear_all')),
+                color: badColor,
               ),
               gap,
               const PrivacyPolicyLink(),
@@ -502,18 +501,17 @@ class _DataManagementTabState extends State<DataManagementTab> {
               onChanged: (backup) => setState(() => _selected = backup),
             ),
           const SizedBox(height: 12),
-          ElevatedButton.icon(
+          AppButton(
+            label: t(context, 'restore_from_backup'),
+            icon: Icons.download,
             onPressed: _selected == null ? null : _restore,
-            icon: const Icon(Icons.download),
-            label: Text(t(context, 'restore_from_backup')),
-            style: filledWith(theme.colorScheme.primary),
           ),
           if (!_signedIn) ...[
             const SizedBox(height: 8),
-            OutlinedButton.icon(
+            AppButton.outlined(
+              label: t(context, 'create_local_backup'),
+              icon: Icons.save,
               onPressed: _createLocalBackup,
-              icon: const Icon(Icons.save),
-              label: Text(t(context, 'create_local_backup')),
             ),
           ],
         ],

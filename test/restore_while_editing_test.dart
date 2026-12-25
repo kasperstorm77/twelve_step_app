@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(TextField, 'Old'), findsNothing);
-    expect(find.text('Save Changes'), findsNothing);
+    expect(find.text('Save'), findsNothing);
     expect(entries().values.map((e) => e.safeResentment), [
       'Restored one',
       'Restored two',
@@ -251,7 +251,7 @@ void main() {
           await pairs.put(id, pair(id));
         }
       });
-      await press(tester, find.byType(FilledButton));
+      await press(tester, find.byType(ElevatedButton));
       expect(pairs, hasLength(6));
       final saved = pairs.values.singleWhere((pair) => pair.barrier == 'One');
       expect(saved.isArchived, isTrue);

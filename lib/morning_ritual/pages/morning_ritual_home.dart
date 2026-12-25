@@ -8,6 +8,7 @@ import '../../shared/widgets/day_calendar.dart';
 import 'morning_ritual_today_tab.dart';
 import 'morning_ritual_history_tab.dart';
 import 'morning_ritual_settings_tab.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class MorningRitualHome extends StatefulWidget {
   const MorningRitualHome({super.key, this.now = DateTime.now});
@@ -154,9 +155,9 @@ class _MorningRitualHomeState extends State<MorningRitualHome>
         ],
       ),
       floatingActionButton: _tabController.index == 2
-          ? FloatingActionButton(
+          ? AddButton(
+              name: t(context, 'morning_ritual_add_item'),
               onPressed: () => _settingsKey.currentState?.showItemDialog(),
-              child: const Icon(Icons.add),
             )
           : null,
     );

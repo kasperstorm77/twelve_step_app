@@ -7,9 +7,9 @@ import '../../shared/localizations.dart';
 import 'pair_form_page.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/row_buttons.dart';
-import '../../shared/widgets/fitted_text.dart';
 import '../../shared/widgets/labelled_text.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class PaperTab extends StatefulWidget {
   const PaperTab({
@@ -228,23 +228,23 @@ class _PaperTabState extends State<PaperTab>
                   spacing: 12,
                   children: [
                     Expanded(
-                      child: ElevatedButton.icon(
+                      child: AppButton(
+                        label: t(context, 'agnosticism_flip'),
+                        icon: _showingFront
+                            ? Icons.flip_to_back
+                            : Icons.flip_to_front,
                         onPressed: activePairs.isNotEmpty ? _flipPaper : null,
-                        icon: Icon(
-                          _showingFront
-                              ? Icons.flip_to_back
-                              : Icons.flip_to_front,
-                        ),
-                        label: FittedText(t(context, 'agnosticism_flip')),
+                        isOneLine: true,
                       ),
                     ),
                     // Only while the paper has room
                     if (canAdd)
                       Expanded(
-                        child: FilledButton.icon(
+                        child: AppButton(
+                          label: t(context, 'agnosticism_add_pair'),
+                          icon: Icons.add,
                           onPressed: () => _openAddForm(box),
-                          icon: const Icon(Icons.add),
-                          label: FittedText(t(context, 'agnosticism_add_pair')),
+                          isOneLine: true,
                         ),
                       ),
                   ],

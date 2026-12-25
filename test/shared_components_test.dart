@@ -31,7 +31,11 @@ void main() {
         r'\b(TextField|TextFormField|OutlineInputBorder|SwitchListTile)\(|'
         r'\bDropdownButton',
       ): 'app_fields.dart',
-      RegExp(r'\bbackgroundColor: \w+,\s*foregroundColor:'): 'app_theme.dart',
+      RegExp(
+        r'\b((Elevated|Filled|Outlined|Text|FloatingAction)Button(\.\w+)?\(|'
+        r'IconButton\.(filled|outlined)\w*\(|'
+        r'backgroundColor: \w+,\s*foregroundColor:)',
+      ): 'app_buttons.dart',
       RegExp(r'Icons\.lock\b'): 'day_header.dart',
       // Too pale to read on a light page; see goodColor, warnColor and badColor
       RegExp(r'\bColors\.(red|green|orange|grey)\b'): 'app_theme.dart',

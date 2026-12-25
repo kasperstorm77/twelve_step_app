@@ -11,6 +11,7 @@ import '../../shared/widgets/labelled_text.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_fields.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class FormTab extends StatefulWidget {
   final TextEditingController resentmentController;
@@ -123,21 +124,19 @@ class _FormTabState extends State<FormTab> {
           const SizedBox(height: 20),
           ListenableBuilder(
             listenable: Listenable.merge(_controllers),
-            builder: (context, _) => ElevatedButton.icon(
-              icon: Icon(widget.isEditing ? Icons.save : Icons.add),
+            builder: (context, _) => AppButton(
+              label: widget.isEditing
+                  ? t(context, 'save')
+                  : t(context, 'add_entry'),
+              icon: widget.isEditing ? Icons.save : Icons.add,
               onPressed: _isEmpty ? null : widget.onSave,
-              label: Text(
-                widget.isEditing
-                    ? t(context, 'save_changes')
-                    : t(context, 'add_entry'),
-              ),
             ),
           ),
           if (widget.isEditing && widget.onCancel != null)
-            TextButton.icon(
-              icon: const Icon(Icons.cancel),
+            AppButton.text(
+              label: t(context, 'cancel_edit'),
+              icon: Icons.cancel,
               onPressed: widget.onCancel,
-              label: Text(t(context, 'cancel_edit')),
             ),
         ],
       ),

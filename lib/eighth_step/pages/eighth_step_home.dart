@@ -9,6 +9,7 @@ import 'person_edit_dialog.dart';
 import '../../shared/widgets/badges.dart';
 import '../../shared/widgets/fitted_text.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class EighthStepHome extends StatefulWidget {
   const EighthStepHome({super.key});
@@ -50,9 +51,9 @@ class _EighthStepHomeState extends State<EighthStepHome> {
       appId: AvailableApps.eighthStepAmends,
       onDataManagementClosed: () => setState(() {}),
       body: EighthStepMainTab(onViewPerson: _showEditPersonDialog),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: AddButton(
+        name: t(context, 'add_person'),
         onPressed: () => _showAddPersonDialog(context),
-        child: const Icon(Icons.add),
       ),
     );
   }

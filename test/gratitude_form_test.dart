@@ -78,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(text(tester, gratefulFor), 'the long call');
-    await press(tester, find.text('Update'));
+    await press(tester, find.text('Save'));
     expect(stored(), [('Mother', 'the long call')]);
   });
 
@@ -112,7 +112,7 @@ void main() {
     });
     await showPage(tester, const GratitudeHome(key: ValueKey(2)));
 
-    await press(tester, find.text('Update'));
+    await press(tester, find.text('Save'));
     expect(stored(), [('Father', 'the car'), ('Mother', 'the long call')]);
   });
 
@@ -125,7 +125,7 @@ void main() {
     await tester.enterText(gratefulFor, 'the long call');
     await tester.runAsync(box().clear);
 
-    await press(tester, find.text('Update'));
+    await press(tester, find.text('Save'));
     expect(stored(), [('Mother', 'the long call')]);
   });
 

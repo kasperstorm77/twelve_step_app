@@ -9,12 +9,6 @@ const goodColor = Color(0xFF27692B);
 const warnColor = Color(0xFFA84300);
 const badColor = Color(0xFFB3261E);
 
-/// The look of an [ElevatedButton] that stands out, in one of the colours above.
-ButtonStyle filledWith(Color color) => ElevatedButton.styleFrom(
-  backgroundColor: color,
-  foregroundColor: Colors.white,
-);
-
 /// The distance from the side of the screen to every card, field and button of
 /// a page, so that they line up.
 const pageEdge = 12.0;

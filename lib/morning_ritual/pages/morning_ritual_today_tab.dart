@@ -24,6 +24,7 @@ import '../../shared/widgets/labelled_text.dart';
 import '../../shared/widgets/notice.dart';
 import '../../shared/utils/app_theme.dart';
 import 'ritual_status.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class MorningRitualTodayTab extends StatefulWidget {
   final DateTime selectedDate;
@@ -754,16 +755,10 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
               ),
             ),
             const SizedBox(height: 32),
-            ElevatedButton.icon(
+            AppButton(
+              label: t(context, 'morning_ritual_start'),
+              icon: Icons.play_arrow,
               onPressed: _ritualItems.isNotEmpty ? _startRitual : null,
-              icon: const Icon(Icons.play_arrow),
-              label: Text(t(context, 'morning_ritual_start')),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-              ),
             ),
             if (_ritualItems.isEmpty) ...[
               const SizedBox(height: 16),
@@ -838,31 +833,29 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
                     spacing: 8,
                     children: [
                       if (!_timerRunning && !_timerPaused)
-                        ElevatedButton.icon(
+                        AppButton(
+                          label: t(context, 'morning_ritual_timer_start'),
+                          icon: Icons.play_arrow,
                           // Nothing is left to run after the end.
                           onPressed: _remainingSeconds > 0 ? _startTimer : null,
-                          icon: const Icon(Icons.play_arrow),
-                          label: Text(t(context, 'morning_ritual_timer_start')),
                         )
                       else if (_timerRunning)
-                        ElevatedButton.icon(
+                        AppButton(
+                          label: t(context, 'morning_ritual_timer_pause'),
+                          icon: Icons.pause,
                           onPressed: _pauseTimer,
-                          icon: const Icon(Icons.pause),
-                          label: Text(t(context, 'morning_ritual_timer_pause')),
                         )
                       else
-                        ElevatedButton.icon(
+                        AppButton(
+                          label: t(context, 'morning_ritual_timer_resume'),
+                          icon: Icons.play_arrow,
                           onPressed: _startTimer,
-                          icon: const Icon(Icons.play_arrow),
-                          label: Text(
-                            t(context, 'morning_ritual_timer_resume'),
-                          ),
                         ),
                       if (_timerRunning || _timerPaused)
-                        OutlinedButton.icon(
+                        AppButton.outlined(
+                          label: t(context, 'morning_ritual_timer_stop'),
+                          icon: Icons.stop,
                           onPressed: _stopTimer,
-                          icon: const Icon(Icons.stop),
-                          label: Text(t(context, 'morning_ritual_timer_stop')),
                         ),
                     ],
                   ),
@@ -881,20 +874,22 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: AppButton.outlined(
+                  label: t(context, 'morning_ritual_skip'),
+                  icon: Icons.skip_next,
                   onPressed: _skipCurrentItem,
-                  icon: const Icon(Icons.skip_next),
-                  label: FittedText(t(context, 'morning_ritual_skip')),
-                  style: OutlinedButton.styleFrom(foregroundColor: warnColor),
+                  color: warnColor,
+                  isOneLine: true,
                 ),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: ElevatedButton.icon(
+                child: AppButton(
+                  label: t(context, 'morning_ritual_complete'),
+                  icon: Icons.check,
                   onPressed: _completeCurrentItem,
-                  icon: const Icon(Icons.check),
-                  label: FittedText(t(context, 'morning_ritual_complete')),
-                  style: filledWith(goodColor),
+                  color: goodColor,
+                  isOneLine: true,
                 ),
               ),
             ],
@@ -907,20 +902,22 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
               // Previous button (only show if there is one)
               if (_previousItem != null)
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: AppButton.outlined(
+                    label: t(context, 'morning_ritual_previous'),
+                    icon: Icons.arrow_back,
                     onPressed: _goToPreviousItem,
-                    icon: const Icon(Icons.arrow_back),
-                    label: FittedText(t(context, 'morning_ritual_previous')),
+                    isOneLine: true,
                   ),
                 ),
               if (_previousItem != null) const SizedBox(width: 16),
               // Start Over button
               Expanded(
-                child: OutlinedButton.icon(
+                child: AppButton.outlined(
+                  label: t(context, 'morning_ritual_start_over'),
+                  icon: Icons.restart_alt,
                   onPressed: _startOver,
-                  icon: const Icon(Icons.restart_alt),
-                  label: FittedText(t(context, 'morning_ritual_start_over')),
-                  style: OutlinedButton.styleFrom(foregroundColor: badColor),
+                  color: badColor,
+                  isOneLine: true,
                 ),
               ),
             ],

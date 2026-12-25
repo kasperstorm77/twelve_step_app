@@ -11,6 +11,7 @@ import '../../shared/widgets/row_buttons.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/notice.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class ArchiveTab extends StatefulWidget {
   const ArchiveTab({super.key, this.onSwipeToBack});
@@ -158,12 +159,12 @@ class _ArchiveTabState extends State<ArchiveTab> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               // Restore button
-              TextButton.icon(
+              AppButton.text(
+                label: t(context, 'agnosticism_restore'),
+                icon: Icons.restore,
                 onPressed: canRestore
                     ? () => _restorePair(context, box, pair)
                     : null,
-                icon: const Icon(Icons.restore),
-                label: Text(t(context, 'agnosticism_restore')),
               ),
               const SizedBox(width: 8),
               DeleteButton(onPressed: () => _deletePair(context, box, pair)),

@@ -13,6 +13,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_fields.dart';
 import '../../shared/widgets/day_header.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 /// Text that was not saved. [createdAt] is that of the entry being edited, null
 /// for a new one: an entry has no id, and Hive's numbers change in a restore.
@@ -218,20 +219,18 @@ class _GratitudeTodayTabState extends State<GratitudeTodayTab>
                     runSpacing: 8,
                     children: [
                       if (_isFormExpanded)
-                        TextButton(
+                        AppButton.text(
+                          label: t(context, 'cancel'),
                           onPressed: _closeForm,
-                          child: Text(t(context, 'cancel')),
                         ),
                       ListenableBuilder(
                         listenable: Listenable.merge([
                           _towardsController,
                           _forController,
                         ]),
-                        builder: (context, _) => ElevatedButton(
+                        builder: (context, _) => AppButton(
+                          label: t(context, isEditingExisting ? 'save' : 'add'),
                           onPressed: _canSave ? _saveEntry : null,
-                          child: Text(
-                            t(context, isEditingExisting ? 'update' : 'add'),
-                          ),
                         ),
                       ),
                     ],

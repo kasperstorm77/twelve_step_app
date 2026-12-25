@@ -90,7 +90,7 @@ void main() {
       await entries().add(entry('Another', 1));
     });
 
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
 
     expect(shown(), ['Mine, longer', 'Another']);
   });
@@ -101,7 +101,7 @@ void main() {
     await edit(tester, 1);
     await tester.enterText(firstField, 'Old, edited');
 
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
 
     expect(shown(), ['New', 'Old, edited']);
     expect(entries().get(0)!.id, 'id of Old');
@@ -127,7 +127,7 @@ void main() {
       expect(find.byIcon(Icons.delete), findsOneWidget, reason: 'same tab');
       await openTab(tester, 'Form');
       expect(firstText(tester), isEmpty);
-      expect(find.text('Save Changes'), findsNothing);
+      expect(find.text('Save'), findsNothing);
     });
   }
 
@@ -141,7 +141,7 @@ void main() {
     await openTab(tester, 'Form');
 
     expect(firstText(tester), 'Two');
-    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
   });
 
   group('text that is not saved', () {
@@ -190,7 +190,7 @@ void main() {
       await showPage(tester, const ModularInventoryHome());
 
       expect(firstText(tester), 'One, edited');
-      await press(tester, find.text('Save Changes'));
+      await press(tester, find.text('Save'));
       expect(shown(), ['Two', 'One, edited', 'Zero']);
     });
 
@@ -236,7 +236,7 @@ void main() {
       await edit(tester, 0);
       await press(tester, find.text('Discard'));
       expect(firstText(tester), 'Saved');
-      expect(find.text('Save Changes'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
     });
   });
 
@@ -271,7 +271,7 @@ void main() {
     expect(find.text('First'), findsNothing);
     expect(find.text('Second'), findsOneWidget);
 
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(entries().values.single.effectiveIAmIds, ['b']);
   });
 

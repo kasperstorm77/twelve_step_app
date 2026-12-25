@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../localizations.dart';
 import 'notice.dart';
+import 'app_buttons.dart';
 
 /// Opens the privacy policy in the browser. The page itself has both
 /// languages. Google Play asks for this link inside the app.
@@ -30,10 +31,10 @@ class PrivacyPolicyLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
+    return AppButton.text(
+      label: t(context, 'privacy_policy'),
+      icon: Icons.open_in_new,
       onPressed: () => _open(context),
-      icon: const Icon(Icons.open_in_new),
-      label: Text(t(context, 'privacy_policy')),
     );
   }
 }

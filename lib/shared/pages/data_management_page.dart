@@ -9,6 +9,7 @@ import '../widgets/notice.dart';
 import '../widgets/tool_page.dart';
 import '../utils/app_theme.dart';
 import '../utils/date_formats.dart';
+import '../widgets/app_buttons.dart';
 
 class DataManagementPage extends StatelessWidget {
   const DataManagementPage({super.key});
@@ -161,10 +162,10 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab>
             ),
           ),
           const SizedBox(height: 12),
-          ElevatedButton.icon(
+          AppButton(
+            label: t(context, 'save'),
+            icon: Icons.save,
             onPressed: _hasUnsavedChanges ? _saveSettings : null,
-            icon: const Icon(Icons.save),
-            label: Text(t(context, 'save_settings')),
           ),
           if (_hasUnsavedChanges) ...[
             const SizedBox(height: 8),

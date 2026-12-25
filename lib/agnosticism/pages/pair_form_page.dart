@@ -8,6 +8,7 @@ import '../../shared/widgets/labelled_text.dart';
 import '../../shared/widgets/app_fields.dart';
 import '../../shared/widgets/notice.dart';
 import '../../shared/utils/app_theme.dart';
+import '../../shared/widgets/app_buttons.dart';
 
 class PairFormPage extends StatefulWidget {
   final Box<BarrierPowerPair> box;
@@ -145,29 +146,19 @@ class _PairFormPageState extends State<PairFormPage> {
               const SizedBox(height: 8),
 
               // Save button
-              FilledButton.icon(
+              AppButton(
+                label: isEditing ? t(context, 'save') : t(context, 'add'),
+                icon: isEditing ? Icons.save : Icons.add,
                 onPressed: _savePair,
-                icon: Icon(isEditing ? Icons.save : Icons.add),
-                label: Text(
-                  isEditing
-                      ? t(context, 'agnosticism_update')
-                      : t(context, 'agnosticism_add'),
-                ),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
               ),
 
               // Archive button (only when editing)
               if (isEditing) ...[
                 const SizedBox(height: 16),
-                OutlinedButton.icon(
+                AppButton.outlined(
+                  label: t(context, 'agnosticism_archive'),
+                  icon: Icons.archive,
                   onPressed: _archivePair,
-                  icon: const Icon(Icons.archive),
-                  label: Text(t(context, 'agnosticism_archive')),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
                 ),
               ],
             ],

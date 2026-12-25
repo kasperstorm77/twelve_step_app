@@ -42,7 +42,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'i_am_name_required': 'I Am name is required',
     'search': 'Search',
     'select_app': 'Select App',
-    'save_changes': 'Save Changes',
     'add_entry': 'Add Entry',
     'cancel_edit': 'Cancel Edit',
     'discard_unsaved_entry':
@@ -295,7 +294,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'gratitude_entries_count': 'Entries: %d',
     'gratitude_delete_title': 'Delete Gratitude',
     'gratitude_delete_confirm': 'Delete this gratitude entry?',
-    'update': 'Update',
     'add': 'Add',
     // Agnosticism
     'agnosticism_title': 'Agnosticism',
@@ -317,8 +315,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'agnosticism_fear_hint': 'What fear or reason is connected?',
     'agnosticism_fear_required': 'This field is required',
     'agnosticism_power_required': 'This field is required',
-    'agnosticism_update': 'Update',
-    'agnosticism_add': 'Add',
     'agnosticism_archive': 'Archive',
     'agnosticism_archive_title': 'Archive Pair',
     'agnosticism_archive_confirm':
@@ -471,7 +467,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_start_time': 'Morning start time',
     'morning_end_time': 'Morning end time',
     'morning_time_error': 'Start time must be before end time',
-    'save_settings': 'Save Settings',
     'settings_saved': 'Settings saved',
     'unsaved_changes': 'You have unsaved changes',
 
@@ -612,7 +607,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'i_am_name_required': 'Jeg er navn er påkrævet',
     'search': 'Søg',
     'select_app': 'Vælg App',
-    'save_changes': 'Gem Ændringer',
     'add_entry': 'Tilføj Indtastning',
     'cancel_edit': 'Annuller Redigering',
     'discard_unsaved_entry':
@@ -864,7 +858,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'gratitude_entries_count': 'Indtastninger: %d',
     'gratitude_delete_title': 'Slet Taknemmelighed',
     'gratitude_delete_confirm': 'Slet denne taknemmelighedsindtastning?',
-    'update': 'Opdater',
     'add': 'Tilføj',
     // Agnosticism (Danish)
     'agnosticism_title': 'Agnosticisme',
@@ -887,8 +880,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'agnosticism_fear_hint': 'Hvilken frygt eller grund hænger sammen med det?',
     'agnosticism_fear_required': 'Dette felt er påkrævet',
     'agnosticism_power_required': 'Dette felt er påkrævet',
-    'agnosticism_update': 'Opdater',
-    'agnosticism_add': 'Tilføj',
     'agnosticism_archive': 'Arkivér',
     'agnosticism_archive_title': 'Arkivér Par',
     'agnosticism_archive_confirm':
@@ -1047,7 +1038,6 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_start_time': 'Morgen starttid',
     'morning_end_time': 'Morgen sluttid',
     'morning_time_error': 'Starttid skal være før sluttid',
-    'save_settings': 'Gem indstillinger',
     'settings_saved': 'Indstillinger gemt',
     'unsaved_changes': 'Du har ikke-gemte ændringer',
 

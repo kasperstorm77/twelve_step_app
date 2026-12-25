@@ -33,7 +33,8 @@
 ## Done, newest first
 
 2026-12-25 | shared-components | Empty pages, questions, headings, date badges, edit and delete buttons and the frame of every tool are one component each, and a test finds copies [ADR-0012] | -
-2026-12-25 | readable-pages | Cards, fields, windows and messages are shared too; every page is checked for cut, pale and broken texts in both languages, on a small phone and with large text. All tabs looked at on an iPhone 17 in Danish | -
+2026-12-25 | shared-buttons | Every button with words and the round + are one component each; the main button is pale in every tool, and saving is called "Save" everywhere | -
+2026-12-25 | readable-pages | Cards, fields, windows and messages are shared too; every page is checked for cut, pale and broken texts in both languages, on a small phone and with large text. All tabs looked at on an iPhone 17 in Danish | f54ea4e
 2026-12-23 | clear-all-data | "Clear All Entries" is called "Clear All Data", because it clears every tool; the question says what stays | -
 2026-12-23 | unused-texts | 56 texts that no screen shows are gone | -
 2026-12-23 | settings-tab-keeps | General Settings keeps what was typed after a look at the other tab | -
