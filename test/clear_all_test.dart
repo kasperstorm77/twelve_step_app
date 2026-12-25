@@ -20,6 +20,7 @@ import 'package:twelvestepsapp/notifications/models/app_notification.dart';
 import 'package:twelvestepsapp/notifications/services/notifications_service.dart';
 import 'package:twelvestepsapp/shared/pages/data_management_tab.dart';
 import 'package:twelvestepsapp/shared/services/local_backup_service.dart';
+import 'package:twelvestepsapp/shared/utils/app_theme.dart';
 
 import 'support/hive_test_harness.dart';
 
@@ -147,7 +148,7 @@ void main() {
         find.widgetWithText(ElevatedButton, label).last,
       );
       final style = button.style!;
-      expect(style.backgroundColor!.resolve({}), Colors.red);
+      expect(style.backgroundColor!.resolve({}), badColor);
       expect(style.foregroundColor?.resolve({}), Colors.white);
       await tester.runAsync(() async {
         button.onPressed!(); // Waits for the dialog, so it is not awaited

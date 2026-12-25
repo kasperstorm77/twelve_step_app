@@ -15,6 +15,15 @@ import '../services/timer_alarm.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/platform_helper.dart';
 import '../../shared/utils/selected_day_rollover.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/reading_text.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/fitted_text.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/notice.dart';
+import '../../shared/utils/app_theme.dart';
+import 'ritual_status.dart';
 
 class MorningRitualTodayTab extends StatefulWidget {
   final DateTime selectedDate;
@@ -551,28 +560,15 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
 
     var status = RitualItemStatus.completed;
     if (item.type == RitualItemType.timer && _remainingSeconds > 0) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(t(context, 'morning_ritual_timer_early_complete_title')),
-          content: Text(
-            t(context, 'morning_ritual_timer_early_complete_message'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(t(context, 'no')),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(t(context, 'yes')),
-            ),
-          ],
+      final confirmed = await askToConfirm(
+        context,
+        title: t(context, 'morning_ritual_timer_early_complete_title'),
+        content: Text(
+          t(context, 'morning_ritual_timer_early_complete_message'),
         ),
+        action: t(context, 'yes'),
+        cancel: t(context, 'no'),
+        style: ConfirmStyle.danger,
       );
 
       // The ritual can have ended behind the question, on a new day.
@@ -653,27 +649,12 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
   }
 
   Future<void> _startOver() async {
-    // Show confirmation dialog
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t(context, 'morning_ritual_start_over')),
-        content: Text(t(context, 'morning_ritual_start_over_confirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t(context, 'cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade900,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(t(context, 'morning_ritual_start_over')),
-          ),
-        ],
-      ),
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'morning_ritual_start_over'),
+      content: Text(t(context, 'morning_ritual_start_over_confirm')),
+      action: t(context, 'morning_ritual_start_over'),
+      style: ConfirmStyle.replace,
     );
 
     // The ritual can have ended behind the question, on a new day.
@@ -714,8 +695,9 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     widget.onRitualStartedChanged?.call(false);
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t(context, 'morning_ritual_completed'))),
+      showNotice(
+        ScaffoldMessenger.of(context),
+        (context) => t(context, 'morning_ritual_completed'),
       );
     }
   }
@@ -755,7 +737,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 24),
-            Text(
+            WholeWordsText(
               t(context, 'morning_ritual_ready'),
               style: Theme.of(context).textTheme.headlineSmall,
               textAlign: TextAlign.center,
@@ -766,6 +748,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
                 context,
                 'morning_ritual_items_count',
               ).replaceAll('%count%', _ritualItems.length.toString()),
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -804,12 +787,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     final done = _ritualItems.where(_isDone).length;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        MediaQuery.of(context).padding.bottom + 32,
-      ),
+      padding: pagePadding(context, top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -824,100 +802,77 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
           const SizedBox(height: 24),
 
           // Current item card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Icon(
-                    item.type == RitualItemType.timer
-                        ? Icons.timer
-                        : Icons.menu_book,
-                    size: 48,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    item.name,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
+          AppCard(
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                Icon(
+                  item.type == RitualItemType.timer
+                      ? Icons.timer
+                      : Icons.menu_book,
+                  size: 48,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(height: 16),
+                WholeWordsText(
+                  item.name,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+
+                if (item.type == RitualItemType.timer) ...[
+                  // Timer display
+                  FittedText(
+                    _formatTime(_remainingSeconds),
+                    alignment: Alignment.center,
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                   const SizedBox(height: 24),
-
-                  if (item.type == RitualItemType.timer) ...[
-                    // Timer display
-                    Text(
-                      _formatTime(_remainingSeconds),
-                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    // Timer controls
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (!_timerRunning && !_timerPaused)
-                          ElevatedButton.icon(
-                            // Nothing is left to run after the end.
-                            onPressed: _remainingSeconds > 0
-                                ? _startTimer
-                                : null,
-                            icon: const Icon(Icons.play_arrow),
-                            label: Text(
-                              t(context, 'morning_ritual_timer_start'),
-                            ),
-                          )
-                        else if (_timerRunning)
-                          ElevatedButton.icon(
-                            onPressed: _pauseTimer,
-                            icon: const Icon(Icons.pause),
-                            label: Text(
-                              t(context, 'morning_ritual_timer_pause'),
-                            ),
-                          )
-                        else
-                          ElevatedButton.icon(
-                            onPressed: _startTimer,
-                            icon: const Icon(Icons.play_arrow),
-                            label: Text(
-                              t(context, 'morning_ritual_timer_resume'),
-                            ),
+                  // Timer controls
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (!_timerRunning && !_timerPaused)
+                        ElevatedButton.icon(
+                          // Nothing is left to run after the end.
+                          onPressed: _remainingSeconds > 0 ? _startTimer : null,
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(t(context, 'morning_ritual_timer_start')),
+                        )
+                      else if (_timerRunning)
+                        ElevatedButton.icon(
+                          onPressed: _pauseTimer,
+                          icon: const Icon(Icons.pause),
+                          label: Text(t(context, 'morning_ritual_timer_pause')),
+                        )
+                      else
+                        ElevatedButton.icon(
+                          onPressed: _startTimer,
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(
+                            t(context, 'morning_ritual_timer_resume'),
                           ),
-                        const SizedBox(width: 8),
-                        if (_timerRunning || _timerPaused)
-                          OutlinedButton.icon(
-                            onPressed: _stopTimer,
-                            icon: const Icon(Icons.stop),
-                            label: Text(
-                              t(context, 'morning_ritual_timer_stop'),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ] else ...[
-                    // Prayer text — the reading drawn for this run when the
-                    // item is randomized, otherwise the item's own text.
-                    if (_displayTextFor(item)?.isNotEmpty ?? false)
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(
-                          _displayTextFor(item)!,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(fontStyle: FontStyle.italic),
-                          textAlign: TextAlign.center,
+                      if (_timerRunning || _timerPaused)
+                        OutlinedButton.icon(
+                          onPressed: _stopTimer,
+                          icon: const Icon(Icons.stop),
+                          label: Text(t(context, 'morning_ritual_timer_stop')),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
+                ] else ...[
+                  // Prayer text — the reading drawn for this run when the
+                  // item is randomized, otherwise the item's own text.
+                  if (_displayTextFor(item)?.isNotEmpty ?? false)
+                    ReadingText(_displayTextFor(item)!),
                 ],
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 24),
@@ -929,10 +884,8 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
                 child: OutlinedButton.icon(
                   onPressed: _skipCurrentItem,
                   icon: const Icon(Icons.skip_next),
-                  label: Text(t(context, 'morning_ritual_skip')),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange.shade900,
-                  ),
+                  label: FittedText(t(context, 'morning_ritual_skip')),
+                  style: OutlinedButton.styleFrom(foregroundColor: warnColor),
                 ),
               ),
               const SizedBox(width: 16),
@@ -940,11 +893,8 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
                 child: ElevatedButton.icon(
                   onPressed: _completeCurrentItem,
                   icon: const Icon(Icons.check),
-                  label: Text(t(context, 'morning_ritual_complete')),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
-                    foregroundColor: Colors.white,
-                  ),
+                  label: FittedText(t(context, 'morning_ritual_complete')),
+                  style: filledWith(goodColor),
                 ),
               ),
             ],
@@ -960,7 +910,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
                   child: OutlinedButton.icon(
                     onPressed: _goToPreviousItem,
                     icon: const Icon(Icons.arrow_back),
-                    label: Text(t(context, 'morning_ritual_previous')),
+                    label: FittedText(t(context, 'morning_ritual_previous')),
                   ),
                 ),
               if (_previousItem != null) const SizedBox(width: 16),
@@ -969,8 +919,8 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
                 child: OutlinedButton.icon(
                   onPressed: _startOver,
                   icon: const Icon(Icons.restart_alt),
-                  label: Text(t(context, 'morning_ritual_start_over')),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  label: FittedText(t(context, 'morning_ritual_start_over')),
+                  style: OutlinedButton.styleFrom(foregroundColor: badColor),
                 ),
               ),
             ],
@@ -995,146 +945,102 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
 
   Widget _buildCompletedView(MorningRitualEntry entry) {
     final reading = _readingOfTheDay(entry);
+    final (icon, color) = ritualDayStatus(entry);
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        MediaQuery.of(context).padding.bottom + 32,
-      ),
+      padding: pagePadding(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Card(
-            color: entry.isFullyCompleted
-                ? Colors.green.withValues(alpha: 0.1)
-                : Colors.orange.withValues(alpha: 0.1),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          AppCard(
+            color: color.withValues(alpha: 0.1),
+            child: Column(
+              children: [
+                Icon(icon, size: 48, color: color),
+                const SizedBox(height: 8),
+                SectionTitle(
+                  t(
+                    context,
+                    entry.isFullyCompleted
+                        ? 'morning_ritual_fully_completed'
+                        : entry.completedCount > 0
+                        ? 'morning_ritual_partially_completed'
+                        : 'morning_ritual_status_skipped',
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${entry.completedCount} ${t(context, 'morning_ritual_completed_label')}, ${entry.skippedCount} ${t(context, 'morning_ritual_skipped_label')}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          if (reading != null)
+            AppCard(
+              key: const ValueKey('reading-of-the-day'),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    entry.isFullyCompleted ? Icons.check_circle : Icons.info,
-                    size: 48,
-                    color: entry.isFullyCompleted
-                        ? Colors.green
-                        : Colors.orange,
+                  SectionTitle(
+                    reading.ritualItemName,
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    entry.isFullyCompleted
-                        ? t(context, 'morning_ritual_fully_completed')
-                        : t(context, 'morning_ritual_partially_completed'),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${entry.completedCount} ${t(context, 'morning_ritual_completed_label')}, ${entry.skippedCount} ${t(context, 'morning_ritual_skipped_label')}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  ReadingText(_historyReadingText(reading)),
+                ],
+              ),
+            ),
+          for (final record in entry.items)
+            AppCard(
+              child: Row(
+                spacing: 12,
+                children: [
+                  RitualStatusIcon(record.status),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          record.nameAndDuration,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        Text(
+                          t(context, record.status.labelKey()),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                        // What was actually read that day. Rendered in the
+                        // current language when the option is still in the
+                        // catalog, so history follows the EN/DA switch;
+                        // otherwise the stored snapshot stands (it may come
+                        // from the other app).
+                        if (record.selectedContentText != null &&
+                            record != reading)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: ReadingText.note(
+                              _historyReadingText(record),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          if (reading != null) ...[
-            Card(
-              key: const ValueKey('reading-of-the-day'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      reading.ritualItemName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _historyReadingText(reading),
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          ...entry.items.map(
-            (record) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: Icon(
-                  record.status == RitualItemStatus.completed
-                      ? Icons.check_circle
-                      : record.status == RitualItemStatus.skipped
-                      ? Icons.cancel
-                      : Icons.remove_circle,
-                  color: record.status == RitualItemStatus.completed
-                      ? Colors.green
-                      : Colors.red,
-                ),
-                title: Text(
-                  record.originalDurationSeconds != null
-                      ? '${record.ritualItemName} (${record.formattedDuration})'
-                      : record.ritualItemName,
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(t(context, record.status.labelKey())),
-                    // What was actually read that day. Rendered in the current
-                    // language when the option is still in the catalog, so
-                    // history follows the EN/DA switch; otherwise the stored
-                    // snapshot stands (it may come from the other app).
-                    if (record.selectedContentText != null && record != reading)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          _historyReadingText(record),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontStyle: FontStyle.italic),
-                        ),
-                      ),
-                  ],
-                ),
-                isThreeLine:
-                    record.selectedContentText != null && record != reading,
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildPastDateView() {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.event_busy,
-              size: 64,
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              t(context, 'morning_ritual_no_entry'),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildPastDateView() => EmptyState(
+    icon: Icons.event_busy,
+    text: t(context, 'morning_ritual_no_entry'),
+  );
 }

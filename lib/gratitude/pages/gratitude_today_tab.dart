@@ -4,9 +4,15 @@ import '../models/gratitude_entry.dart';
 import '../services/gratitude_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/models/app_entry.dart';
-import '../../shared/utils/date_formats.dart';
 import '../../shared/utils/unsaved_drafts.dart';
 import 'delete_gratitude.dart';
+import 'gratitude_entry_row.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_fields.dart';
+import '../../shared/widgets/day_header.dart';
+import '../../shared/utils/app_theme.dart';
 
 /// Text that was not saved. [createdAt] is that of the entry being edited, null
 /// for a new one: an entry has no id, and Hive's numbers change in a restore.
@@ -173,216 +179,80 @@ class _GratitudeTodayTabState extends State<GratitudeTodayTab>
 
         // One list, so that everything can be reached on a phone on its side.
         return ListView(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).padding.bottom + 32,
-          ),
+          padding: pagePadding(context),
           children: [
             // Date header - hide when form is focused to make room
             if (!hideExtras)
-              Card(
-                margin: const EdgeInsets.all(8.0),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            formatLongDate(context, widget.today),
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            t(context, 'gratitude_today_subtitle'),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+              DayHeader(
+                widget.today,
+                text: t(context, 'gratitude_today_subtitle'),
               ),
 
             // Input form
-            Card(
+            AppCard(
               key: const ValueKey('form'),
-              margin: EdgeInsets.fromLTRB(8.0, hideExtras ? 8.0 : 0, 8.0, 0),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (isEditingExisting)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8.0),
-                        child: Text(
-                          t(context, 'gratitude_edit_entry'),
-                          style: Theme.of(context).textTheme.titleMedium,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isEditingExisting)
+                    SectionTitle(t(context, 'gratitude_edit_entry')),
+                  const SizedBox(height: 8),
+                  _field(
+                    controller: _towardsController,
+                    focusNode: _towardsFocus,
+                    label: 'gratitude_towards_label',
+                    hint: 'gratitude_towards_hint',
+                  ),
+                  const SizedBox(height: 12),
+                  _field(
+                    controller: _forController,
+                    focusNode: _forFocus,
+                    label: 'gratitude_for_label',
+                    hint: 'gratitude_for_hint',
+                    onSubmitted: (_) => _saveEntry(),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (_isFormExpanded)
+                        TextButton(
+                          onPressed: _closeForm,
+                          child: Text(t(context, 'cancel')),
                         ),
-                      ),
-                    MouseRegion(
-                      cursor: SystemMouseCursors.text,
-                      child: GestureDetector(
-                        onTap: () => _expandFormAndFocus(_towardsFocus),
-                        child: AbsorbPointer(
-                          absorbing: !_isFormExpanded,
-                          child: TextField(
-                            controller: _towardsController,
-                            focusNode: _towardsFocus,
-                            decoration: InputDecoration(
-                              labelText: t(context, 'gratitude_towards_label'),
-                              hintText: t(context, 'gratitude_towards_hint'),
-                              border: const OutlineInputBorder(),
-                            ),
-                            textCapitalization: TextCapitalization.sentences,
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          _towardsController,
+                          _forController,
+                        ]),
+                        builder: (context, _) => ElevatedButton(
+                          onPressed: _canSave ? _saveEntry : null,
+                          child: Text(
+                            t(context, isEditingExisting ? 'update' : 'add'),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    MouseRegion(
-                      cursor: SystemMouseCursors.text,
-                      child: GestureDetector(
-                        onTap: () => _expandFormAndFocus(_forFocus),
-                        child: AbsorbPointer(
-                          absorbing: !_isFormExpanded,
-                          child: TextField(
-                            controller: _forController,
-                            focusNode: _forFocus,
-                            decoration: InputDecoration(
-                              labelText: t(context, 'gratitude_for_label'),
-                              hintText: t(context, 'gratitude_for_hint'),
-                              border: const OutlineInputBorder(),
-                            ),
-                            textCapitalization: TextCapitalization.sentences,
-                            onSubmitted: (_) => _saveEntry(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (_isFormExpanded)
-                          TextButton(
-                            onPressed: _closeForm,
-                            child: Text(t(context, 'cancel')),
-                          ),
-                        ListenableBuilder(
-                          listenable: Listenable.merge([
-                            _towardsController,
-                            _forController,
-                          ]),
-                          builder: (context, _) => ElevatedButton(
-                            onPressed: _canSave ? _saveEntry : null,
-                            child: Text(
-                              t(context, isEditingExisting ? 'update' : 'add'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
             ),
 
             // Today's entries - hide when form is focused to make room
             if (!hideExtras) ...[
-              const SizedBox(height: 8),
               if (entries.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.favorite_border,
-                        size: 64,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.3),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        t(context, 'gratitude_no_entries_today'),
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.5),
-                        ),
-                      ),
-                    ],
-                  ),
+                EmptyState(
+                  icon: Icons.favorite_border,
+                  text: t(context, 'gratitude_no_entries_today'),
                 ),
               for (final entry in entries)
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: InkWell(
-                    onTap: () => _editEntry(entry),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.favorite, color: Colors.pink),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  entry.gratitudeTowards,
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (entry.gratefulFor.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    entry.gratefulFor,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodyMedium,
-                                  ),
-                                ],
-                                const SizedBox(height: 4),
-                                Text(
-                                  formatTimeOfDay(context, entry.createdAt),
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.5),
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                confirmAndDeleteGratitude(context, entry),
-                            color: Colors.red,
-                          ),
-                        ],
-                      ),
-                    ),
+                AppCard(
+                  onTap: () => _editEntry(entry),
+                  child: GratitudeEntryRow(
+                    entry: entry,
+                    onDelete: () => confirmAndDeleteGratitude(context, entry),
                   ),
                 ),
             ],
@@ -391,4 +261,29 @@ class _GratitudeTodayTabState extends State<GratitudeTodayTab>
       },
     );
   }
+
+  /// A field that first makes room for the keyboard when it is tapped.
+  Widget _field({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required String label,
+    required String hint,
+    ValueChanged<String>? onSubmitted,
+  }) => MouseRegion(
+    cursor: SystemMouseCursors.text,
+    child: GestureDetector(
+      onTap: () => _expandFormAndFocus(focusNode),
+      child: AbsorbPointer(
+        absorbing: !_isFormExpanded,
+        child: AppTextField(
+          controller: controller,
+          focusNode: focusNode,
+          label: t(context, label),
+          hint: t(context, hint),
+          startsWithCapital: true,
+          onSubmitted: onSubmitted,
+        ),
+      ),
+    ),
+  );
 }

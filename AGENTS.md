@@ -48,6 +48,7 @@ A Flutter app for Android and iOS: six recovery tools and a reminders module on 
 - **No backend,** no Firebase, no Drive scope beyond `drive.appdata`, no web build, nothing that bills [ADR-0001].
 - **Every text in English and Danish** through `t(context, 'key')`, dates through `date_formats.dart`. "Just for Today" is never translated. The app is "12 Steps App" on the device and on its screens in both languages; its name in the stores is "12 Steps App" in English and "12 Trins App" in Danish, with nothing added [ADR-0009].
 - **Never name the fellowship,** its initials or its books: not in the app, the stores, the documents, a commit or a reply [ADR-0009].
+- **One component per kind:** what looks or works alike is one widget, in `lib/shared/widgets/`, or in the area when only that area has it. Look there before you build; extend it instead of writing a second one, and when a second use turns up, move the first to a component in the same change. New kinds go into `test/shared_components_test.dart`, which finds copies [ADR-0012].
 - **Every screen** has the four app bar actions, a help text and `SafeArea(top: false, …)`, and sets no system bar colour.
 - Remove dead code. No `TODO` without a task in the plan.
 

@@ -4,9 +4,17 @@ import '../models/reflection_entry.dart';
 import '../services/reflection_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/models/app_entry.dart';
-import '../../shared/utils/date_formats.dart';
 import '../../shared/utils/selected_day_rollover.dart';
 import '../../shared/utils/unsaved_drafts.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/row_buttons.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_fields.dart';
+import '../../shared/widgets/day_header.dart';
+import '../../shared/widgets/notice.dart';
+import '../../shared/widgets/status_box.dart';
+import '../../shared/utils/app_theme.dart';
 
 class EveningRitualFormTab extends StatefulWidget {
   final DateTime selectedDate;
@@ -210,11 +218,10 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
     await saving;
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t(context, 'reflection_saved')),
-          duration: const Duration(seconds: 1),
-        ),
+      showNotice(
+        ScaffoldMessenger.of(context),
+        (context) => t(context, 'reflection_saved'),
+        seconds: 1,
       );
     }
   }
@@ -254,251 +261,97 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
     // All of it scrolls: under an open month a small phone has room for little
     // more than the date.
     return SingleChildScrollView(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom + 32,
-      ),
+      padding: pagePadding(context, top: 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Card(
-            margin: const EdgeInsets.all(8),
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    formatLongDate(context, widget.selectedDate),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (!isEditable && draft == null) ...[
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.lock,
-                      size: 16,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          DayHeader(
+            widget.selectedDate,
+            isLocked: !isEditable && draft == null,
           ),
 
           if (!isEditable && draft == null)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      t(context, 'past_date_read_only'),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            StatusBox(
+              icon: Icons.info_outline,
+              text: t(context, 'past_date_read_only'),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
 
           ValueListenableBuilder(
             valueListenable: ReflectionService.getBox().listenable(),
             builder: (context, Box<ReflectionEntry> box, _) {
-              final entries = ReflectionService.getReflectionsByDate(
+              final regularEntries = ReflectionService.getReflectionsByDate(
                 widget.selectedDate,
-              );
-              final regularEntries = entries
-                  .where((e) => e.thinkingFocus == null)
-                  .toList();
+              ).where((e) => e.thinkingFocus == null);
 
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildThinkingSlider(context, isEditable),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildThinkingSlider(context, isEditable),
 
-                    const SizedBox(height: 16),
+                  if (draft != null ? draft.entryId == null : isEditable)
+                    AppCard(
+                      child: draft == null
+                          ? ChoiceField(
+                              label: t(context, 'select_reflection_type'),
+                              choices: [
+                                for (final type in ReflectionType.values)
+                                  Choice(type, t(context, type.labelKey())),
+                              ],
+                              // On the day it is now: a page left open over
+                              // midnight then moves on to it.
+                              onChanged: (type) =>
+                                  _openForm(_Draft(widget.now(), type!)),
+                            )
+                          : _detailRow(
+                              label: draft.type.labelKey(),
+                              icon: Icons.add,
+                              tooltip: 'add_reflection',
+                            ),
+                    ),
 
-                    if (draft != null ? draft.entryId == null : isEditable)
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (draft == null)
-                                DropdownButtonFormField<ReflectionType>(
-                                  decoration: InputDecoration(
-                                    labelText: t(
-                                      context,
-                                      'select_reflection_type',
-                                    ),
-                                    border: const OutlineInputBorder(),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 16,
-                                    ),
-                                  ),
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                  isExpanded: true,
-                                  selectedItemBuilder: (BuildContext context) {
-                                    return ReflectionType.values.map((type) {
-                                      return Container(
-                                        alignment: Alignment.centerLeft,
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 280,
-                                        ),
-                                        child: Text(
-                                          t(context, type.labelKey()),
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodyMedium,
-                                          overflow: TextOverflow.ellipsis,
-                                          maxLines: 1,
-                                        ),
-                                      );
-                                    }).toList();
-                                  },
-                                  items: ReflectionType.values.map((type) {
-                                    return DropdownMenuItem(
-                                      value: type,
-                                      child: Text(
-                                        t(context, type.labelKey()),
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                        overflow: TextOverflow.visible,
-                                      ),
-                                    );
-                                  }).toList(),
-                                  // On the day it is now: a page left open
-                                  // over midnight then moves on to it.
-                                  onChanged: (type) =>
-                                      _openForm(_Draft(widget.now(), type!)),
-                                )
-                              else
-                                _detailRow(
-                                  label: draft.type.labelKey(),
-                                  icon: Icons.add,
-                                  tooltip: 'add_reflection',
-                                ),
-                            ],
-                          ),
+                  for (final entry in regularEntries)
+                    if (draft?.entryId == entry.internalId)
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            FieldLabel(t(context, entry.type.labelKey())),
+                            const SizedBox(height: 12),
+                            _detailRow(
+                              label: 'reflection_detail',
+                              icon: Icons.check,
+                              tooltip: 'save_changes',
+                            ),
+                          ],
                         ),
-                      ),
-
-                    const SizedBox(height: 16),
-
-                    if (regularEntries.isNotEmpty)
-                      ...regularEntries.map((entry) {
-                        if (draft?.entryId == entry.internalId) {
-                          // Show inline editing mode
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    t(context, entry.type.labelKey()),
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _detailRow(
-                                    label: 'reflection_detail',
-                                    icon: Icons.check,
-                                    tooltip: 'save_changes',
-                                  ),
-                                ],
+                      )
+                    else
+                      AppCard(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: LabelledText(
+                                label: t(context, entry.type.labelKey()),
+                                text: entry.detail,
                               ),
                             ),
-                          );
-                        }
-
-                        // Show normal view mode
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        t(context, entry.type.labelKey()),
-                                        style: TextStyle(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      if (entry.detail != null &&
-                                          entry.detail!.isNotEmpty) ...[
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          entry.detail!,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodyMedium,
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                if (isEditable)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        icon: const Icon(Icons.edit, size: 20),
-                                        // Would replace what is typed now
-                                        onPressed: draft == null
-                                            ? () => _editEntry(entry)
-                                            : null,
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.delete,
-                                          size: 20,
-                                          color: Colors.red,
-                                        ),
-                                        onPressed: () => _confirmDelete(entry),
-                                      ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
-                  ],
-                ),
+                            if (isEditable) ...[
+                              EditButton(
+                                // Would replace what is typed now
+                                onPressed: draft == null
+                                    ? () => _editEntry(entry)
+                                    : null,
+                              ),
+                              DeleteButton(
+                                onPressed: () => _askToDelete(entry),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                ],
               );
             },
           ),
@@ -517,17 +370,12 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
-          child: TextField(
+          child: AppTextField(
             controller: _detailController,
             focusNode: _detailFocusNode,
-            decoration: InputDecoration(
-              labelText: t(context, label),
-              border: const OutlineInputBorder(),
-            ),
+            label: t(context, label),
             maxLines: 3,
-            minLines: 1,
             autofocus: true,
-            textInputAction: TextInputAction.newline,
           ),
         ),
         const SizedBox(width: 8),
@@ -557,98 +405,62 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
   Widget _buildThinkingSlider(BuildContext context, bool isEditable) {
     final focus = _draggedFocus ?? _savedFocus?.thinkingFocus?.toDouble() ?? 5;
     final label = t(context, thinkingFocusLabelKey(focus.round()));
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              t(context, 'thinking_focus_question'),
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    t(context, 'thinking_self'),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Slider(
-                    value: focus,
-                    max: 10,
-                    onChanged: isEditable
-                        ? (value) => setState(() => _draggedFocus = value)
-                        : null,
-                    onChangeEnd: (value) {
-                      if (!_stillToday()) return;
-                      _saveThinkingFocus(value.round());
-                      setState(() => _draggedFocus = null);
-                    },
-                    divisions: 10,
-                    label: label,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    t(context, 'thinking_others'),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-            Center(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _confirmDelete(ReflectionEntry entry) {
-    if (!_stillToday()) return;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          t(context, 'delete_reflection'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: Text(t(context, 'delete_reflection_confirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteEntry(entry);
+    final small = Theme.of(context).textTheme.bodySmall;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FieldLabel(t(context, 'thinking_focus_question')),
+          Slider(
+            value: focus,
+            max: 10,
+            onChanged: isEditable
+                ? (value) => setState(() => _draggedFocus = value)
+                : null,
+            onChangeEnd: (value) {
+              if (!_stillToday()) return;
+              _saveThinkingFocus(value.round());
+              setState(() => _draggedFocus = null);
             },
-            child: Text(
-              t(context, 'delete'),
-              style: const TextStyle(color: Colors.red),
+            divisions: 10,
+            label: label,
+          ),
+          // Under the ends they belong to, where there is room for the words.
+          Row(
+            spacing: 16,
+            children: [
+              Expanded(child: Text(t(context, 'thinking_self'), style: small)),
+              Expanded(
+                child: Text(
+                  t(context, 'thinking_others'),
+                  textAlign: TextAlign.end,
+                  style: small,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: small?.copyWith(
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _askToDelete(ReflectionEntry entry) async {
+    if (!_stillToday()) return;
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'delete_reflection'),
+      content: Text(t(context, 'delete_reflection_confirm')),
+      action: t(context, 'delete'),
+      style: ConfirmStyle.delete,
+    );
+    if (confirmed == true) await _deleteEntry(entry);
   }
 }

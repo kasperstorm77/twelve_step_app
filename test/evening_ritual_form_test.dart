@@ -454,7 +454,7 @@ void main() {
         ),
       );
       for (final (index, text) in [(0, some), (1, only)]) {
-        await tester.tap(find.byIcon(Icons.delete_outline).at(index));
+        await tester.tap(find.byIcon(Icons.delete).at(index));
         await tester.pumpAndSettle();
         expect(find.textContaining(text), findsOneWidget);
         await tester.tapAt(Offset.zero);

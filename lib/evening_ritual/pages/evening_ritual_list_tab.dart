@@ -4,6 +4,14 @@ import '../models/reflection_entry.dart';
 import '../services/reflection_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/date_formats.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/badges.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/show_more_link.dart';
+import '../../shared/widgets/day_card.dart';
+import '../../shared/widgets/notice.dart';
+import '../../shared/utils/app_theme.dart';
 
 class EveningRitualListTab extends StatefulWidget {
   final Function(DateTime) onDateSelected;
@@ -25,38 +33,10 @@ class _EveningRitualListTabState extends State<EveningRitualListTab> {
         final allEntries = ReflectionService.getAllReflections();
 
         if (allEntries.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.calendar_today,
-                  size: 64,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.3),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  t(context, 'no_reflections'),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  t(context, 'no_reflections_hint'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
+          return EmptyState(
+            icon: Icons.calendar_today,
+            text: t(context, 'no_reflections'),
+            hint: t(context, 'no_reflections_hint'),
           );
         }
 
@@ -75,12 +55,7 @@ class _EveningRitualListTabState extends State<EveningRitualListTab> {
           ..sort((a, b) => b.compareTo(a));
 
         return ListView.builder(
-          padding: EdgeInsets.fromLTRB(
-            12,
-            8,
-            12,
-            MediaQuery.of(context).padding.bottom + 32,
-          ),
+          padding: pagePadding(context),
           itemCount: sortedDates.length,
           itemBuilder: (context, index) {
             final date = sortedDates[index];
@@ -106,311 +81,72 @@ class _EveningRitualListTabState extends State<EveningRitualListTab> {
         .where((e) => e.thinkingFocus != null)
         .firstOrNull;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: InkWell(
-        onTap: () => widget.onDateSelected(date),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Date indicator
-                  Container(
-                    width: 50,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 6,
-                      horizontal: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          formatMonthAbbrev(context, date),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        Text(
-                          formatDayOfMonth(context, date),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-
-                  // Content summary
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              formatWeekdayFull(context, date),
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.secondaryContainer,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '${regularEntries.length}',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSecondaryContainer,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        // Show thinking focus first (slider heading + label text only)
-                        if (thinkingEntry != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t(context, 'thinking_focus_question'),
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  t(
-                                    context,
-                                    thinkingFocusLabelKey(
-                                      thinkingEntry.thinkingFocus!,
-                                    ),
-                                  ),
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ),
-                        // Show reflection entries - limited when collapsed
-                        if (regularEntries.isNotEmpty) ...[
-                          if (isExpanded)
-                            // Show all entries when expanded
-                            ...regularEntries.map(
-                              (entry) => Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      t(context, entry.type.labelKey()),
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    if (entry.detail != null &&
-                                        entry.detail!.isNotEmpty)
-                                      Text(
-                                        entry.detail!,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else
-                            // Show limited entries when collapsed (first entry only, 1 line)
-                            ...regularEntries
-                                .take(1)
-                                .map(
-                                  (entry) => Padding(
-                                    padding: const EdgeInsets.only(top: 2),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          t(context, entry.type.labelKey()),
-                                          style: TextStyle(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        if (entry.detail != null &&
-                                            entry.detail!.isNotEmpty)
-                                          Text(
-                                            entry.detail!,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                          // Always show more/less button
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                if (isExpanded) {
-                                  _expandedDates.remove(date);
-                                } else {
-                                  _expandedDates.add(date);
-                                }
-                              });
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                isExpanded
-                                    ? t(context, 'show_less')
-                                    : t(context, 'show_more'),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      fontStyle: FontStyle.italic,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                    ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    return DayCard(
+      date: date,
+      badge: CountBadge(regularEntries.length),
+      onTap: () => widget.onDateSelected(date),
+      onDelete: () => _deleteDay(context, date, entries),
+      children: [
+        if (thinkingEntry != null)
+          LabelledText(
+            label: t(context, 'thinking_focus_question'),
+            text: t(
+              context,
+              thinkingFocusLabelKey(thinkingEntry.thinkingFocus!),
             ),
-            // Delete button in top right corner
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () => _confirmDeleteDay(context, date, entries),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    child: Icon(
-                      Icons.delete_outline,
-                      size: 16,
-                      color: Colors.red.withValues(alpha: 0.6),
-                    ),
-                  ),
-                ),
-              ),
+          ),
+        // Closed, it shows one line of the first entry.
+        for (final entry
+            in isExpanded ? regularEntries : regularEntries.take(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: LabelledText(
+              label: t(context, entry.type.labelKey()),
+              text: entry.detail,
+              maxLines: isExpanded ? null : 1,
             ),
-            // Chevron in bottom right corner
-            Positioned(
-              bottom: 8,
-              right: 8,
-              child: Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        if (regularEntries.isNotEmpty)
+          ShowMoreLink(
+            isExpanded: isExpanded,
+            onTap: () => setState(() {
+              if (!_expandedDates.remove(date)) _expandedDates.add(date);
+            }),
+          ),
+      ],
     );
   }
 
-  void _confirmDeleteDay(
+  Future<void> _deleteDay(
     BuildContext context,
     DateTime date,
     List<ReflectionEntry> entries,
-  ) {
+  ) async {
     // The slider's answer is no reflection, as on the day's badge.
     final count = entries.where((e) => e.thinkingFocus == null).length;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          t(context, 'delete_day'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: Text(
-          t(
-                context,
-                count == 0
-                    ? 'confirm_delete_day_slider_only'
-                    : 'confirm_delete_day',
-              )
-              .replaceAll('{date}', formatLongDate(context, date))
-              .replaceAll('{count}', '$count'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () async {
-              // Delete all entries for this day
-              for (final entry in entries) {
-                await ReflectionService.deleteReflection(entry.internalId);
-              }
-              if (!context.mounted) return;
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(t(context, 'day_deleted')),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            child: Text(
-              t(context, 'delete'),
-              style: const TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
+    // The card and its context can be gone once the day is deleted.
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'delete_day'),
+      content: Text(
+        t(
+              context,
+              count == 0
+                  ? 'confirm_delete_day_slider_only'
+                  : 'confirm_delete_day',
+            )
+            .replaceAll('{date}', formatLongDate(context, date))
+            .replaceAll('{count}', '$count'),
       ),
+      action: t(context, 'delete'),
+      style: ConfirmStyle.delete,
     );
+    if (confirmed != true) return;
+
+    for (final entry in entries) {
+      await ReflectionService.deleteReflection(entry.internalId);
+    }
+    showNotice(messenger, (context) => t(context, 'day_deleted'), seconds: 2);
   }
 }

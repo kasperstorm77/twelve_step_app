@@ -7,6 +7,8 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Bugs** | | | | |
+| [backup-test-fixed-wait](#backup-test-fixed-wait) | A backup test fails when the computer is busy | tests | routine | open |
+| [store-pictures-sign-in](#store-pictures-sign-in) | The picture version can reach a real Drive | iOS, tools | hard | open |
 | **Need to have** | | | | |
 | [app-store-2-4-0](#app-store-2-4-0) | 2.4.0 at Apple's review | iOS | standard | open |
 | [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 to the App Store after 2.4.0 | Android, iOS | standard | open |
@@ -22,6 +24,28 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 None.
 
 ## Bugs
+
+### backup-test-fixed-wait
+
+- [ ] **A backup test fails when the computer is busy** (tests, routine)
+  - **What:** `afterTheWait` in `test/upload_outcome_test.dart` waits 1.4 s for a local backup that the app begins after 1 s. On a loaded computer the file was not there yet, and the test that followed failed on the boxes the first had left open.
+  - **Why:** a red run that says nothing about the app costs a search each time.
+  - **Done when:**
+    - [ ] the test waits for the file, with a limit, and not for a fixed time
+    - [ ] it is green with several test runs beside it
+  - **State:** open. Seen on 2026-12-25 in "a preference is backed up when it is saved, signed out too", with three test runs at once.
+  - **Next:** wait for the backup in the harness, as `writesDone` does for the boxes.
+
+### store-pictures-sign-in
+
+- [ ] **The picture version can reach a real Drive** (iOS, tools, hard)
+  - **What:** an iPhone keeps the Google sign-in when the app is removed. A build of `tool/store_pictures.dart` then signs in by itself, turns sync on and stands beside that person's backup with demo data.
+  - **Why:** "Newer Data Available" stopped it on 2026-12-25 and nothing was uploaded, but with no newer backup in Drive nothing would stop a later upload of demo data.
+  - **Done when:**
+    - [ ] the picture version cannot reach a Google account
+    - [ ] its settings show no account after a round on a phone that has a sign-in left
+  - **State:** open. Cause proven on an iPhone 17.
+  - **Next:** let `_QuietMessenger` answer every channel of `google_sign_in` with null, and set `syncEnabled` to false in `tool/set_demo_settings.dart`. A temporary build did both on 2026-12-25 and stayed signed out.
 
 ## Need to have
 

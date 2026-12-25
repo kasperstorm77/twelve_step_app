@@ -3,9 +3,12 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/person.dart';
 import '../services/person_service.dart';
 import '../../shared/localizations.dart';
-import '../../shared/widgets/app_bar_actions.dart';
+import '../../shared/widgets/tool_page.dart';
 import '../../shared/models/app_entry.dart';
 import 'person_edit_dialog.dart';
+import '../../shared/widgets/badges.dart';
+import '../../shared/widgets/fitted_text.dart';
+import '../../shared/utils/app_theme.dart';
 
 class EighthStepHome extends StatefulWidget {
   const EighthStepHome({super.key});
@@ -42,24 +45,11 @@ class _EighthStepHomeState extends State<EighthStepHome> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t(context, 'eighth_step_title'),
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: appBarActions(
-          context,
-          appId: AvailableApps.eighthStepAmends,
-          onDataManagementClosed: () => setState(() {}),
-        ),
-      ),
-      // Android 15 forces edge-to-edge, so the body must inset itself past
-      // the gesture/navigation bar. The AppBar already handles the top.
-      body: SafeArea(
-        top: false,
-        child: EighthStepMainTab(onViewPerson: _showEditPersonDialog),
-      ),
+    return ToolPage(
+      title: t(context, 'eighth_step_title'),
+      appId: AvailableApps.eighthStepAmends,
+      onDataManagementClosed: () => setState(() {}),
+      body: EighthStepMainTab(onViewPerson: _showEditPersonDialog),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddPersonDialog(context),
         child: const Icon(Icons.add),
@@ -139,34 +129,15 @@ class EighthStepMainTab extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Flexible(
-                    child: Text(
+                    child: FittedText(
                       label,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 1,
-                      horizontal: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
+                  CountBadge(count),
                 ],
               ),
             ),
@@ -185,23 +156,26 @@ class EighthStepMainTab extends StatelessWidget {
 
         return Column(
           children: [
-            // Headers row - connected with straight corners
-            Row(
-              children: [
-                buildColumnHeader(
-                  t(context, 'eighth_step_yes'),
-                  yesPeople.length,
-                  isFirst: true,
-                ),
-                buildColumnHeader(
-                  t(context, 'eighth_step_no'),
-                  noPeople.length,
-                ),
-                buildColumnHeader(
-                  t(context, 'eighth_step_maybe'),
-                  maybePeople.length,
-                ),
-              ],
+            // Headers row - connected with straight corners, equally high
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  buildColumnHeader(
+                    t(context, 'eighth_step_yes'),
+                    yesPeople.length,
+                    isFirst: true,
+                  ),
+                  buildColumnHeader(
+                    t(context, 'eighth_step_no'),
+                    noPeople.length,
+                  ),
+                  buildColumnHeader(
+                    t(context, 'eighth_step_maybe'),
+                    maybePeople.length,
+                  ),
+                ],
+              ),
             ),
             // Content columns
             Expanded(
@@ -428,7 +402,9 @@ class _DroppableColumnState extends State<_DroppableColumn> {
                     ),
                   ),
               ],
-              SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
+              SizedBox(
+                height: MediaQuery.paddingOf(context).bottom + belowAddButton,
+              ),
             ],
           ),
         );
@@ -473,12 +449,14 @@ class PersonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 3),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(4),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+          color: theme.colorScheme.outline.withValues(alpha: 0.3),
         ),
         boxShadow: isDragging
             ? [
@@ -490,47 +468,75 @@ class PersonCard extends StatelessWidget {
               ]
             : null,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                person.name,
-                style: Theme.of(context).textTheme.bodyMedium,
-                overflow: TextOverflow.ellipsis,
-              ),
+      padding: const EdgeInsets.only(left: 8, top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // On its own line: a column is a third of the screen.
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: WholeWordsText(
+              person.name,
+              style: theme.textTheme.bodyMedium,
             ),
-            // View icon
-            GestureDetector(
-              onTap: () => onViewPerson(person.internalId),
-              child: Icon(
-                Icons.visibility,
-                size: 16,
-                color: Theme.of(context).colorScheme.outline,
-              ),
-            ),
-            const SizedBox(width: 6),
-            // Done/Not Done toggle
-            GestureDetector(
-              onTap: () {
-                PersonService.toggleAmendsDone(person.internalId);
-              },
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: person.amendsDone ? Colors.green : Colors.red,
-                ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _button(
+                context,
+                name: 'edit',
+                onTap: () => onViewPerson(person.internalId),
+                alignment: Alignment.centerLeft,
                 child: Icon(
-                  person.amendsDone ? Icons.check : Icons.remove,
-                  color: Colors.white,
-                  size: 12,
+                  Icons.visibility,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            ),
-          ],
-        ),
+              _button(
+                context,
+                name: 'amends_done_question',
+                isOn: person.amendsDone,
+                onTap: () => PersonService.toggleAmendsDone(person.internalId),
+                alignment: Alignment.center,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  color: person.amendsDone ? goodColor : badColor,
+                  child: Icon(
+                    person.amendsDone ? Icons.check : Icons.remove,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
+
+  /// Larger than what is seen of it, so that a finger hits it.
+  Widget _button(
+    BuildContext context, {
+    required String name,
+    bool? isOn,
+    required VoidCallback onTap,
+    required Alignment alignment,
+    required Widget child,
+  }) => Semantics(
+    button: true,
+    toggled: isOn,
+    label: t(context, name),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox.square(
+        dimension: 36,
+        child: Align(alignment: alignment, child: child),
+      ),
+    ),
+  );
 }

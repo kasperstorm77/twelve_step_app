@@ -286,7 +286,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('A friend'), findsOneWidget);
 
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(iAms().values.single.name, 'A friend');
     expect(find.text('A friend'), findsOneWidget, reason: 'chosen at once');
   });
@@ -299,14 +299,14 @@ void main() {
     await openTab(tester, 'Settings');
     await press(tester, find.byIcon(Icons.edit));
     await tester.enterText(find.byType(TextField).first, 'Renamed');
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(iAms().values.single.id, 'a');
     expect(iAms().values.single.name, 'Renamed');
 
     await press(tester, find.text('Add I Am'));
     await tester.enterText(find.byType(TextField).first, 'Second');
     await tester.enterText(find.byType(TextField).last, 'Why');
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(iAms().values.map((d) => (d.name, d.reasonToExist)), [
       ('Renamed', null),
       ('Second', 'Why'),

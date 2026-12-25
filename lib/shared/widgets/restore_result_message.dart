@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../localizations.dart';
 import '../services/backup_restore_service.dart';
+import 'notice.dart';
 
 /// Tells the person how a restore, a fetch or an import went: what came in,
 /// what could not be read, or that it failed. [failedKey] names what failed.
@@ -10,16 +11,8 @@ void showRestoreResult(
   RestoreResult result, {
   String failedKey = 'fetch_failed',
 }) {
-  if (!messenger.mounted) return;
-  // The restore can change the language of the app, so each text is looked up
-  // when it is drawn.
   void show(String Function(BuildContext) text, int seconds) =>
-      messenger.showSnackBar(
-        SnackBar(
-          content: Builder(builder: (context) => Text(text(context))),
-          duration: Duration(seconds: seconds),
-        ),
-      );
+      showNotice(messenger, text, seconds: seconds);
 
   // The one outcome that may leave old and new data mixed.
   if (result.rollbackFailed) {

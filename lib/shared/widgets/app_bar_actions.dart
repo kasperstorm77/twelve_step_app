@@ -7,6 +7,8 @@ import '../pages/data_management_page.dart';
 import '../services/app_help_service.dart';
 import '../services/app_switcher_service.dart';
 import '../services/locale_provider.dart';
+import 'app_dialogs.dart';
+import 'fitted_text.dart';
 
 /// The four actions every tool has in its app bar: switch tool, help, Data
 /// Management and language.
@@ -59,14 +61,8 @@ Future<void> _showAppSwitcher(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
-      final theme = Theme.of(dialogContext);
-      return AlertDialog(
-        title: Text(
-          t(dialogContext, 'select_app'),
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      return CloseDialog(
+        title: t(dialogContext, 'select_app'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -87,12 +83,6 @@ Future<void> _showAppSwitcher(BuildContext context) {
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(t(dialogContext, 'cancel')),
-          ),
-        ],
       );
     },
   );
@@ -128,7 +118,7 @@ class _AppChoice extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: WholeWordsText(
                 name,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: isSelected ? FontWeight.w600 : null,

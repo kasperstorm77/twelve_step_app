@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../shared/localizations.dart';
 import '../models/gratitude_entry.dart';
 import '../services/gratitude_service.dart';
+import '../../shared/widgets/app_dialogs.dart';
 
 /// Deletes [entry] when the person says yes.
 Future<void> confirmAndDeleteGratitude(
@@ -12,28 +13,12 @@ Future<void> confirmAndDeleteGratitude(
 ) async {
   if (!entry.canDelete) return;
 
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(
-        t(context, 'gratitude_delete_title'),
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-      ),
-      content: Text(t(context, 'gratitude_delete_confirm')),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t(context, 'cancel')),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          style: TextButton.styleFrom(foregroundColor: Colors.red),
-          child: Text(t(context, 'delete')),
-        ),
-      ],
-    ),
+  final confirmed = await askToConfirm(
+    context,
+    title: t(context, 'gratitude_delete_title'),
+    content: Text(t(context, 'gratitude_delete_confirm')),
+    action: t(context, 'delete'),
+    style: ConfirmStyle.delete,
   );
   if (confirmed != true) return;
 

@@ -7,6 +7,7 @@ import '../../notifications/services/notifications_service.dart';
 import '../../shared/localizations.dart';
 import '../models/ritual_item.dart';
 import 'alarm_sound.dart';
+import '../../shared/widgets/app_dialogs.dart';
 
 /// The alarm the phone rings for a timer that ends while the app is away. An
 /// app on a locked phone is asleep and cannot ring itself.
@@ -97,22 +98,12 @@ abstract final class TimerAlarm {
     if (settings.get(_askedKey) == true) return;
     if (await NotificationsService.mayRingOnTime()) return;
     if (!context.mounted) return;
-    final allow = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t(context, 'morning_ritual_exact_alarm_title')),
-        content: Text(t(context, 'morning_ritual_exact_alarm_message')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t(context, 'not_now')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t(context, 'allow')),
-          ),
-        ],
-      ),
+    final allow = await askToConfirm(
+      context,
+      title: t(context, 'morning_ritual_exact_alarm_title'),
+      content: Text(t(context, 'morning_ritual_exact_alarm_message')),
+      action: t(context, 'allow'),
+      cancel: t(context, 'not_now'),
     );
     if (allow == null) return; // Not answered: it may be asked again.
     await settings.put(_askedKey, true);

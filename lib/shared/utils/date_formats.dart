@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart' show TimeOfDay;
 
 /// Locale-aware date/time formatting for everything the user reads.
 ///
@@ -44,6 +45,14 @@ String formatWeekdayAbbrev(BuildContext context, DateTime date) =>
 String formatWeekdayFull(BuildContext context, DateTime date) =>
     DateFormat.EEEE(_localeCode(context)).format(date);
 
-/// "2:30 PM" / "14.30" — Danish is a 24-hour locale, which is the point.
+/// "2:30 PM" / "14.30" — Danish is a 24-hour locale, which is the point. In
+/// English it is "14:30" on a phone set to 24 hours.
 String formatTimeOfDay(BuildContext context, DateTime time) =>
-    DateFormat.jm(_localeCode(context)).format(time);
+    (MediaQuery.maybeAlwaysUse24HourFormatOf(context) ?? false
+            ? DateFormat.Hm(_localeCode(context))
+            : DateFormat.jm(_localeCode(context)))
+        .format(time);
+
+/// The same for an hour without a day, such as that of a reminder.
+String formatClock(BuildContext context, TimeOfDay time) =>
+    formatTimeOfDay(context, DateTime(2000, 1, 1, time.hour, time.minute));

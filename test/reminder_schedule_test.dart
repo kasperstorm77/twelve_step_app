@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:twelvestepsapp/notifications/models/app_notification.dart';
 import 'package:twelvestepsapp/notifications/pages/notifications_home.dart';
@@ -88,6 +89,7 @@ void main() {
   const plugin = MethodChannel('dexterous.com/flutter/local_notifications');
   const timezone = MethodChannel('flutter_timezone');
 
+  setUpAll(initializeDateFormatting);
   setUpAll(AndroidFlutterLocalNotificationsPlugin.registerWith);
 
   setUp(() async {

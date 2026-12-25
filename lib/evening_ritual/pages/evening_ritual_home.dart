@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/reflection_service.dart';
 import '../../shared/localizations.dart';
-import '../../shared/widgets/app_bar_actions.dart';
+import '../../shared/widgets/tool_page.dart';
 import '../../shared/models/app_entry.dart';
 import '../../shared/utils/selected_day_rollover.dart';
 import '../../shared/widgets/day_calendar.dart';
@@ -80,70 +80,57 @@ class _EveningRitualHomeState extends State<EveningRitualHome>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t(context, 'evening_ritual_title'),
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: appBarActions(
-          context,
-          appId: AvailableApps.eveningRitual,
-          onDataManagementClosed: () => setState(() {}),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: t(context, 'evening_ritual_form_tab')),
-            Tab(text: t(context, 'evening_ritual_list_tab')),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            // Form Tab with Calendar at top (hidden during editing)
-            LayoutBuilder(
-              builder: (context, size) => Column(
-                children: [
-                  // Hide calendar when editing for more screen space
-                  if (!_isEditing)
-                    DayCalendar(
-                      availableHeight: size.maxHeight,
-                      focusedDay: _focusedDay,
-                      selectedDay: _selectedDay,
-                      hasEntry: ReflectionService.hasReflectionsForDate,
-                      onDaySelected: _selectDay,
-                      onPageChanged: (focusedDay) {
-                        setState(() {
-                          _focusedDay = focusedDay;
-                        });
-                      },
-                    ),
-                  Expanded(
-                    child: EveningRitualFormTab(
-                      selectedDate: _selectedDay,
-                      now: widget.now,
-                      onEditingChanged: (isEditing) {
-                        setState(() => _isEditing = isEditing);
-                        // An entry begun yesterday held the page on that day.
-                        _rollOverSelectedDay();
-                      },
-                      // Selected by the page: it moves on when that is done.
-                      onDraftOfEarlierDay: (day) => setState(() {
-                        _selectedDay = _focusedDay = _autoSelectedDay = day;
-                      }),
-                    ),
+    return ToolPage(
+      title: t(context, 'evening_ritual_title'),
+      appId: AvailableApps.eveningRitual,
+      onDataManagementClosed: () => setState(() {}),
+      tabController: _tabController,
+      tabs: [
+        t(context, 'evening_ritual_form_tab'),
+        t(context, 'evening_ritual_list_tab'),
+      ],
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // Form Tab with Calendar at top (hidden during editing)
+          LayoutBuilder(
+            builder: (context, size) => Column(
+              children: [
+                // Hide calendar when editing for more screen space
+                if (!_isEditing)
+                  DayCalendar(
+                    availableHeight: size.maxHeight,
+                    focusedDay: _focusedDay,
+                    selectedDay: _selectedDay,
+                    hasEntry: ReflectionService.hasReflectionsForDate,
+                    onDaySelected: _selectDay,
+                    onPageChanged: (focusedDay) {
+                      setState(() {
+                        _focusedDay = focusedDay;
+                      });
+                    },
                   ),
-                ],
-              ),
+                Expanded(
+                  child: EveningRitualFormTab(
+                    selectedDate: _selectedDay,
+                    now: widget.now,
+                    onEditingChanged: (isEditing) {
+                      setState(() => _isEditing = isEditing);
+                      // An entry begun yesterday held the page on that day.
+                      _rollOverSelectedDay();
+                    },
+                    // Selected by the page: it moves on when that is done.
+                    onDraftOfEarlierDay: (day) => setState(() {
+                      _selectedDay = _focusedDay = _autoSelectedDay = day;
+                    }),
+                  ),
+                ),
+              ],
             ),
-            // List Tab
-            EveningRitualListTab(onDateSelected: _onDateSelected),
-          ],
-        ),
+          ),
+          // List Tab
+          EveningRitualListTab(onDateSelected: _onDateSelected),
+        ],
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
 import 'package:twelvestepsapp/morning_ritual/models/ritual_item.dart';
 import 'package:twelvestepsapp/morning_ritual/pages/morning_ritual_today_tab.dart';
 import 'package:twelvestepsapp/morning_ritual/services/morning_randomizer_source.dart';
+import 'package:twelvestepsapp/shared/widgets/app_card.dart';
 
 import 'support/contrast.dart';
 import 'support/hive_test_harness.dart';
@@ -377,12 +378,42 @@ void main() {
     }
   });
 
+  testWidgets('a pasted prayer has even lines from the left', (tester) async {
+    await tester.runAsync(() async {
+      final box = Hive.box<RitualItem>('morning_ritual_items');
+      await box.clear();
+      await box.put(
+        'pasted',
+        RitualItem(
+          id: 'pasted',
+          name: 'Pasted',
+          type: RitualItemType.prayer,
+          prayerText:
+              'The rain that falls on the\nroof tonight is the same\n'
+              'rain that feeds the field.',
+          sortOrder: 0,
+        ),
+      );
+    });
+    await pumpRunner(tester);
+    await press(tester, 'Start Ritual');
+
+    final text = tester.widget<Text>(find.textContaining('The rain'));
+    expect(
+      text.data,
+      'The rain that falls on the roof tonight is the same '
+      'rain that feeds the field.',
+    );
+    expect(text.textAlign, TextAlign.start);
+  });
+
   /// The card with the day's reading: the practice's name above the text.
   Finder readingCard(String text) => find.ancestor(
     of: find.text(text),
     matching: find.byWidgetPredicate(
       (widget) =>
-          widget is Card && widget.key == const ValueKey('reading-of-the-day'),
+          widget is AppCard &&
+          widget.key == const ValueKey('reading-of-the-day'),
     ),
   );
 

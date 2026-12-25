@@ -5,6 +5,8 @@ import '../services/all_apps_drive_service.dart';
 import '../services/backup_restore_service.dart';
 import 'drive_error_text.dart';
 import 'restore_result_message.dart';
+import 'app_dialogs.dart';
+import 'notice.dart';
 
 Future<bool>? _open;
 
@@ -27,50 +29,24 @@ Future<bool> _ask(
   Future<String?> Function() downloadNewest,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final shouldFetch = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) => PopScope(
-      canPop: false, // The back button is no answer
-      child: AlertDialog(
-        title: Text(t(dialogContext, 'newer_data_available')),
-        content: Text(t(dialogContext, 'newer_data_prompt')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(t(dialogContext, 'keep_local')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(t(dialogContext, 'fetch')),
-          ),
-        ],
-      ),
-    ),
+  final shouldFetch = await askToConfirm(
+    context,
+    title: t(context, 'newer_data_available'),
+    content: Text(t(context, 'newer_data_prompt')),
+    action: t(context, 'fetch'),
+    cancel: t(context, 'keep_local'),
+    mustAnswer: true,
   );
 
   final drive = AllAppsDriveService.instance;
   if (shouldFetch == false) await drive.keepLocalData();
   if (shouldFetch != true) return false;
 
-  // The page that asked may be gone by the time there is something to say.
-  void show(String key, {int seconds = 4, Object? error}) {
-    if (!messenger.mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        // Looked up when it is drawn: the fetch can change the language.
-        content: Builder(
-          builder: (context) {
-            final why = error == null
-                ? ''
-                : ': ${driveErrorText(context, error)}';
-            return Text('${t(context, key)}$why');
-          },
-        ),
-        duration: Duration(seconds: seconds),
-      ),
-    );
-  }
+  void show(String key, {int seconds = 4, Object? error}) =>
+      showNotice(messenger, (context) {
+        final why = error == null ? '' : ': ${driveErrorText(context, error)}';
+        return '${t(context, key)}$why';
+      }, seconds: seconds);
 
   show('fetching_data', seconds: 2);
   try {

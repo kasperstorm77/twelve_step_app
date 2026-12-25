@@ -17,6 +17,13 @@
 #### Colours
 - DO: use `Colors.orange.shade900` or `Colors.green.shade700` with white, and test with `test/support/contrast.dart`. White on plain orange is 2.2 to 1 and on plain green 2.8, below the 3 a button needs.
 
+#### Components
+- DO: look at the drawn pages after a change of look; the head of `test/readable_pages_test.dart` says how. A test finds a cut text, not an ugly one.
+- DO NOT: use the pure red, green and orange of the library, or a colour with alpha, for text. They are too pale on a light page.
+- DO NOT: give a card a see-through colour. Its own shadow shows through; `AppCard` lays the colour over the page's.
+- DO: open a question inside `runAsync` in a test when the answer writes to a box. What follows `askToConfirm` runs on the clock the question was opened on, and on the test's clock the Hive write hangs.
+- DO: take what is needed after an answer (messenger, texts, callbacks) before the question. The page or card can be gone by then.
+
 #### Material library
 - DO: import Material from `material_ui`. The copy inside Flutter is deprecated, and `flutter analyze` is red with it.
 - DO NOT: use a package's own Material buttons without a test on Android. `table_calendar` still uses Flutter's copy, and its buttons fail under `material_ui`; `DayCalendar` draws them instead.
@@ -25,6 +32,8 @@
 
 ## Done, newest first
 
+2026-12-25 | shared-components | Empty pages, questions, headings, date badges, edit and delete buttons and the frame of every tool are one component each, and a test finds copies [ADR-0012] | -
+2026-12-25 | readable-pages | Cards, fields, windows and messages are shared too; every page is checked for cut, pale and broken texts in both languages, on a small phone and with large text. All tabs looked at on an iPhone 17 in Danish | -
 2026-12-23 | clear-all-data | "Clear All Entries" is called "Clear All Data", because it clears every tool; the question says what stays | -
 2026-12-23 | unused-texts | 56 texts that no screen shows are gone | -
 2026-12-23 | settings-tab-keeps | General Settings keeps what was typed after a look at the other tab | -

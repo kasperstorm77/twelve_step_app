@@ -3,6 +3,11 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/barrier_power_pair.dart';
 import '../services/agnosticism_service.dart';
 import '../../shared/localizations.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/app_fields.dart';
+import '../../shared/widgets/notice.dart';
+import '../../shared/utils/app_theme.dart';
 
 class PairFormPage extends StatefulWidget {
   final Box<BarrierPowerPair> box;
@@ -75,34 +80,19 @@ class _PairFormPageState extends State<PairFormPage> {
     if (archived) _sayArchived();
   }
 
-  void _sayArchived() => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(t(context, 'agnosticism_pair_archived'))),
+  void _sayArchived() => showNotice(
+    ScaffoldMessenger.of(context),
+    (context) => t(context, 'agnosticism_pair_archived'),
   );
 
   Future<void> _archivePair() async {
     if (!isEditing) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          t(context, 'agnosticism_archive_title'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: Text(t(context, 'agnosticism_archive_confirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t(context, 'agnosticism_archive')),
-          ),
-        ],
-      ),
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'agnosticism_archive_title'),
+      content: Text(t(context, 'agnosticism_archive_confirm')),
+      action: t(context, 'agnosticism_archive'),
     );
 
     if (confirmed == true) {
@@ -132,97 +122,27 @@ class _PairFormPageState extends State<PairFormPage> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+            padding: pagePadding(context, top: 12),
             children: [
-              // Barrier field
-              Text(
-                t(context, 'agnosticism_barrier'),
-                style: TextStyle(
-                  color: colorScheme.error,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
+              ..._field(
+                name: 'agnosticism_barrier',
                 controller: _barrierController,
-                decoration: InputDecoration(
-                  hintText: t(context, 'agnosticism_barrier_hint'),
-                  border: const OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.block, color: colorScheme.error),
-                ),
-                minLines: 2,
-                maxLines: 5,
-                keyboardType: TextInputType.multiline,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return t(context, 'agnosticism_barrier_required');
-                  }
-                  return null;
-                },
+                icon: Icons.block,
+                color: colorScheme.error,
               ),
-
-              const SizedBox(height: 24),
-
-              // Connected fear field
-              Text(
-                t(context, 'agnosticism_fear'),
-                style: TextStyle(
-                  color: colorScheme.tertiary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
+              ..._field(
+                name: 'agnosticism_fear',
                 controller: _fearController,
-                decoration: InputDecoration(
-                  hintText: t(context, 'agnosticism_fear_hint'),
-                  border: const OutlineInputBorder(),
-                  prefixIcon: Icon(
-                    Icons.warning_amber_outlined,
-                    color: colorScheme.tertiary,
-                  ),
-                ),
-                minLines: 2,
-                maxLines: 5,
-                keyboardType: TextInputType.multiline,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return t(context, 'agnosticism_fear_required');
-                  }
-                  return null;
-                },
+                icon: Icons.warning_amber_outlined,
+                color: colorScheme.tertiary,
               ),
-
-              const SizedBox(height: 24),
-
-              // Power field
-              Text(
-                t(context, 'agnosticism_power'),
-                style: TextStyle(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+              ..._field(
+                name: 'agnosticism_power',
+                controller: _powerController,
+                icon: Icons.bolt,
+                color: colorScheme.primary,
               ),
               const SizedBox(height: 8),
-              TextFormField(
-                controller: _powerController,
-                decoration: InputDecoration(
-                  hintText: t(context, 'agnosticism_power_hint'),
-                  border: const OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.bolt, color: colorScheme.primary),
-                ),
-                minLines: 2,
-                maxLines: 5,
-                keyboardType: TextInputType.multiline,
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return t(context, 'agnosticism_power_required');
-                  }
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 32),
 
               // Save button
               FilledButton.icon(
@@ -256,4 +176,31 @@ class _PairFormPageState extends State<PairFormPage> {
       ),
     );
   }
+
+  /// One of the three texts, with its icon beside its name.
+  List<Widget> _field({
+    required String name,
+    required TextEditingController controller,
+    required IconData icon,
+    required Color color,
+  }) => [
+    Row(
+      spacing: 8,
+      children: [
+        Icon(icon, size: 20, color: color),
+        Expanded(child: FieldLabel(t(context, name), color: color)),
+      ],
+    ),
+    const SizedBox(height: 8),
+    AppTextField(
+      controller: controller,
+      hint: t(context, '${name}_hint'),
+      minLines: 2,
+      maxLines: 5,
+      validator: (value) => value == null || value.trim().isEmpty
+          ? t(context, '${name}_required')
+          : null,
+    ),
+    const SizedBox(height: 24),
+  ];
 }

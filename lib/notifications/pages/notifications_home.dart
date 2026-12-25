@@ -2,10 +2,19 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../shared/localizations.dart';
-import '../../shared/widgets/app_bar_actions.dart';
+import '../../shared/widgets/tool_page.dart';
 import '../../shared/models/app_entry.dart';
 import '../services/notifications_service.dart';
 import '../models/app_notification.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/row_buttons.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_fields.dart';
+import '../../shared/widgets/toggle_box.dart';
+import '../../shared/utils/app_theme.dart';
+import '../../shared/utils/date_formats.dart';
 
 class _NotificationFormResult {
   final String title;
@@ -43,6 +52,11 @@ String _weekdayLabel(BuildContext context, int weekday) => t(
   ][weekday - 1],
 );
 
+TimeOfDay _timeOf(AppNotification notification) => TimeOfDay(
+  hour: notification.timeMinutes ~/ 60,
+  minute: notification.timeMinutes % 60,
+);
+
 class NotificationsHome extends StatefulWidget {
   const NotificationsHome({super.key});
 
@@ -72,17 +86,12 @@ class _NotificationsHomeState extends State<NotificationsHome> {
   }
 
   Future<void> _editNotification(AppNotification existing) async {
-    final initialTime = TimeOfDay(
-      hour: existing.timeMinutes ~/ 60,
-      minute: existing.timeMinutes % 60,
-    );
-
     final result = await _openNotificationEditor(
       _NotificationFormResult(
         title: existing.title,
         body: existing.body,
         scheduleType: existing.scheduleType,
-        time: initialTime,
+        time: _timeOf(existing),
         weekdays: existing.weekdays.toSet(),
         enabled: existing.enabled,
         vibrateEnabled: existing.vibrateEnabled,
@@ -107,30 +116,12 @@ class _NotificationsHomeState extends State<NotificationsHome> {
   }
 
   Future<void> _deleteNotification(AppNotification notification) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          t(context, 'notifications_delete_title'),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: Text(t(context, 'notifications_delete_message')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(
-              t(context, 'delete'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'notifications_delete_title'),
+      content: Text(t(context, 'notifications_delete_message')),
+      action: t(context, 'delete'),
+      style: ConfirmStyle.delete,
     );
 
     if (confirmed != true) return;
@@ -148,168 +139,100 @@ class _NotificationsHomeState extends State<NotificationsHome> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t(context, 'notifications_title'),
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: appBarActions(
-          context,
-          appId: AvailableApps.notifications,
-          onDataManagementClosed: () => setState(() {}),
-        ),
+    return ToolPage(
+      title: t(context, 'notifications_title'),
+      appId: AvailableApps.notifications,
+      onDataManagementClosed: () => setState(() {}),
+      body: FutureBuilder(
+        future: NotificationsService.openBox(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          return ValueListenableBuilder(
+            valueListenable: NotificationsService.box.listenable(),
+            builder: (context, Box<AppNotification> box, _) {
+              final items = box.values.toList()
+                ..sort((a, b) => b.lastModified.compareTo(a.lastModified));
+
+              if (items.isEmpty) {
+                return EmptyState(
+                  icon: Icons.notifications_none,
+                  text: t(context, 'notifications_empty_body'),
+                );
+              }
+
+              return ListView.builder(
+                padding: pagePadding(context, below: belowAddButton),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final n = items[index];
+                  final selectedDays = (n.weekdays.toList()..sort())
+                      .map((d) => _weekdayLabel(context, d))
+                      .join(', ');
+                  final timeStr = formatClock(context, _timeOf(n));
+                  final scheduleLabel =
+                      n.scheduleType == NotificationScheduleType.daily
+                      ? t(context, 'notifications_schedule_daily')
+                      : t(context, 'notifications_schedule_weekly');
+
+                  return AppCard(
+                    onTap: () => _editNotification(n),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              LabelledText(
+                                label: n.title,
+                                text: n.body,
+                                maxLines: 2,
+                              ),
+                              const SizedBox(height: 8),
+                              // Schedule: Daily/Weekly · Weekdays · Time
+                              Text(
+                                n.scheduleType ==
+                                        NotificationScheduleType.weekly
+                                    ? '$scheduleLabel · $selectedDays · $timeStr'
+                                    : '$scheduleLabel · $timeStr',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          children: [
+                            Switch(
+                              value: n.enabled,
+                              onChanged: (value) async {
+                                await NotificationsService.upsert(
+                                  n.copyWith(enabled: value),
+                                );
+                              },
+                            ),
+                            DeleteButton(
+                              onPressed: () => _deleteNotification(n),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _createNotification,
         tooltip: t(context, 'notifications_add'),
         child: const Icon(Icons.add),
-      ),
-      // Android 15 forces edge-to-edge; the body insets past the
-      // gesture/navigation bar, the AppBar handles the top.
-      body: SafeArea(
-        top: false,
-        child: FutureBuilder(
-          future: NotificationsService.openBox(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            return ValueListenableBuilder(
-              valueListenable: NotificationsService.box.listenable(),
-              builder: (context, Box<AppNotification> box, _) {
-                final items = box.values.toList()
-                  ..sort((a, b) => b.lastModified.compareTo(a.lastModified));
-
-                if (items.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.notifications_none,
-                            size: 64,
-                            color: theme.colorScheme.onSurfaceVariant
-                                .withValues(alpha: 0.5),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            t(context, 'notifications_empty_body'),
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final n = items[index];
-                    final selectedDays = (n.weekdays.toList()..sort())
-                        .map((d) => _weekdayLabel(context, d))
-                        .join(', ');
-                    final hour = n.timeMinutes ~/ 60;
-                    final minute = n.timeMinutes % 60;
-                    final timeStr =
-                        '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
-                    final scheduleLabel =
-                        n.scheduleType == NotificationScheduleType.daily
-                        ? t(context, 'notifications_schedule_daily')
-                        : t(context, 'notifications_schedule_weekly');
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      child: InkWell(
-                        onTap: () => _editNotification(n),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Title
-                                    Text(
-                                      n.title,
-                                      style: TextStyle(
-                                        color: theme.colorScheme.primary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    // Body
-                                    if (n.body.trim().isNotEmpty) ...[
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        n.body,
-                                        style: theme.textTheme.bodyMedium,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                    const SizedBox(height: 8),
-                                    // Schedule: Daily/Weekly · Weekdays · Time
-                                    Text(
-                                      n.scheduleType ==
-                                              NotificationScheduleType.weekly
-                                          ? '$scheduleLabel · $selectedDays · $timeStr'
-                                          : '$scheduleLabel · $timeStr',
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                children: [
-                                  Switch(
-                                    value: n.enabled,
-                                    onChanged: (value) async {
-                                      await NotificationsService.upsert(
-                                        n.copyWith(enabled: value),
-                                      );
-                                    },
-                                  ),
-                                  IconButton(
-                                    onPressed: () => _deleteNotification(n),
-                                    icon: Icon(
-                                      Icons.delete_outline,
-                                      size: 20,
-                                      color: theme.colorScheme.error,
-                                    ),
-                                    tooltip: t(context, 'delete'),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            );
-          },
-        ),
       ),
     );
   }
@@ -372,228 +295,124 @@ class _NotificationEditorDialogState extends State<_NotificationEditorDialog> {
     });
   }
 
-  Widget _weekdayToggle(int weekday) {
-    final theme = Theme.of(context);
-    final selected = _weekdays.contains(weekday);
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (selected) {
-            _weekdays.remove(weekday);
-          } else {
-            _weekdays.add(weekday);
-          }
-        });
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: selected
-              ? theme.colorScheme.primary
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected
-                ? theme.colorScheme.primary
-                : theme.colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Center(
-          child: Text(
-            _weekdayLabel(context, weekday),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: selected
-                  ? theme.colorScheme.onPrimary
-                  : theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final isWeekly = _scheduleType == NotificationScheduleType.weekly;
 
-    return AlertDialog(
-      scrollable: true,
-      title: Text(
+    return EditDialog(
+      title: t(
+        context,
         widget.initial == null
-            ? t(context, 'notifications_add')
-            : t(context, 'notifications_edit_title'),
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+            ? 'notifications_add'
+            : 'notifications_edit_title',
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _titleController,
-            decoration: InputDecoration(
-              labelText: t(context, 'notifications_field_title'),
-              border: const OutlineInputBorder(),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _bodyController,
-            decoration: InputDecoration(
-              labelText: t(context, 'notifications_field_body'),
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<NotificationScheduleType>(
-            initialValue: _scheduleType,
-            decoration: InputDecoration(
-              labelText: t(context, 'notifications_field_schedule'),
-              border: const OutlineInputBorder(),
-            ),
-            items: [
-              DropdownMenuItem(
-                value: NotificationScheduleType.daily,
-                child: Text(t(context, 'notifications_schedule_daily')),
+      onSave: _isValid()
+          ? () => Navigator.of(context).pop(
+              _NotificationFormResult(
+                title: _titleController.text,
+                body: _bodyController.text,
+                scheduleType: _scheduleType,
+                time: _time,
+                weekdays: _weekdays,
+                enabled: _enabled,
+                vibrateEnabled: _vibrateEnabled,
+                soundEnabled: _soundEnabled,
               ),
-              DropdownMenuItem(
-                value: NotificationScheduleType.weekly,
-                child: Text(t(context, 'notifications_schedule_weekly')),
-              ),
+            )
+          : null,
+      children: [
+        AppTextField(
+          controller: _titleController,
+          label: t(context, 'notifications_field_title'),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 16),
+        AppTextField(
+          controller: _bodyController,
+          label: t(context, 'notifications_field_body'),
+        ),
+        const SizedBox(height: 16),
+        ChoiceField(
+          label: t(context, 'notifications_field_schedule'),
+          value: _scheduleType,
+          choices: [
+            Choice(
+              NotificationScheduleType.daily,
+              t(context, 'notifications_schedule_daily'),
+            ),
+            Choice(
+              NotificationScheduleType.weekly,
+              t(context, 'notifications_schedule_weekly'),
+            ),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _scheduleType = value);
+          },
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: _pickTime,
+          icon: const Icon(Icons.access_time),
+          label: Text(
+            '${t(context, 'notifications_field_time')}: '
+            '${formatClock(context, _time)}',
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (isWeekly) ...[
+          FieldLabel(t(context, 'notifications_field_weekdays')),
+          const SizedBox(height: 8),
+          ToggleBoxes(
+            values: const [
+              DateTime.monday,
+              DateTime.tuesday,
+              DateTime.wednesday,
+              DateTime.thursday,
+              DateTime.friday,
+              DateTime.saturday,
+              DateTime.sunday,
             ],
-            onChanged: (value) {
-              if (value == null) return;
-              setState(() {
-                _scheduleType = value;
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _pickTime,
-              icon: const Icon(Icons.access_time),
-              label: Text(
-                '${t(context, 'notifications_field_time')}: ${MaterialLocalizations.of(context).formatTimeOfDay(_time, alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat)}',
-              ),
-            ),
+            selected: _weekdays,
+            nameOf: (day) => _weekdayLabel(context, day),
+            onToggle: (day) => setState(() {
+              if (!_weekdays.remove(day)) _weekdays.add(day);
+            }),
           ),
           const SizedBox(height: 12),
-          if (_scheduleType == NotificationScheduleType.weekly) ...[
-            Text(
-              t(context, 'notifications_field_weekdays'),
-              style: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 40,
-              child: Row(
-                children: [
-                  for (final day in [
-                    DateTime.monday,
-                    DateTime.tuesday,
-                    DateTime.wednesday,
-                    DateTime.thursday,
-                    DateTime.friday,
-                    DateTime.saturday,
-                    DateTime.sunday,
-                  ])
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: _weekdayToggle(day),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(t(context, 'notifications_field_enabled')),
-            value: _enabled,
-            onChanged: (v) {
-              setState(() {
-                _enabled = v;
-              });
-            },
+        ],
+        SwitchRow(
+          title: t(context, 'notifications_field_enabled'),
+          value: _enabled,
+          onChanged: (v) => setState(() => _enabled = v),
+        ),
+        const SizedBox(height: 8),
+        FieldLabel(t(context, 'notifications_alert_settings')),
+        // On iOS the phone's own settings decide it, not the app
+        if (defaultTargetPlatform != TargetPlatform.iOS)
+          SwitchRow(
+            title: t(context, 'notifications_field_vibrate'),
+            value: _vibrateEnabled,
+            onChanged: (v) => setState(() => _vibrateEnabled = v),
           ),
+        SwitchRow(
+          title: t(context, 'notifications_field_sound'),
+          value: _soundEnabled,
+          onChanged: (v) => setState(() => _soundEnabled = v),
+        ),
+        if (!_isValid()) ...[
           const SizedBox(height: 8),
           Text(
-            t(context, 'notifications_alert_settings'),
-            style: TextStyle(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w600,
+            t(
+              context,
+              isWeekly && _weekdays.isEmpty
+                  ? 'notifications_validation_weekdays'
+                  : 'notifications_validation_title',
+            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.error,
             ),
           ),
-          // On iOS the phone's own settings decide it, not the app
-          if (defaultTargetPlatform != TargetPlatform.iOS)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(t(context, 'notifications_field_vibrate')),
-              value: _vibrateEnabled,
-              onChanged: (v) {
-                setState(() {
-                  _vibrateEnabled = v;
-                });
-              },
-            ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(t(context, 'notifications_field_sound')),
-            value: _soundEnabled,
-            onChanged: (v) {
-              setState(() {
-                _soundEnabled = v;
-              });
-            },
-          ),
-          if (!_isValid()) ...[
-            const SizedBox(height: 8),
-            Text(
-              _scheduleType == NotificationScheduleType.weekly &&
-                      _weekdays.isEmpty
-                  ? t(context, 'notifications_validation_weekdays')
-                  : t(context, 'notifications_validation_title'),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            ),
-          ],
         ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t(context, 'cancel')),
-        ),
-        TextButton(
-          onPressed: _isValid()
-              ? () {
-                  Navigator.of(context).pop(
-                    _NotificationFormResult(
-                      title: _titleController.text,
-                      body: _bodyController.text,
-                      scheduleType: _scheduleType,
-                      time: _time,
-                      weekdays: _weekdays,
-                      enabled: _enabled,
-                      vibrateEnabled: _vibrateEnabled,
-                      soundEnabled: _soundEnabled,
-                    ),
-                  );
-                }
-              : null,
-          child: Text(t(context, 'save')),
-        ),
       ],
     );
   }

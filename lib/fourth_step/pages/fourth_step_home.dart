@@ -9,9 +9,10 @@ import 'list_tab.dart';
 import 'settings_tab.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/unsaved_drafts.dart';
-import '../../shared/widgets/app_bar_actions.dart';
+import '../../shared/widgets/tool_page.dart';
 import '../services/i_am_service.dart';
 import '../services/inventory_service.dart';
+import '../../shared/widgets/app_dialogs.dart';
 
 class ModularInventoryHome extends StatefulWidget {
   const ModularInventoryHome({super.key});
@@ -167,22 +168,11 @@ class _ModularInventoryHomeState extends State<ModularInventoryHome>
   }
 
   Future<bool> _mayDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(t(dialogContext, 'unsaved_changes')),
-        content: Text(t(dialogContext, 'discard_unsaved_entry')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(t(dialogContext, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(t(dialogContext, 'discard')),
-          ),
-        ],
-      ),
+    final discard = await askToConfirm(
+      context,
+      title: t(context, 'unsaved_changes'),
+      content: Text(t(context, 'discard_unsaved_entry')),
+      action: t(context, 'discard'),
     );
     return discard ?? false;
   }
@@ -248,63 +238,50 @@ class _ModularInventoryHomeState extends State<ModularInventoryHome>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t(context, 'app_title'),
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: appBarActions(
-          context,
-          appId: AvailableApps.fourthStepInventory,
-          onDataManagementClosed: () => setState(() {}),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: t(context, 'form_title')),
-            Tab(text: t(context, 'entries_title')),
-            Tab(text: t(context, 'settings_title')),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            FormTab(
-              resentmentController: _resentmentController,
-              reasonController: _reasonController,
-              affectController: _affectController,
-              partController: _partController,
-              defectController: _defectController,
-              isEditing: isEditing,
-              selectedIAmIds: selectedIAmIds,
-              selectedCategory: selectedCategory,
-              onIAmIdsChanged: (List<String> ids) {
-                setState(() {
-                  selectedIAmIds = ids;
-                });
-              },
-              onCategoryChanged: (InventoryCategory category) {
-                setState(() {
-                  selectedCategory = category;
-                });
-              },
-              onSave: _saveEntry,
-              onCancel: _closeForm,
-            ),
-            ListTab(
-              box: Hive.box<InventoryEntry>('entries'),
-              onEdit: _editEntry,
-              onDeleted: _onDeleted,
-              scrollController: _listScrollController,
-              filterController: _filterController,
-            ),
-            SettingsTab(box: Hive.box<InventoryEntry>('entries')),
-          ],
-        ),
+    return ToolPage(
+      title: t(context, 'app_title'),
+      appId: AvailableApps.fourthStepInventory,
+      onDataManagementClosed: () => setState(() {}),
+      tabController: _tabController,
+      tabs: [
+        t(context, 'form_title'),
+        t(context, 'entries_title'),
+        t(context, 'settings_title'),
+      ],
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          FormTab(
+            resentmentController: _resentmentController,
+            reasonController: _reasonController,
+            affectController: _affectController,
+            partController: _partController,
+            defectController: _defectController,
+            isEditing: isEditing,
+            selectedIAmIds: selectedIAmIds,
+            selectedCategory: selectedCategory,
+            onIAmIdsChanged: (List<String> ids) {
+              setState(() {
+                selectedIAmIds = ids;
+              });
+            },
+            onCategoryChanged: (InventoryCategory category) {
+              setState(() {
+                selectedCategory = category;
+              });
+            },
+            onSave: _saveEntry,
+            onCancel: _closeForm,
+          ),
+          ListTab(
+            box: Hive.box<InventoryEntry>('entries'),
+            onEdit: _editEntry,
+            onDeleted: _onDeleted,
+            scrollController: _listScrollController,
+            filterController: _filterController,
+          ),
+          SettingsTab(box: Hive.box<InventoryEntry>('entries')),
+        ],
       ),
     );
   }

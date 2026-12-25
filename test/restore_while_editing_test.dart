@@ -190,13 +190,13 @@ void main() {
         other,
         IAmDefinition(id: 'a', name: 'Older'),
       ]);
-      await press(tester, find.text('Save Changes'));
+      await press(tester, find.text('Save'));
       expect(stored(), [('b', other.name), ('a', 'Mine')]);
     });
 
     testWidgets('saves one that is gone as it was', (tester) async {
       await askAndRestore(tester, Icons.edit, [other]);
-      await press(tester, find.text('Save Changes'));
+      await press(tester, find.text('Save'));
       expect(stored(), [('b', other.name), ('a', 'Mine')]);
     });
 

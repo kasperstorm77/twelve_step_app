@@ -11,6 +11,14 @@ import '../../shared/utils/file_dialogs.dart';
 import '../../shared/services/app_settings_service.dart';
 import 'i_am_dialog.dart';
 import 'inventory_category_texts.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/row_buttons.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_fields.dart';
+import '../../shared/widgets/notice.dart';
+import '../../shared/utils/app_theme.dart';
 
 class SettingsTab extends StatefulWidget {
   final Box<InventoryEntry> box;
@@ -27,7 +35,6 @@ class _SettingsTabState extends State<SettingsTab> {
   @override
   Widget build(BuildContext context) {
     final iAmBox = Hive.box<IAmDefinition>('i_am_definitions');
-    final theme = Theme.of(context);
     final compactViewEnabled =
         AppSettingsService.getFourthStepCompactViewEnabled();
 
@@ -41,189 +48,72 @@ class _SettingsTabState extends State<SettingsTab> {
           builder: (context, Box<IAmDefinition> box, _) {
             final definitions = box.values.toList();
 
-            return Column(
+            return ListView(
+              padding: pagePadding(context),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 8.0,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _exportCsv(context),
-                      icon: const Icon(Icons.download, size: 18),
-                      label: Text(t(context, 'export_csv')),
-                    ),
+                AppCard(
+                  child: SwitchRow(
+                    title: t(context, 'fourth_step_compact_view'),
+                    description: t(context, 'fourth_step_compact_view_desc'),
+                    value: compactViewEnabled,
+                    onChanged: (value) async {
+                      await AppSettingsService.setFourthStepCompactViewEnabled(
+                        value,
+                      );
+                      if (mounted) setState(() {});
+                    },
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 8.0,
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () => _exportCsv(context),
+                  icon: const Icon(Icons.download, size: 18),
+                  label: Text(t(context, 'export_csv')),
+                ),
+                const SizedBox(height: 24),
+                SectionTitle(t(context, 'i_am_definitions')),
+                const SizedBox(height: 8),
+                ElevatedButton.icon(
+                  onPressed: () => _addIAm(box),
+                  icon: const Icon(Icons.add),
+                  label: Text(t(context, 'add_i_am')),
+                ),
+                const SizedBox(height: 6),
+                if (definitions.isEmpty)
+                  EmptyState(
+                    icon: Icons.person_outline,
+                    text: t(context, 'no_entries'),
                   ),
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t(context, 'fourth_step_compact_view'),
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  t(context, 'fourth_step_compact_view_desc'),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
+                for (final definition in definitions)
+                  AppCard(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              LabelledText(
+                                label: t(context, 'i_am_name'),
+                                text: definition.name,
+                              ),
+                              if (definition.reasonToExist?.isNotEmpty ??
+                                  false) ...[
+                                const SizedBox(height: 4),
+                                LabelledText(
+                                  label: t(context, 'reason_to_exist_optional'),
+                                  text: definition.reasonToExist,
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-                          Switch(
-                            value: compactViewEnabled,
-                            onChanged: (value) async {
-                              await AppSettingsService.setFourthStepCompactViewEnabled(
-                                value,
-                              );
-                              if (mounted) setState(() {});
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 8.0,
-                  ),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _addIAm(box),
-                      icon: const Icon(Icons.add),
-                      label: Text(t(context, 'add_i_am')),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      t(context, 'i_am_definitions'),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                const Divider(),
-                Expanded(
-                  child: definitions.isEmpty
-                      ? Center(
-                          child: Text(
-                            t(context, 'no_entries'),
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: definitions.length,
-                          itemBuilder: (context, index) {
-                            final definition = definitions[index];
-                            final theme = Theme.of(context);
-                            return Card(
-                              margin: const EdgeInsets.symmetric(vertical: 6),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            t(context, 'i_am_name'),
-                                            style: TextStyle(
-                                              color: theme.colorScheme.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          Text(
-                                            definition.name,
-                                            style: theme.textTheme.bodyMedium,
-                                          ),
-                                          if (definition.reasonToExist !=
-                                                  null &&
-                                              definition
-                                                  .reasonToExist!
-                                                  .isNotEmpty)
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                top: 4,
-                                              ),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    t(
-                                                      context,
-                                                      'reason_to_exist_optional',
-                                                    ),
-                                                    style: TextStyle(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .primary,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    definition.reasonToExist!,
-                                                    style: theme
-                                                        .textTheme
-                                                        .bodyMedium,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.edit),
-                                      onPressed: () =>
-                                          _editIAm(box, definition),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete),
-                                      onPressed: () => _confirmDelete(
-                                        context,
-                                        box,
-                                        definition,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
                         ),
-                ),
+                        EditButton(onPressed: () => _editIAm(box, definition)),
+                        DeleteButton(
+                          onPressed: () => _deleteIAm(context, box, definition),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             );
           },
@@ -245,61 +135,39 @@ class _SettingsTabState extends State<SettingsTab> {
     if (edited != null) await _iAmService.updateDefinition(box, edited);
   }
 
-  void _confirmDelete(
+  Future<void> _deleteIAm(
     BuildContext context,
     Box<IAmDefinition> box,
     IAmDefinition definition,
-  ) {
-    final usageCount = _iAmService.getUsageCount(widget.box, definition.id);
+  ) async {
+    // This page can be gone when the question is answered.
+    final navigator = Navigator.of(context);
+    int usageCount() => _iAmService.getUsageCount(widget.box, definition.id);
 
-    if (usageCount > 0) {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(t(context, 'delete_i_am')),
-          content: Text(
-            t(context, 'cannot_delete_i_am_in_use')
-                .replaceAll('%name%', definition.name)
-                .replaceAll('%count%', usageCount.toString()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(t(context, 'close')),
-            ),
-          ],
-        ),
+    if (usageCount() == 0) {
+      final confirmed = await askToConfirm(
+        context,
+        title: t(context, 'delete_i_am'),
+        content: Text(t(context, 'confirm_delete_i_am')),
+        action: t(context, 'delete_i_am'),
+        style: ConfirmStyle.delete,
       );
-      return;
+      if (confirmed != true) return;
+      // A restore behind the question may have brought entries with it.
+      if (usageCount() == 0) {
+        await _iAmService.deleteDefinition(box, definition.id);
+        return;
+      }
     }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t(context, 'delete_i_am')),
-        content: Text(t(context, 'confirm_delete_i_am')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t(context, 'cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final navigator = Navigator.of(context)..pop();
-              // A restore behind the question may have brought entries with it.
-              if (_iAmService.getUsageCount(widget.box, definition.id) == 0) {
-                _iAmService.deleteDefinition(box, definition.id);
-              } else {
-                _confirmDelete(navigator.context, box, definition);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(t(context, 'delete_i_am')),
-          ),
-        ],
+    if (!navigator.mounted) return;
+    await showMessage(
+      navigator.context,
+      title: t(navigator.context, 'delete_i_am'),
+      content: Text(
+        t(navigator.context, 'cannot_delete_i_am_in_use')
+            .replaceAll('%name%', definition.name)
+            .replaceAll('%count%', '${usageCount()}'),
       ),
     );
   }
@@ -325,9 +193,7 @@ class _SettingsTabState extends State<SettingsTab> {
       final iAmBox = Hive.box<IAmDefinition>('i_am_definitions');
 
       if (entries.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(t(context, 'no_entries'))),
-        );
+        showNotice(messenger, (context) => t(context, 'no_entries'));
         return;
       }
 
@@ -387,15 +253,14 @@ class _SettingsTabState extends State<SettingsTab> {
 
       if (savedPath != null) {
         if (!context.mounted) return;
-        messenger.showSnackBar(
-          SnackBar(content: Text('${t(context, 'csv_saved')}: $savedPath')),
+        showNotice(
+          messenger,
+          (context) => '${t(context, 'csv_saved')}: $savedPath',
         );
       }
     } catch (e) {
       if (!context.mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text('${t(context, 'export_failed')}: $e')),
-      );
+      showNotice(messenger, (context) => '${t(context, 'export_failed')}: $e');
     }
   }
 }

@@ -8,8 +8,7 @@ import '../shared/services/app_switcher_service.dart';
 import '../shared/services/all_apps_drive_service.dart';
 import '../shared/models/app_entry.dart';
 import '../shared/app_identity.dart';
-import '../shared/utils/page_transitions.dart';
-import '../shared/utils/system_ui.dart';
+import '../shared/utils/app_theme.dart';
 import '../shared/widgets/newer_data_prompt.dart';
 import '../notifications/services/notifications_service.dart';
 
@@ -114,13 +113,8 @@ class _AppWidgetState extends State<AppWidget> with WidgetsBindingObserver {
       locale: _localeProvider.locale,
       supportedLocales: const [Locale('en'), Locale('da')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        textTheme: GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
-        primarySwatch: Colors.blue,
-        pageTransitionsTheme: appPageTransitions,
-        appBarTheme: const AppBarTheme(
-          systemOverlayStyle: appSystemOverlayStyle,
-        ),
+      theme: appTheme(
+        GoogleFonts.poppinsTextTheme(Theme.of(context).textTheme),
       ),
       routerConfig: Modular.routerConfig,
     );

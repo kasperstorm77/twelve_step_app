@@ -2,6 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'data_management_tab.dart';
 import '../localizations.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/labelled_text.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_fields.dart';
+import '../widgets/notice.dart';
+import '../widgets/tool_page.dart';
+import '../utils/app_theme.dart';
+import '../utils/date_formats.dart';
 
 class DataManagementPage extends StatelessWidget {
   const DataManagementPage({super.key});
@@ -13,10 +20,10 @@ class DataManagementPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(t(context, 'settings_title')),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: t(context, 'data_management')),
-              Tab(text: t(context, 'general_settings')),
+          bottom: AppTabBar(
+            names: [
+              t(context, 'data_management'),
+              t(context, 'general_settings'),
             ],
           ),
         ),
@@ -72,11 +79,10 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab>
     final endMinutes = _morningEndTime.hour * 60 + _morningEndTime.minute;
 
     if (startMinutes >= endMinutes) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t(context, 'morning_time_error')),
-          backgroundColor: Colors.red,
-        ),
+      showNotice(
+        ScaffoldMessenger.of(context),
+        (context) => t(context, 'morning_time_error'),
+        isError: true,
       );
       return;
     }
@@ -91,9 +97,10 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab>
     setState(() {
       _hasUnsavedChanges = false;
     });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(t(context, 'settings_saved'))));
+    showNotice(
+      ScaffoldMessenger.of(context),
+      (context) => t(context, 'settings_saved'),
+    );
   }
 
   Future<void> _selectTime(bool isStartTime) async {
@@ -102,12 +109,6 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab>
     final picked = await showTimePicker(
       context: context,
       initialTime: initialTime,
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null && mounted) {
@@ -122,98 +123,55 @@ class _GeneralSettingsTabState extends State<GeneralSettingsTab>
     }
   }
 
-  String _formatTime(TimeOfDay time) {
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$hour:$minute:00';
-  }
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
+      padding: pagePadding(context),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Morning Ritual Auto-Load Section
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t(context, 'morning_ritual_settings'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Toggle
-                  SwitchListTile(
-                    title: Text(t(context, 'load_morning_ritual_toggle')),
-                    value: _loadMorningRitualEnabled,
-                    onChanged: (value) {
-                      setState(() {
-                        _loadMorningRitualEnabled = value;
-                        _hasUnsavedChanges = true;
-                      });
-                    },
-                  ),
-
-                  const Divider(),
-
-                  // Start Time
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FieldLabel(t(context, 'morning_ritual_settings')),
+                SwitchRow(
+                  title: t(context, 'load_morning_ritual_toggle'),
+                  value: _loadMorningRitualEnabled,
+                  onChanged: (value) => setState(() {
+                    _loadMorningRitualEnabled = value;
+                    _hasUnsavedChanges = true;
+                  }),
+                ),
+                const Divider(),
+                for (final (name, time, isStart) in [
+                  ('morning_start_time', _morningStartTime, true),
+                  ('morning_end_time', _morningEndTime, false),
+                ])
                   ListTile(
-                    title: Text(t(context, 'morning_start_time')),
-                    subtitle: Text(_formatTime(_morningStartTime)),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(t(context, name)),
+                    subtitle: Text(formatClock(context, time)),
                     trailing: const Icon(Icons.access_time),
                     enabled: _loadMorningRitualEnabled,
-                    onTap: _loadMorningRitualEnabled
-                        ? () => _selectTime(true)
-                        : null,
+                    onTap: () => _selectTime(isStart),
                   ),
-
-                  // End Time
-                  ListTile(
-                    title: Text(t(context, 'morning_end_time')),
-                    subtitle: Text(_formatTime(_morningEndTime)),
-                    trailing: const Icon(Icons.access_time),
-                    enabled: _loadMorningRitualEnabled,
-                    onTap: _loadMorningRitualEnabled
-                        ? () => _selectTime(false)
-                        : null,
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
-
-          const SizedBox(height: 24),
-
-          // Save Button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _hasUnsavedChanges ? _saveSettings : null,
-              icon: const Icon(Icons.save),
-              label: Text(t(context, 'save_settings')),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-            ),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: _hasUnsavedChanges ? _saveSettings : null,
+            icon: const Icon(Icons.save),
+            label: Text(t(context, 'save_settings')),
           ),
-
           if (_hasUnsavedChanges) ...[
             const SizedBox(height: 8),
             Text(
               t(context, 'unsaved_changes'),
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.error,
-                fontSize: 12,
               ),
               textAlign: TextAlign.center,
             ),

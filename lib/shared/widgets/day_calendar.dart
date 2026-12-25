@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../localizations.dart';
+import '../utils/app_theme.dart';
 import '../utils/date_formats.dart';
+import 'app_card.dart';
+import 'fitted_text.dart';
 
 /// The calendar on top of Morning Ritual and Evening Ritual: one week, or a
 /// month to find a day in. Picking the day closes the month again, because the
@@ -48,61 +51,95 @@ class _DayCalendarState extends State<DayCalendar> {
   /// What the person chose. See [_shown] for what fits.
   CalendarFormat _format = CalendarFormat.week;
 
-  /// The month needs [_monthHeight]; a phone on its side, or with its keyboard
-  /// open, has room for the week only.
-  static const double _monthHeight = 340;
-  bool get _monthFits => widget.availableHeight >= _monthHeight;
+  /// As large as the person has set the text, until a day has no room for its
+  /// number: seven of them share the width of the screen.
+  TextScaler get _textScaler =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
+
+  double get _weekdaysHeight => _textScaler.scale(14) * 1.5;
+
+  /// The month needs this much and the weekdays; a phone on its side, or with
+  /// its keyboard open, has room for the week only.
+  static const double _monthHeight = 324;
+  bool get _monthFits =>
+      widget.availableHeight >= _monthHeight + _weekdaysHeight;
   CalendarFormat get _shown => _monthFits ? _format : CalendarFormat.week;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.all(8.0),
-      child: TableCalendar<bool>(
-        // A new calendar and not an animation: the page is already too low.
-        key: ValueKey(_monthFits),
-        firstDay: DateTime.utc(2020, 1, 1),
-        lastDay: DateTime.utc(2030, 12, 31),
-        focusedDay: widget.focusedDay,
-        selectedDayPredicate: (day) => isSameDay(widget.selectedDay, day),
-        locale: Localizations.localeOf(context).languageCode,
-        calendarFormat: _shown,
-        // A month has up to six rows, and small phones are 568 high.
-        rowHeight: _shown == CalendarFormat.week ? 52 : 38,
-        eventLoader: (day) => widget.hasEntry(day) ? const [true] : const [],
-        onDaySelected: (selectedDay, focusedDay) {
-          setState(() => _format = CalendarFormat.week);
-          widget.onDaySelected(selectedDay, focusedDay);
-        },
-        onPageChanged: widget.onPageChanged,
-        onCalendarCreated: (controller) => _pages = controller,
-        pageAnimationDuration: _pageDuration,
-        pageAnimationCurve: _pageCurve,
-        headerStyle: const HeaderStyle(
-          formatButtonVisible: false,
-          leftChevronVisible: false,
-          rightChevronVisible: false,
-        ),
-        calendarBuilders: CalendarBuilders(headerTitleBuilder: _header),
-        calendarStyle: CalendarStyle(
-          todayDecoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: 0.5),
-            shape: BoxShape.circle,
-          ),
-          selectedDecoration: BoxDecoration(
-            color: colors.primary,
-            shape: BoxShape.circle,
-          ),
-          markerDecoration: BoxDecoration(
-            color: colors.secondary,
-            shape: BoxShape.circle,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(pageEdge, 2, pageEdge, 0),
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: _textScaler),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: TableCalendar<bool>(
+            // A new calendar and not an animation: the page is already too low.
+            key: ValueKey(_monthFits),
+            firstDay: DateTime.utc(2020, 1, 1),
+            lastDay: DateTime.utc(2030, 12, 31),
+            focusedDay: widget.focusedDay,
+            selectedDayPredicate: (day) => isSameDay(widget.selectedDay, day),
+            locale: Localizations.localeOf(context).languageCode,
+            calendarFormat: _shown,
+            // A month has up to six rows, and small phones are 568 high.
+            daysOfWeekHeight: _weekdaysHeight,
+            rowHeight: _shown == CalendarFormat.week ? 52 : 38,
+            eventLoader: (day) =>
+                widget.hasEntry(day) ? const [true] : const [],
+            onDaySelected: (selectedDay, focusedDay) {
+              setState(() => _format = CalendarFormat.week);
+              widget.onDaySelected(selectedDay, focusedDay);
+            },
+            onPageChanged: widget.onPageChanged,
+            onCalendarCreated: (controller) => _pages = controller,
+            pageAnimationDuration: _pageDuration,
+            pageAnimationCurve: _pageCurve,
+            headerStyle: const HeaderStyle(
+              formatButtonVisible: false,
+              leftChevronVisible: false,
+              rightChevronVisible: false,
+            ),
+            calendarBuilders: CalendarBuilders(
+              headerTitleBuilder: _header,
+              dowBuilder: _weekday,
+            ),
+            calendarStyle: CalendarStyle(
+              // The mark of a day is under its circle, not on it.
+              cellMargin: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+              markerSize: 6,
+              markersAutoAligned: false,
+              markersOffset: const PositionedOffset(bottom: 0),
+              todayTextStyle: TextStyle(color: colors.primary, fontSize: 16),
+              todayDecoration: BoxDecoration(
+                border: Border.all(color: colors.primary),
+                shape: BoxShape.circle,
+              ),
+              selectedDecoration: BoxDecoration(
+                color: colors.primary,
+                shape: BoxShape.circle,
+              ),
+              markerDecoration: BoxDecoration(
+                color: colors.secondary,
+                shape: BoxShape.circle,
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _weekday(BuildContext context, DateTime day) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2),
+    child: FittedText(
+      formatWeekdayAbbrev(context, day),
+      alignment: Alignment.center,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
+  );
 
   CalendarFormat get _otherFormat => _format == CalendarFormat.week
       ? CalendarFormat.month
@@ -117,7 +154,7 @@ class _DayCalendarState extends State<DayCalendar> {
               _pages?.previousPage(duration: _pageDuration, curve: _pageCurve),
         ),
         Expanded(
-          child: Text(
+          child: FittedText(
             formatMonthAndYear(context, month),
             style: const TextStyle(fontSize: 17),
           ),
@@ -153,14 +190,11 @@ class _DayCalendarState extends State<DayCalendar> {
     );
   }
 
-  Widget _arrow(IconData icon, VoidCallback onTap) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    child: _button(
-      radius: 100,
-      onTap: onTap,
-      padding: const EdgeInsets.all(12),
-      child: Icon(icon),
-    ),
+  Widget _arrow(IconData icon, VoidCallback onTap) => _button(
+    radius: 100,
+    onTap: onTap,
+    padding: const EdgeInsets.all(12),
+    child: Icon(icon),
   );
 
   /// The platform's own kind of button, as `table_calendar` has it.

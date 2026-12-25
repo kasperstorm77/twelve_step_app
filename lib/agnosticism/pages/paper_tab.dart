@@ -5,6 +5,11 @@ import '../models/barrier_power_pair.dart';
 import '../services/agnosticism_service.dart';
 import '../../shared/localizations.dart';
 import 'pair_form_page.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/row_buttons.dart';
+import '../../shared/widgets/fitted_text.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/utils/app_theme.dart';
 
 class PaperTab extends StatefulWidget {
   const PaperTab({
@@ -163,12 +168,12 @@ class _PaperTabState extends State<PaperTab>
               // Paper title showing which side
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(
-                  _showingFront
-                      ? t(context, 'agnosticism_barriers_title')
-                      : t(context, 'agnosticism_powers_title'),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                child: SectionTitle(
+                  t(
+                    context,
+                    _showingFront
+                        ? 'agnosticism_barriers_title'
+                        : 'agnosticism_powers_title',
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -216,42 +221,35 @@ class _PaperTabState extends State<PaperTab>
                 ),
               ),
 
-              // Flip button
+              // Side by side, as wide as the pairs above
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: ElevatedButton.icon(
-                  onPressed: activePairs.isNotEmpty ? _flipPaper : null,
-                  icon: Icon(
-                    _showingFront ? Icons.flip_to_back : Icons.flip_to_front,
-                  ),
-                  label: Text(t(context, 'agnosticism_flip')),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-              ),
-
-              // Add button (only when less than 5 pairs)
-              if (canAdd)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openAddForm(box),
-                    icon: const Icon(Icons.add),
-                    label: Text(t(context, 'agnosticism_add_pair')),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 32,
-                        vertical: 12,
+                padding: const EdgeInsets.fromLTRB(pageEdge, 8, pageEdge, 16),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: activePairs.isNotEmpty ? _flipPaper : null,
+                        icon: Icon(
+                          _showingFront
+                              ? Icons.flip_to_back
+                              : Icons.flip_to_front,
+                        ),
+                        label: FittedText(t(context, 'agnosticism_flip')),
                       ),
                     ),
-                  ),
+                    // Only while the paper has room
+                    if (canAdd)
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => _openAddForm(box),
+                          icon: const Icon(Icons.add),
+                          label: FittedText(t(context, 'agnosticism_add_pair')),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         );
@@ -287,34 +285,14 @@ class _PaperTabState extends State<PaperTab>
     ScrollController scrollController,
   ) {
     if (pairs.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.note_alt_outlined,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              t(context, 'agnosticism_empty_paper'),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
-              ),
-            ),
-          ],
-        ),
+      return EmptyState(
+        icon: Icons.note_alt_outlined,
+        text: t(context, 'agnosticism_empty_paper'),
       );
     }
 
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        0,
-        12,
-        MediaQuery.of(context).padding.bottom + 16,
-      ),
+      padding: pagePadding(context, top: 0, below: 0),
       controller: scrollController,
       itemCount: pairs.length,
       itemBuilder: (context, index) {
@@ -408,11 +386,7 @@ class _PaperTabState extends State<PaperTab>
                           )
                         : Text(pair.power, style: textStyle),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.edit),
-                    tooltip: t(context, 'edit'),
-                    onPressed: () => _openEditForm(box, pair),
-                  ),
+                  EditButton(onPressed: () => _openEditForm(box, pair)),
                 ],
               ),
             ),
@@ -428,6 +402,7 @@ class _PaperTabState extends State<PaperTab>
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
       maxLines: null,
     )..layout(maxWidth: maxWidth);
 

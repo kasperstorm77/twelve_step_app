@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:twelvestepsapp/shared/pages/data_management_page.dart';
 
 import 'support/hive_test_harness.dart';
 
 void main() {
+  setUpAll(initializeDateFormatting);
   setUp(openAllBoxes);
   tearDown(closeAllBoxes);
 

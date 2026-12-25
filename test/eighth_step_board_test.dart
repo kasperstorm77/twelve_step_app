@@ -48,7 +48,7 @@ void main() {
     final from = tester.getTopLeft(card(name)) + const Offset(20, 10);
     final to =
         tester.getTopLeft(card(target)) +
-        Offset(20, below ? 45 : 5) +
+        Offset(20, below ? tester.getSize(card(target)).height * 0.9 : 5) +
         const Offset(0, 5);
     await act(tester, () async {
       final gesture = await tester.startGesture(from);
@@ -89,12 +89,12 @@ void main() {
     await showPage(tester, const EighthStepHome());
     await press(tester, find.byIcon(Icons.add));
     await tester.enterText(find.byType(TextFormField).first, '   ');
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(people().values, isEmpty);
     expect(find.text('Name is required'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, ' Jens ');
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(people().values.single.name, 'Jens');
   });
 
@@ -103,7 +103,7 @@ void main() {
     await press(tester, find.byIcon(Icons.add));
     await tester.enterText(find.byType(TextFormField).first, 'Jens');
     await tester.tap(find.widgetWithText(ChoiceChip, 'Yes'));
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
 
     expect(people().values.single.amendsDone, isTrue);
   });
@@ -125,7 +125,7 @@ void main() {
     await showPage(tester, const EighthStepHome());
     await press(tester, find.byIcon(Icons.visibility).first);
     await tester.enterText(find.byType(TextFormField).first, 'First');
-    await press(tester, find.text('Save Changes'));
+    await press(tester, find.text('Save'));
     expect(column(ColumnType.yes), ['First', 'Two']);
 
     await press(tester, find.byIcon(Icons.visibility).first);

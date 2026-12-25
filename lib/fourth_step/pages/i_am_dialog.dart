@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/localizations.dart';
 import '../models/i_am_definition.dart';
 import '../services/i_am_service.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/app_fields.dart';
 
 /// Asks for a new "I Am", or for changes to [definition]. Returns what to save,
 /// or null when the person cancels.
@@ -40,12 +42,12 @@ class _IAmDialogState extends State<_IAmDialog> {
     super.dispose();
   }
 
+  bool _isNameMissing = false;
+
   void _save() {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(t(context, 'i_am_name_required'))));
+      setState(() => _isNameMissing = true);
       return;
     }
     final reason = _reasonController.text.trim();
@@ -60,44 +62,22 @@ class _IAmDialogState extends State<_IAmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        t(context, widget.definition == null ? 'add_i_am' : 'edit_i_am'),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: t(context, 'i_am_name'),
-                border: const OutlineInputBorder(),
-              ),
-              autofocus: true,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _reasonController,
-              decoration: InputDecoration(
-                labelText: t(context, 'reason_to_exist_optional'),
-                border: const OutlineInputBorder(),
-              ),
-              minLines: 1,
-              maxLines: null,
-              keyboardType: TextInputType.multiline,
-            ),
-          ],
+    return EditDialog(
+      title: t(context, widget.definition == null ? 'add_i_am' : 'edit_i_am'),
+      onSave: _save,
+      children: [
+        AppTextField(
+          controller: _nameController,
+          label: t(context, 'i_am_name'),
+          error: _isNameMissing ? t(context, 'i_am_name_required') : null,
+          onChanged: (_) => setState(() => _isNameMissing = false),
+          autofocus: true,
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t(context, 'cancel')),
-        ),
-        ElevatedButton(
-          onPressed: _save,
-          child: Text(t(context, 'save_changes')),
+        const SizedBox(height: 16),
+        AppTextField(
+          controller: _reasonController,
+          label: t(context, 'reason_to_exist_optional'),
+          maxLines: null,
         ),
       ],
     );

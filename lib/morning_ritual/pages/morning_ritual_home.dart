@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/morning_ritual_service.dart';
 import '../../shared/localizations.dart';
-import '../../shared/widgets/app_bar_actions.dart';
+import '../../shared/widgets/tool_page.dart';
 import '../../shared/models/app_entry.dart';
 import '../../shared/utils/selected_day_rollover.dart';
 import '../../shared/widgets/day_calendar.dart';
@@ -98,73 +98,60 @@ class _MorningRitualHomeState extends State<MorningRitualHome>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t(context, 'morning_ritual_title'),
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: appBarActions(
-          context,
-          appId: AvailableApps.morningRitual,
-          onDataManagementClosed: () => setState(() {}),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: t(context, 'morning_ritual_today_tab')),
-            Tab(text: t(context, 'morning_ritual_history_tab')),
-            Tab(text: t(context, 'settings_title')),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            // Today Tab with Calendar at top (hidden during ritual)
-            LayoutBuilder(
-              builder: (context, size) => Column(
-                children: [
-                  // Hide calendar when ritual is in progress
-                  if (!_ritualInProgress)
-                    DayCalendar(
-                      availableHeight: size.maxHeight,
-                      focusedDay: _focusedDay,
-                      selectedDay: _selectedDay,
-                      hasEntry: MorningRitualService.hasEntryForDate,
-                      onDaySelected: _selectDay,
-                      onPageChanged: (focusedDay) {
-                        setState(() {
-                          _focusedDay = focusedDay;
-                        });
-                      },
-                    ),
-                  Expanded(
-                    child: MorningRitualTodayTab(
-                      key: _todayKey,
-                      selectedDate: _selectedDay,
-                      now: widget.now,
-                      onRitualStartedChanged: (started) {
-                        // The ritual can end after this page was closed
-                        if (!mounted || started == _ritualInProgress) return;
-                        setState(() {
-                          _ritualInProgress = started;
-                        });
-                      },
-                      onDayOver: _rollOverSelectedDay,
-                    ),
+    return ToolPage(
+      title: t(context, 'morning_ritual_title'),
+      appId: AvailableApps.morningRitual,
+      onDataManagementClosed: () => setState(() {}),
+      tabController: _tabController,
+      tabs: [
+        t(context, 'morning_ritual_today_tab'),
+        t(context, 'morning_ritual_history_tab'),
+        t(context, 'settings_title'),
+      ],
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // Today Tab with Calendar at top (hidden during ritual)
+          LayoutBuilder(
+            builder: (context, size) => Column(
+              children: [
+                // Hide calendar when ritual is in progress
+                if (!_ritualInProgress)
+                  DayCalendar(
+                    availableHeight: size.maxHeight,
+                    focusedDay: _focusedDay,
+                    selectedDay: _selectedDay,
+                    hasEntry: MorningRitualService.hasEntryForDate,
+                    onDaySelected: _selectDay,
+                    onPageChanged: (focusedDay) {
+                      setState(() {
+                        _focusedDay = focusedDay;
+                      });
+                    },
                   ),
-                ],
-              ),
+                Expanded(
+                  child: MorningRitualTodayTab(
+                    key: _todayKey,
+                    selectedDate: _selectedDay,
+                    now: widget.now,
+                    onRitualStartedChanged: (started) {
+                      // The ritual can end after this page was closed
+                      if (!mounted || started == _ritualInProgress) return;
+                      setState(() {
+                        _ritualInProgress = started;
+                      });
+                    },
+                    onDayOver: _rollOverSelectedDay,
+                  ),
+                ),
+              ],
             ),
-            // History Tab
-            MorningRitualHistoryTab(onDateSelected: _onDateSelected),
-            // Settings Tab
-            MorningRitualSettingsTab(key: _settingsKey),
-          ],
-        ),
+          ),
+          // History Tab
+          MorningRitualHistoryTab(onDateSelected: _onDateSelected),
+          // Settings Tab
+          MorningRitualSettingsTab(key: _settingsKey),
+        ],
       ),
       floatingActionButton: _tabController.index == 2
           ? FloatingActionButton(

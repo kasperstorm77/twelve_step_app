@@ -117,7 +117,7 @@ void main() {
       expect(find.text('Prayer Text'), findsNothing);
       expect(find.textContaining('Draws one of the ten'), findsOneWidget);
 
-      await act(tester, () => tester.tap(find.text('Add')));
+      await act(tester, () => tester.tap(find.text('Save')));
 
       final saved = items().values.single;
       expect(saved.type, RitualItemType.prayer);
@@ -170,7 +170,7 @@ void main() {
 
       expect(find.text('Prayer Text'), findsNothing);
 
-      await act(tester, () => tester.tap(find.text('Update')));
+      await act(tester, () => tester.tap(find.text('Save')));
 
       expect(
         items().get('prayer')!.randomizerSourceId,
@@ -203,7 +203,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Prayer').last);
       await tester.pumpAndSettle();
-      await act(tester, () => tester.tap(find.text('Update')));
+      await act(tester, () => tester.tap(find.text('Save')));
 
       expect(items().get('prayer')!.randomizerSourceId, isNull);
     });
@@ -288,7 +288,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Default').last);
       await tester.pumpAndSettle();
-      await act(tester, () => tester.tap(find.text('Update')));
+      await act(tester, () => tester.tap(find.text('Save')));
       expect(items().values.single.soundId, isNull);
     });
 
@@ -297,7 +297,7 @@ void main() {
       await tester.ensureVisible(find.byType(SwitchListTile).last);
       await tester.tap(find.byType(SwitchListTile).last);
       await tester.pumpAndSettle();
-      await act(tester, () => tester.tap(find.text('Update')));
+      await act(tester, () => tester.tap(find.text('Save')));
       expect(items().values.single.soundEnabled, isFalse);
       expect(items().values.single.soundId, isNull);
     });

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../localizations.dart';
 import '../models/app_entry.dart';
+import '../widgets/app_dialogs.dart';
+import '../widgets/labelled_text.dart';
 
 /// Service providing context-sensitive help content for each app
 class AppHelpService {
@@ -157,60 +159,19 @@ class AppHelpService {
   static void showHelpDialog(BuildContext context, String appId) {
     final helpContent = getHelpContent(context, appId);
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              Icons.help_outline,
-              color: Theme.of(context).colorScheme.primary,
-              size: 20,
+    showMessage(
+      context,
+      title: helpContent.title,
+      icon: Icons.help_outline,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final section in helpContent.sections)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: LabelledText(label: section.title, text: section.content),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                helpContent.title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: helpContent.sections.map((section) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      section.title,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      section.content,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(t(context, 'close')),
-          ),
         ],
       ),
     );

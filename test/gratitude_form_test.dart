@@ -219,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('View'));
       await tester.pumpAndSettle();
-      await press(tester, find.byIcon(Icons.delete_outline));
+      await press(tester, find.byIcon(Icons.delete));
       await press(tester, find.text('Delete'));
       await tester.tap(find.widgetWithText(Tab, 'Today'));
       await tester.pumpAndSettle();
@@ -240,13 +240,13 @@ void main() {
       ]),
     );
     await showPage(tester, const GratitudeHome());
-    await press(tester, find.byIcon(Icons.delete_outline).first);
+    await press(tester, find.byIcon(Icons.delete).first);
     await press(tester, find.text('Delete'));
     expect(stored(), [('Mother', 'the call')]);
 
     await tester.tap(find.text('View'));
     await tester.pumpAndSettle();
-    await press(tester, find.byIcon(Icons.delete_outline));
+    await press(tester, find.byIcon(Icons.delete));
     await press(tester, find.text('Delete'));
     expect(stored(), isEmpty);
   });

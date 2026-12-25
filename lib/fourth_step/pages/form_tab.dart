@@ -6,6 +6,11 @@ import '../../fourth_step/services/i_am_service.dart';
 import '../../shared/localizations.dart';
 import 'i_am_dialog.dart';
 import 'inventory_category_texts.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_fields.dart';
+import '../../shared/utils/app_theme.dart';
 
 class FormTab extends StatefulWidget {
   final TextEditingController resentmentController;
@@ -67,124 +72,89 @@ class _FormTabState extends State<FormTab> {
         .cast<IAmDefinition>()
         .toList();
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).padding.bottom + 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Category selector
-            _buildCategorySelector(context),
-            const SizedBox(height: 16),
+    return SingleChildScrollView(
+      padding: pagePadding(context, top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Category selector
+          _buildCategorySelector(context),
+          const SizedBox(height: 16),
 
-            // Field 1: Resentment / Fear / Who did I hurt
-            _buildTextField(
-              context,
-              widget.resentmentController,
-              widget.selectedCategory.field1Key,
-            ),
+          // Field 1: Resentment / Fear / Who did I hurt
+          _buildTextField(
+            context,
+            widget.resentmentController,
+            widget.selectedCategory.field1Key,
+          ),
 
-            // I Am selections + Field 2 (Reason/Cause/What did I do)
-            _buildIAmWithReasonField(
-              context,
-              iAmBox,
-              selectedIAms,
-              widget.reasonController,
-              widget.selectedCategory.field2Key,
-            ),
+          // I Am selections + Field 2 (Reason/Cause/What did I do)
+          _buildIAmWithReasonField(
+            context,
+            iAmBox,
+            selectedIAms,
+            widget.reasonController,
+            widget.selectedCategory.field2Key,
+          ),
 
-            // Field 3: Affects my (with category-specific tooltip)
-            _buildTextField(
-              context,
-              widget.affectController,
-              'affects_my',
-              tooltipKey: widget.selectedCategory.affectsTooltipKey,
-            ),
+          // Field 3: Affects my (with category-specific tooltip)
+          _buildTextField(
+            context,
+            widget.affectController,
+            'affects_my',
+            tooltipKey: widget.selectedCategory.affectsTooltipKey,
+          ),
 
-            // Field 4: My part (same for all categories)
-            _buildTextField(
-              context,
-              widget.partController,
-              'my_part',
-              tooltipKey: 'part_tooltip',
-            ),
+          // Field 4: My part (same for all categories)
+          _buildTextField(
+            context,
+            widget.partController,
+            'my_part',
+            tooltipKey: 'part_tooltip',
+          ),
 
-            // Field 5: Shortcoming(s) (same for all categories)
-            _buildTextField(
-              context,
-              widget.defectController,
-              'shortcoming_field',
-            ),
+          // Field 5: Shortcoming(s) (same for all categories)
+          _buildTextField(
+            context,
+            widget.defectController,
+            'shortcoming_field',
+          ),
 
-            const SizedBox(height: 20),
-            ListenableBuilder(
-              listenable: Listenable.merge(_controllers),
-              builder: (context, _) => ElevatedButton.icon(
-                icon: Icon(widget.isEditing ? Icons.save : Icons.add),
-                onPressed: _isEmpty ? null : widget.onSave,
-                label: Text(
-                  widget.isEditing
-                      ? t(context, 'save_changes')
-                      : t(context, 'add_entry'),
-                ),
+          const SizedBox(height: 20),
+          ListenableBuilder(
+            listenable: Listenable.merge(_controllers),
+            builder: (context, _) => ElevatedButton.icon(
+              icon: Icon(widget.isEditing ? Icons.save : Icons.add),
+              onPressed: _isEmpty ? null : widget.onSave,
+              label: Text(
+                widget.isEditing
+                    ? t(context, 'save_changes')
+                    : t(context, 'add_entry'),
               ),
             ),
-            if (widget.isEditing && widget.onCancel != null)
-              TextButton.icon(
-                icon: const Icon(Icons.cancel),
-                onPressed: widget.onCancel,
-                label: Text(t(context, 'cancel_edit')),
-              ),
-          ],
-        ),
+          ),
+          if (widget.isEditing && widget.onCancel != null)
+            TextButton.icon(
+              icon: const Icon(Icons.cancel),
+              onPressed: widget.onCancel,
+              label: Text(t(context, 'cancel_edit')),
+            ),
+        ],
       ),
     );
   }
 
   Widget _buildCategorySelector(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: DropdownButtonFormField<InventoryCategory>(
-          initialValue: widget.selectedCategory,
-          decoration: InputDecoration(
-            labelText: t(context, 'category'),
-            border: const OutlineInputBorder(),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
-          ),
-          items: InventoryCategory.values.map((category) {
-            return DropdownMenuItem<InventoryCategory>(
-              value: category,
-              child: Row(
-                children: [
-                  Icon(
-                    category.icon,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(t(context, category.nameKey)),
-                ],
-              ),
-            );
-          }).toList(),
-          onChanged: (category) {
-            if (category != null) {
-              widget.onCategoryChanged?.call(category);
-            }
-          },
-        ),
-      ),
+    return ChoiceField(
+      label: t(context, 'category'),
+      value: widget.selectedCategory,
+      choices: [
+        for (final category in InventoryCategory.values)
+          Choice(category, t(context, category.nameKey), icon: category.icon),
+      ],
+      onChanged: (category) {
+        if (category != null) widget.onCategoryChanged?.call(category);
+      },
     );
   }
 
@@ -204,7 +174,7 @@ class _FormTabState extends State<FormTab> {
           if (selectedIAms.isNotEmpty)
             ...selectedIAms.map((selectedIAm) {
               return Container(
-                margin: const EdgeInsets.only(bottom: 8),
+                margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -253,18 +223,10 @@ class _FormTabState extends State<FormTab> {
                         tooltip: selectedIAm.reasonToExist,
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: Text(selectedIAm.name),
-                              content: Text(selectedIAm.reasonToExist!),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  child: Text(t(context, 'close')),
-                                ),
-                              ],
-                            ),
+                          showMessage(
+                            context,
+                            title: selectedIAm.name,
+                            content: Text(selectedIAm.reasonToExist!),
                           );
                         },
                       ),
@@ -287,29 +249,19 @@ class _FormTabState extends State<FormTab> {
             }),
 
           // Reason field with person icon to add more I Ams
-          TextField(
+          AppTextField(
             controller: reasonController,
-            minLines: 1,
             maxLines: null,
-            keyboardType: TextInputType.multiline,
-            decoration: InputDecoration(
-              labelText: t(context, labelKey),
-              border: const OutlineInputBorder(),
-              alignLabelWithHint: true,
-              prefixIcon: IconButton(
-                icon: Icon(
-                  selectedIAms.isEmpty
-                      ? Icons.person_add_outlined
-                      : Icons.person_add,
-                  color: selectedIAms.isEmpty
-                      ? Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.6)
-                      : Theme.of(context).colorScheme.primary,
-                ),
-                tooltip: t(context, 'select_i_am'),
-                onPressed: () => _showIAmSelection(context, iAmBox),
+            label: t(context, labelKey),
+            prefixIcon: IconButton(
+              icon: Icon(
+                selectedIAms.isEmpty
+                    ? Icons.person_add_outlined
+                    : Icons.person_add,
+                color: Theme.of(context).colorScheme.primary,
               ),
+              tooltip: t(context, 'select_i_am'),
+              onPressed: () => _showIAmSelection(context, iAmBox),
             ),
           ),
         ],
@@ -334,29 +286,19 @@ class _FormTabState extends State<FormTab> {
                     false);
           }).toList();
 
-          return AlertDialog(
-            title: Text(t(context, 'select_i_am')),
+          return CloseDialog(
+            title: t(context, 'select_i_am'),
             content: SizedBox(
               width: double.maxFinite,
               height: MediaQuery.of(context).size.height * 0.6,
               child: Column(
                 children: [
                   // Search field
-                  TextField(
-                    decoration: InputDecoration(
-                      labelText: t(context, 'search'),
-                      prefixIcon: const Icon(Icons.search),
-                      border: const OutlineInputBorder(),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        searchQuery = value;
-                      });
-                    },
+                  AppTextField(
+                    label: t(context, 'search'),
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    onChanged: (value) => setState(() => searchQuery = value),
                   ),
                   const SizedBox(height: 12),
                   // List of I Am definitions
@@ -369,26 +311,25 @@ class _FormTabState extends State<FormTab> {
                       itemBuilder: (context, index) {
                         if (index == 0) {
                           // "Add new I Am" option
-                          return Card(
+                          return AppCard(
                             color: Theme.of(
                               context,
                             ).colorScheme.secondaryContainer,
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.add_circle,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              title: Text(
-                                t(context, 'add_i_am'),
-                                style: TextStyle(
+                            onTap: () {
+                              Navigator.of(dialogContext).pop();
+                              _addIAm(iAmBox);
+                            },
+                            child: Row(
+                              spacing: 12,
+                              children: [
+                                Icon(
+                                  Icons.add_circle,
                                   color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
                                 ),
-                              ),
-                              onTap: () {
-                                Navigator.of(dialogContext).pop();
-                                _addIAm(iAmBox);
-                              },
+                                Expanded(
+                                  child: FieldLabel(t(context, 'add_i_am')),
+                                ),
+                              ],
                             ),
                           );
                         }
@@ -397,58 +338,54 @@ class _FormTabState extends State<FormTab> {
                         final isAlreadySelected = widget.selectedIAmIds
                             .contains(definition.id);
 
-                        return Card(
+                        final colors = Theme.of(context).colorScheme;
+                        final reason = definition.reasonToExist ?? '';
+                        return AppCard(
                           color: isAlreadySelected
-                              ? Theme.of(context).colorScheme.primaryContainer
+                              ? colors.primaryContainer
                               : null,
-                          child: ListTile(
-                            leading: Icon(
-                              isAlreadySelected
-                                  ? Icons.check_circle
-                                  : Icons.person,
-                              color: isAlreadySelected
-                                  ? Theme.of(context).colorScheme.primary
-                                  : null,
-                            ),
-                            title: Text(
-                              definition.name,
-                              style: TextStyle(
-                                fontWeight: isAlreadySelected
-                                    ? FontWeight.bold
+                          onTap: () {
+                            if (!isAlreadySelected) {
+                              widget.onIAmIdsChanged?.call([
+                                ...widget.selectedIAmIds,
+                                definition.id,
+                              ]);
+                            }
+                            Navigator.of(dialogContext).pop();
+                          },
+                          child: Row(
+                            spacing: 12,
+                            children: [
+                              Icon(
+                                isAlreadySelected
+                                    ? Icons.check_circle
+                                    : Icons.person,
+                                color: isAlreadySelected
+                                    ? colors.primary
                                     : null,
                               ),
-                            ),
-                            subtitle:
-                                definition.reasonToExist != null &&
-                                    definition.reasonToExist!.isNotEmpty
-                                ? Text(
-                                    definition.reasonToExist!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  )
-                                : null,
-                            trailing: isAlreadySelected
-                                ? Text(
-                                    t(context, 'already_added'),
-                                    style: TextStyle(
-                                      color: Theme.of(
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      definition.name,
+                                      style: Theme.of(
                                         context,
-                                      ).colorScheme.primary,
-                                      fontSize: 12,
+                                      ).textTheme.bodyLarge,
                                     ),
-                                  )
-                                : null,
-                            onTap: () {
-                              if (!isAlreadySelected) {
-                                // Add to selection and close dialog
-                                final newIds = List<String>.from(
-                                  widget.selectedIAmIds,
-                                );
-                                newIds.add(definition.id);
-                                widget.onIAmIdsChanged?.call(newIds);
-                              }
-                              Navigator.of(dialogContext).pop();
-                            },
+                                    if (reason.isNotEmpty)
+                                      Text(
+                                        reason,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    if (isAlreadySelected)
+                                      FieldLabel(t(context, 'already_added')),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       },
@@ -457,12 +394,6 @@ class _FormTabState extends State<FormTab> {
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(t(context, 'close')),
-              ),
-            ],
           );
         },
       ),
@@ -486,40 +417,11 @@ class _FormTabState extends State<FormTab> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
+      child: AppTextField(
         controller: controller,
-        minLines: 1,
         maxLines: null,
-        keyboardType: TextInputType.multiline,
-        decoration: InputDecoration(
-          labelText: t(context, key),
-          border: const OutlineInputBorder(),
-          alignLabelWithHint: true,
-          suffixIcon: tooltipKey != null
-              ? GestureDetector(
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text(t(context, key)),
-                        content: Text(t(context, tooltipKey)),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: Text(t(context, 'close')),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                  child: const Icon(
-                    Icons.help_outline,
-                    size: 20,
-                    color: Colors.grey,
-                  ),
-                )
-              : null,
-        ),
+        label: t(context, key),
+        help: tooltipKey == null ? null : t(context, tooltipKey),
       ),
     );
   }

@@ -16,6 +16,12 @@ import '../widgets/privacy_policy_link.dart';
 import '../widgets/restore_result_message.dart';
 import '../widgets/sync_status.dart';
 import 'foreign_import_dialog.dart';
+import '../widgets/app_dialogs.dart';
+import '../widgets/labelled_text.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_fields.dart';
+import '../widgets/notice.dart';
+import '../utils/app_theme.dart';
 
 /// Sign-in, sync, export, import, restore and "Clear all", on phones and on
 /// computers. The list of backups is Drive's when signed in, else the local.
@@ -61,12 +67,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
 
   void _say(String text, {int seconds = 4}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        duration: Duration(seconds: seconds),
-      ),
-    );
+    showNotice(ScaffoldMessenger.of(context), (_) => text, seconds: seconds);
   }
 
   /// Runs [action] while the page waits, and tells the person when it fails.
@@ -96,31 +97,12 @@ class _DataManagementTabState extends State<DataManagementTab> {
     required String text,
     required String action,
   }) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          t(context, title),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(child: Text(t(context, text))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(t(context, 'cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(t(context, action)),
-          ),
-        ],
-      ),
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, title),
+      content: Text(t(context, text)),
+      action: t(context, action),
+      style: ConfirmStyle.danger,
     );
     return confirmed == true;
   }
@@ -351,12 +333,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
     return Stack(
       children: [
         SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(context).padding.bottom + 16,
-          ),
+          padding: pagePadding(context, top: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -372,19 +349,13 @@ class _DataManagementTabState extends State<DataManagementTab> {
                 ),
               ),
               gap,
-              Row(
-                children: [
-                  Expanded(child: Text(t(context, 'sync_google_drive'))),
-                  Tooltip(
-                    message: _signedIn
-                        ? ''
-                        : t(context, 'sign_in_to_enable_sync'),
-                    child: Switch(
-                      value: _drive.syncEnabled,
-                      onChanged: _signedIn ? _toggleSync : null,
-                    ),
-                  ),
-                ],
+              SwitchRow(
+                title: t(context, 'sync_google_drive'),
+                description: _signedIn
+                    ? null
+                    : t(context, 'sign_in_to_enable_sync'),
+                value: _drive.syncEnabled,
+                onChanged: _signedIn ? _toggleSync : null,
               ),
               gap,
               // Also when the sign-in was lost while sync is on.
@@ -415,10 +386,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
                   onPressed: _uploadNow,
                   icon: const Icon(Icons.cloud_upload),
                   label: Text(t(context, 'upload_to_drive_manual')),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade700,
-                    foregroundColor: Colors.white,
-                  ),
+                  style: filledWith(goodColor),
                 ),
                 gap,
               ],
@@ -431,10 +399,7 @@ class _DataManagementTabState extends State<DataManagementTab> {
                 gap,
               ],
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
-                ),
+                style: filledWith(badColor),
                 onPressed: _clearAll,
                 child: Text(t(context, 'clear_all')),
               ),
@@ -446,9 +411,9 @@ class _DataManagementTabState extends State<DataManagementTab> {
         if (busyWith != null) ...[
           const ModalBarrier(dismissible: false, color: Colors.black26),
           Center(
-            child: Card(
+            child: AppCard(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -470,109 +435,88 @@ class _DataManagementTabState extends State<DataManagementTab> {
   Widget _restoreCard(BuildContext context) {
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(
-      color: Colors.grey.shade700,
+      color: theme.colorScheme.onSurfaceVariant,
     );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  _signedIn ? Icons.cloud : Icons.folder,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    t(
-                      context,
-                      _signedIn
-                          ? 'select_restore_point_drive'
-                          : 'select_restore_point_local',
-                    ),
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                _signedIn ? Icons.cloud : Icons.folder,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FieldLabel(
+                  t(
+                    context,
+                    _signedIn
+                        ? 'select_restore_point_drive'
+                        : 'select_restore_point_local',
                   ),
                 ),
-                if (_loadingBackups)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  IconButton(
-                    icon: const Icon(Icons.refresh),
-                    onPressed: _loadBackups,
-                    tooltip: t(context, 'refresh_backups'),
+              ),
+              if (_loadingBackups)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _loadBackups,
+                  tooltip: t(context, 'refresh_backups'),
+                ),
+            ],
+          ),
+          if (!_signedIn) ...[
+            const SizedBox(height: 4),
+            Text(
+              t(context, 'local_backup_note'),
+              style: small?.copyWith(fontStyle: FontStyle.italic),
+            ),
+          ],
+          const SizedBox(height: 8),
+          if (_backups.isEmpty)
+            Text(
+              _loadingBackups ? '' : t(context, 'no_backups_available'),
+              style: small,
+            )
+          else
+            ChoiceField(
+              key: ObjectKey(_backups),
+              value: _selected,
+              choices: [
+                for (final backup in _backups)
+                  Choice(
+                    backup,
+                    backup == _backups.first
+                        ? '${backup.label} '
+                              '(${t(context, 'restore_point_latest')})'
+                        : backup.label,
                   ),
               ],
+              onChanged: (backup) => setState(() => _selected = backup),
             ),
-            if (!_signedIn) ...[
-              const SizedBox(height: 4),
-              Text(
-                t(context, 'local_backup_note'),
-                style: small?.copyWith(fontStyle: FontStyle.italic),
-              ),
-            ],
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: _selected == null ? null : _restore,
+            icon: const Icon(Icons.download),
+            label: Text(t(context, 'restore_from_backup')),
+            style: filledWith(theme.colorScheme.primary),
+          ),
+          if (!_signedIn) ...[
             const SizedBox(height: 8),
-            if (_backups.isEmpty)
-              Text(
-                _loadingBackups ? '' : t(context, 'no_backups_available'),
-                style: small,
-              )
-            else
-              DropdownButtonFormField<BackupFile>(
-                key: ObjectKey(_backups),
-                isExpanded: true,
-                initialValue: _selected,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-                items: [
-                  for (final backup in _backups)
-                    DropdownMenuItem(
-                      value: backup,
-                      child: Text(
-                        backup == _backups.first
-                            ? '${backup.label} '
-                                  '(${t(context, 'restore_point_latest')})'
-                            : backup.label,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: (backup) => setState(() => _selected = backup),
-              ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              onPressed: _selected == null ? null : _restore,
-              icon: const Icon(Icons.download),
-              label: Text(t(context, 'restore_from_backup')),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: theme.colorScheme.onPrimary,
-              ),
+            OutlinedButton.icon(
+              onPressed: _createLocalBackup,
+              icon: const Icon(Icons.save),
+              label: Text(t(context, 'create_local_backup')),
             ),
-            if (!_signedIn) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _createLocalBackup,
-                icon: const Icon(Icons.save),
-                label: Text(t(context, 'create_local_backup')),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

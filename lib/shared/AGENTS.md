@@ -51,6 +51,16 @@ model is exactly what it exists to catch.
 - Normalize, don't reject: pairs beyond the five-active cap are
   **archived**, a second randomized reading loses only its source ID.
 
+## Components (`widgets/`)
+- **One component per kind** [ADR-0012]; the list is in
+  [architecture.md](../../docs/architecture.md). Extend one here instead of
+  building a second in a page.
+- **`askToConfirm` returns null when nobody answered.** Test for `== true`, and
+  take the messenger and texts before the question.
+- **Colours and edges come from `utils/app_theme.dart`:** `goodColor`,
+  `warnColor`, `badColor`, `pagePadding`, `belowAddButton`.
+- **`ReadingText` changes only what is drawn,** never the stored text.
+
 ## Drive / sync rules
 - **`AllAppsDriveService` is the only way to Drive**, `DriveBackups` the only
   code that talks to it, and `MobileGoogleAuthService` the app's only

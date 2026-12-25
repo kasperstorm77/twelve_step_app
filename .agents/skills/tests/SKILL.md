@@ -41,6 +41,8 @@ Every one ends with exit 0. When a test fails only sometimes, find the cause; ne
 | "Export to JSON" and the question before an import | `json_export` |
 | Both rituals' calendar and day change | `ritual_calendar`, `selected_day_rollover` |
 | Texts, dates, both languages | `localized_dates`, `counted_texts`, `naming_rule` |
+| Shared components, copies of them, the lines of a prayer | `shared_components` |
+| Cut, pale or broken texts and uneven cards, on every page. A new page or window goes into `test/support/all_pages.dart` | `readable_pages` |
 | Screen edges, system bars | `edge_to_edge` |
 | Dragging rows, the calendar, page transitions | `reorder_by_drag`, `ritual_calendar`, `page_transition` |
 

@@ -460,8 +460,11 @@ void main() {
           .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
           .clearSnackBars();
       await goToTab(tester, 1);
-      await tester.tap(find.byIcon(Icons.delete));
-      await tester.pumpAndSettle();
+      // In [act]: what follows the answer runs on the clock of the question.
+      await act(tester, () async {
+        final bin = find.widgetWithIcon(IconButton, Icons.delete).hitTestable();
+        tester.widget<IconButton>(bin).onPressed!();
+      });
       final delete = tester
           .widget<TextButton>(find.widgetWithText(TextButton, 'Delete'))
           .onPressed!;

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/person.dart';
 import '../../shared/localizations.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/app_fields.dart';
 
 /// Add/edit dialog for a [Person] on the 8th Step board.
 class PersonEditDialog extends StatefulWidget {
@@ -43,141 +46,64 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        widget.person == null
-            ? t(context, 'add_person')
-            : t(context, 'edit_person'),
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-      ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  initialValue: _name,
-                  decoration: InputDecoration(
-                    labelText: t(context, 'person_name'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return t(context, 'person_name_required');
-                    }
-                    return null;
-                  },
-                  onSaved: (value) => _name = value!.trim(),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  initialValue: _amends,
-                  decoration: InputDecoration(
-                    labelText: t(context, 'amends_needed'),
-                    hintText: t(context, 'optional'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  onSaved: (value) => _amends = value,
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<ColumnType>(
-                  initialValue: _column,
-                  decoration: InputDecoration(
-                    labelText: t(context, 'column'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: ColumnType.values.map((column) {
-                    String label;
-                    switch (column) {
-                      case ColumnType.yes:
-                        label = t(context, 'eighth_step_yes');
-                        break;
-                      case ColumnType.no:
-                        label = t(context, 'eighth_step_no');
-                        break;
-                      case ColumnType.maybe:
-                        label = t(context, 'eighth_step_maybe');
-                        break;
-                    }
-                    return DropdownMenuItem<ColumnType>(
-                      value: column,
-                      child: Text(label),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _column = value!;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  t(context, 'amends_done_question'),
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    ChoiceChip(
-                      label: Text(t(context, 'eighth_step_yes')),
-                      selected: _amendsDone,
-                      onSelected: (selected) {
-                        setState(() {
-                          _amendsDone = true;
-                        });
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: Text(t(context, 'eighth_step_no')),
-                      selected: !_amendsDone,
-                      onSelected: (selected) {
-                        setState(() {
-                          _amendsDone = false;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    final yes = t(context, 'eighth_step_yes');
+    final no = t(context, 'eighth_step_no');
+    return Form(
+      key: _formKey,
+      child: EditDialog(
+        title: t(context, widget.person == null ? 'add_person' : 'edit_person'),
+        onSave: _saveForm,
+        onDelete: widget.person != null && widget.onDelete != null
+            ? () {
+                Navigator.of(context).pop();
+                _askToDelete();
+              }
+            : null,
+        children: [
+          AppTextField(
+            initialValue: _name,
+            label: t(context, 'person_name'),
+            validator: (value) => value == null || value.trim().isEmpty
+                ? t(context, 'person_name_required')
+                : null,
+            onSaved: (value) => _name = value!.trim(),
           ),
-        ),
-      ),
-      actions: [
-        if (widget.person != null && widget.onDelete != null)
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _showDeleteConfirmation(context);
-            },
-            child: Text(
-              t(context, 'delete'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          const SizedBox(height: 16),
+          AppTextField(
+            initialValue: _amends,
+            label: t(context, 'amends_needed'),
+            hint: t(context, 'optional'),
+            onSaved: (value) => _amends = value,
+            minLines: 3,
+            maxLines: 3,
           ),
-        if (widget.person != null && widget.onDelete != null)
-          const SizedBox(width: 16),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t(context, 'cancel')),
-        ),
-        TextButton(
-          onPressed: _saveForm,
-          child: Text(t(context, 'save_changes')),
-        ),
-      ],
+          const SizedBox(height: 16),
+          ChoiceField(
+            label: t(context, 'column'),
+            value: _column,
+            choices: [
+              Choice(ColumnType.yes, yes),
+              Choice(ColumnType.no, no),
+              Choice(ColumnType.maybe, t(context, 'eighth_step_maybe')),
+            ],
+            onChanged: (value) => setState(() => _column = value!),
+          ),
+          const SizedBox(height: 16),
+          FieldLabel(t(context, 'amends_done_question')),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (label, isDone) in [(yes, true), (no, false)])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _amendsDone == isDone,
+                  onSelected: (_) => setState(() => _amendsDone = isDone),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -189,26 +115,16 @@ class _PersonEditDialogState extends State<PersonEditDialog> {
     }
   }
 
-  void _showDeleteConfirmation(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(t(dialogContext, 'delete_person')),
-        content: Text(t(dialogContext, 'confirm_delete_person')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(t(dialogContext, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () {
-              widget.onDelete?.call();
-              Navigator.of(dialogContext).pop();
-            },
-            child: Text(t(dialogContext, 'delete')),
-          ),
-        ],
-      ),
+  Future<void> _askToDelete() async {
+    // This dialog is gone when the question is answered.
+    final onDelete = widget.onDelete;
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'delete_person'),
+      content: Text(t(context, 'confirm_delete_person')),
+      action: t(context, 'delete'),
+      style: ConfirmStyle.delete,
     );
+    if (confirmed == true) onDelete?.call();
   }
 }

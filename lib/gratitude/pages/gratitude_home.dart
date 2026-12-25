@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../shared/localizations.dart';
-import '../../shared/widgets/app_bar_actions.dart';
+import '../../shared/widgets/tool_page.dart';
 import '../../shared/models/app_entry.dart';
 import 'gratitude_today_tab.dart';
 import 'gratitude_list_tab.dart';
@@ -42,34 +42,21 @@ class _GratitudeHomeState extends State<GratitudeHome>
   @override
   Widget build(BuildContext context) {
     final today = widget.now();
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t(context, 'gratitude_title'),
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: appBarActions(
-          context,
-          appId: AvailableApps.gratitude,
-          onDataManagementClosed: () => setState(() {}),
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: t(context, 'gratitude_today_tab')),
-            Tab(text: t(context, 'gratitude_view_tab')),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            GratitudeTodayTab(today: today),
-            GratitudeListTab(today: today),
-          ],
-        ),
+    return ToolPage(
+      title: t(context, 'gratitude_title'),
+      appId: AvailableApps.gratitude,
+      onDataManagementClosed: () => setState(() {}),
+      tabController: _tabController,
+      tabs: [
+        t(context, 'gratitude_today_tab'),
+        t(context, 'gratitude_view_tab'),
+      ],
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          GratitudeTodayTab(today: today),
+          GratitudeListTab(today: today),
+        ],
       ),
     );
   }

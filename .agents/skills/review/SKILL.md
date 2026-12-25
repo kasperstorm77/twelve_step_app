@@ -37,4 +37,4 @@ A mistake here cannot be taken back: an unreadable box is deleted at start-up.
 15. Every text is a key in both `en` and `da`, with the same placeholders, and the Danish is Danish. It is often longer: look at buttons, chips and titles.
 16. Dates go through `date_formats.dart`, a `TableCalendar` has a `locale`.
 17. The app's name and "Just for Today" are untranslated on the screens; the stores use "12 Steps App" and "12 Trins App" and nothing else, and the fellowship is not named, in documents either.
-18. A new screen has the four app bar actions, a help case and `SafeArea(top: false, …)`.
+18. A new screen is built from the shared components on a `ToolPage` [ADR-0012], and has the four app bar actions, a help case and `SafeArea(top: false, …)`.

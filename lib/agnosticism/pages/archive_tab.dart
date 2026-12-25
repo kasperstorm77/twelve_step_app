@@ -4,6 +4,13 @@ import '../models/barrier_power_pair.dart';
 import '../services/agnosticism_service.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/date_formats.dart';
+import '../../shared/widgets/app_dialogs.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/labelled_text.dart';
+import '../../shared/widgets/row_buttons.dart';
+import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/notice.dart';
+import '../../shared/utils/app_theme.dart';
 
 class ArchiveTab extends StatefulWidget {
   const ArchiveTab({super.key, this.onSwipeToBack});
@@ -25,8 +32,9 @@ class _ArchiveTabState extends State<ArchiveTab> {
   ) async {
     final restored = await _service.restorePair(box, pair.id);
     if (!restored || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(t(context, 'agnosticism_pair_restored'))),
+    showNotice(
+      ScaffoldMessenger.of(context),
+      (context) => t(context, 'agnosticism_pair_restored'),
     );
   }
 
@@ -35,32 +43,20 @@ class _ArchiveTabState extends State<ArchiveTab> {
     Box<BarrierPowerPair> box,
     BarrierPowerPair pair,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t(context, 'agnosticism_delete_title')),
-        content: Text(t(context, 'agnosticism_delete_confirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(t(context, 'cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            child: Text(t(context, 'delete')),
-          ),
-        ],
-      ),
+    final confirmed = await askToConfirm(
+      context,
+      title: t(context, 'agnosticism_delete_title'),
+      content: Text(t(context, 'agnosticism_delete_confirm')),
+      action: t(context, 'delete'),
+      style: ConfirmStyle.delete,
     );
 
     if (confirmed == true) {
       await _service.deletePair(box, pair.id);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t(context, 'agnosticism_pair_deleted'))),
+      showNotice(
+        ScaffoldMessenger.of(context),
+        (context) => t(context, 'agnosticism_pair_deleted'),
       );
     }
   }
@@ -89,34 +85,14 @@ class _ArchiveTabState extends State<ArchiveTab> {
           final canRestore = _service.canAddPair(box);
 
           if (archivedPairs.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.archive_outlined,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    t(context, 'agnosticism_empty_archive'),
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
-                  ),
-                ],
-              ),
+            return EmptyState(
+              icon: Icons.archive_outlined,
+              text: t(context, 'agnosticism_empty_archive'),
             );
           }
 
           return ListView.builder(
-            padding: EdgeInsets.fromLTRB(
-              12,
-              8,
-              12,
-              MediaQuery.of(context).padding.bottom + 16,
-            ),
+            padding: pagePadding(context),
             itemCount: archivedPairs.length,
             itemBuilder: (context, index) {
               final pair = archivedPairs[index];
@@ -142,101 +118,58 @@ class _ArchiveTabState extends State<ArchiveTab> {
         ? formatLongDate(context, archivedLocal)
         : '';
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Archived date
-            Text(
-              '${t(context, 'agnosticism_archived_on')}: $archivedDate',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colorScheme.outline),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Archived date
+          Text(
+            '${t(context, 'agnosticism_archived_on')}: $archivedDate',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 12),
 
-            // Barrier section
-            Text(
-              t(context, 'agnosticism_barrier'),
-              style: TextStyle(
-                color: colorScheme.error,
-                fontWeight: FontWeight.w600,
-              ),
+          LabelledText(
+            label: t(context, 'agnosticism_barrier'),
+            text: pair.barrier,
+            color: colorScheme.error,
+          ),
+          const SizedBox(height: 4),
+          // Pairs from before the field existed have no fear.
+          if (pair.connectedFear.trim().isNotEmpty) ...[
+            LabelledText(
+              label: t(context, 'agnosticism_fear'),
+              text: pair.connectedFear,
+              color: colorScheme.tertiary,
             ),
-            Text(pair.barrier, style: Theme.of(context).textTheme.bodyMedium),
-
-            // Connected fear, when the pair records one.
-            if (pair.connectedFear.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t(context, 'agnosticism_fear'),
-                      style: TextStyle(
-                        color: colorScheme.tertiary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      pair.connectedFear,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Power section
-                  Text(
-                    t(context, 'agnosticism_power'),
-                    style: TextStyle(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    pair.power,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Action buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                // Restore button
-                TextButton.icon(
-                  onPressed: canRestore
-                      ? () => _restorePair(context, box, pair)
-                      : null,
-                  icon: const Icon(Icons.restore),
-                  label: Text(t(context, 'agnosticism_restore')),
-                ),
-                const SizedBox(width: 8),
-                // Delete button
-                IconButton(
-                  onPressed: () => _deletePair(context, box, pair),
-                  icon: const Icon(Icons.delete_forever),
-                  color: colorScheme.error,
-                  tooltip: t(context, 'delete'),
-                ),
-              ],
-            ),
+            const SizedBox(height: 4),
           ],
-        ),
+          LabelledText(
+            label: t(context, 'agnosticism_power'),
+            text: pair.power,
+          ),
+
+          const SizedBox(height: 16),
+
+          // Action buttons
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              // Restore button
+              TextButton.icon(
+                onPressed: canRestore
+                    ? () => _restorePair(context, box, pair)
+                    : null,
+                icon: const Icon(Icons.restore),
+                label: Text(t(context, 'agnosticism_restore')),
+              ),
+              const SizedBox(width: 8),
+              DeleteButton(onPressed: () => _deletePair(context, box, pair)),
+            ],
+          ),
+        ],
       ),
     );
   }

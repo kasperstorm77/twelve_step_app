@@ -22,7 +22,7 @@ One `Person` per amend, in one of three willingness columns, Yes, No or Maybe, w
 
 ### 1.3 Morning Ritual (`lib/morning_ritual/`)
 
-An ordered list of ritual items: *timer* (a countdown that rings at the end) and *prayer* (a text to read). The Today tab runs them one by one and records each as completed or skipped; the finished day becomes one `MorningRitualEntry`. History and a week/month calendar show past days.
+An ordered list of ritual items: *timer* (a countdown that rings at the end) and *prayer* (a text to read). The Today tab runs them one by one and records each as completed or skipped; the finished day becomes one `MorningRitualEntry`. History and a week/month calendar show past days. A prayer reads from the left; line breaks that came along from a pasted column are left out on the screen, and the stored text stays as it was written.
 
 - **Timer.** The time left is read from the clock, so it is right after the app was away; and the phone rings for one that ends while the app is away: when the app is hidden, [`timer_alarm.dart`](../lib/morning_ritual/services/timer_alarm.dart) leaves the end with it, for a receiver of our own on Android and as a one-time notification on iOS, and the app takes it back when it is opened [ADR-0011]. What the phone could not ring, the app rings then. Stop puts back the full time, Pause keeps it. The timer goes on behind History and Settings. The screen is kept awake only while a timer counts. The end plays the sound named by `soundId` (default, notification, alarm, ringtone), chosen in [`alarm_sound.dart`](../lib/morning_ritual/services/alarm_sound.dart), and vibrates three times, each only if the item allows it. The sound ends after half a minute at the latest. Desktop plays the system alert, and the item editor says so.
 - **Draft.** A ritual in progress is kept in the `settings` box on this device only. It survives leaving the page and a restart on the same day. Steps are known by item id, so items can be moved or deleted during a ritual.
@@ -63,6 +63,30 @@ The app has one name, **12 Steps App**, in [`appDisplayName`](../lib/shared/app_
 **System bars.** `appBarTheme.systemOverlayStyle` is [`appSystemOverlayStyle`](../lib/shared/utils/system_ui.dart), whose three bar colours are null: Flutter calls an API that Android 15 deprecates for each colour that is set, and Material sets one when the theme does not. Android 15 draws edge to edge, so every `Scaffold` body has `SafeArea(top: false, …)`.
 
 **Material.** Widgets come from the `material_ui` package. `flutter_modular` still builds the home page as a route of Flutter's own Material library, so [`appPageTransitions`](../lib/shared/utils/page_transitions.dart) says how it moves when a page opens over it.
+
+**Components.** What looks or works alike is one widget, used by every tool [ADR-0012]:
+
+| File in `lib/shared/widgets/` | What it is for |
+| --- | --- |
+| [`tool_page.dart`](../lib/shared/widgets/tool_page.dart) | the frame of a tool's home page: title, four actions, tabs, safe area |
+| [`reading_text.dart`](../lib/shared/widgets/reading_text.dart) | a prayer or a reading, in full or as a note |
+| [`empty_state.dart`](../lib/shared/widgets/empty_state.dart) | a page or list with nothing in it |
+| [`app_dialogs.dart`](../lib/shared/widgets/app_dialogs.dart) | a question with two answers, a message, and the window that changes one thing |
+| [`app_card.dart`](../lib/shared/widgets/app_card.dart) | the frame around one thing on a page |
+| [`app_fields.dart`](../lib/shared/widgets/app_fields.dart) | a field to write in, a list to choose from, a switch |
+| [`toggle_box.dart`](../lib/shared/widgets/toggle_box.dart) | a row of boxes that are on or off |
+| [`notice.dart`](../lib/shared/widgets/notice.dart) | the short message at the bottom of the screen |
+| [`status_box.dart`](../lib/shared/widgets/status_box.dart) | a note on the page, such as the state of the backup |
+| [`labelled_text.dart`](../lib/shared/widgets/labelled_text.dart) | the title of a section, and a small heading, alone or above a value |
+| [`fitted_text.dart`](../lib/shared/widgets/fitted_text.dart) | a text that gets smaller instead of being cut or broken within a word |
+| [`row_buttons.dart`](../lib/shared/widgets/row_buttons.dart) | the pencil, the bin and the drag handle on a card |
+| [`badges.dart`](../lib/shared/widgets/badges.dart) | the date on a history card, and a count |
+| [`day_header.dart`](../lib/shared/widgets/day_header.dart) | the day a page is about, on top of it |
+| [`day_card.dart`](../lib/shared/widgets/day_card.dart) | a day in the history of both rituals |
+| [`show_more_link.dart`](../lib/shared/widgets/show_more_link.dart) | opens and closes the rest of a card |
+| [`day_calendar.dart`](../lib/shared/widgets/day_calendar.dart) | the calendar of both rituals |
+
+The colours for good, warning and bad, the edge of a page and the room below its last card are in [`app_theme.dart`](../lib/shared/utils/app_theme.dart).
 
 ## 2. Storage
 
@@ -252,7 +276,7 @@ No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, 
 ## 9. Adding a tool
 
 1. An id in `AvailableApps` and its `getAll()`, and a case in `AppRouter`.
-2. `lib/<area>/` with models, services, pages, an `AGENTS.md` and its `CLAUDE.md` relay.
+2. `lib/<area>/` with models, services, pages built from the shared components on a `ToolPage`, an `AGENTS.md` and its `CLAUDE.md` relay.
 3. Type ids from the next free one, the adapters and the box in `main.dart` with the recovery fallback, and the box in `test/support/hive_test_harness.dart`.
 4. A new key in `SyncPayloadBuilder`, and in `BackupRestoreService` the import plus the box in `_sectionBoxNames` and `_journalFor`.
 5. Every change through the service to `scheduleUploadFromBox`.
@@ -273,5 +297,6 @@ No server and no Firebase, no Drive scope beyond `drive.appdata`, no web build, 
 | [ADR-0009](decisions/ADR-0009-one-name-and-no-fellowship.md) | One app name, a Danish one in the stores, and the fellowship is never named |
 | [ADR-0010](decisions/ADR-0010-play-production-is-a-promotion.md) | Play production is a promotion of an uploaded build |
 | [ADR-0011](decisions/ADR-0011-ritual-timer-on-a-locked-phone.md) | The phone rings the ritual timer when the app is away |
+| [ADR-0012](decisions/ADR-0012-one-component-per-kind.md) | One component per kind, used by every screen |
 
 Smaller decisions of the owner are in [owner-orders.md](decisions/owner-orders.md).

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../localizations.dart';
+import 'notice.dart';
 
 /// Opens the privacy policy in the browser. The page itself has both
 /// languages. Google Play asks for this link inside the app.
@@ -23,7 +24,7 @@ class PrivacyPolicyLink extends StatelessWidget {
       // No browser: the person gets the address instead.
     }
     if (!opened && messenger.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text('$failed: $address')));
+      showNotice(messenger, (_) => '$failed: $address');
     }
   }
 
