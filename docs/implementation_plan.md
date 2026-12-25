@@ -11,7 +11,7 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | [store-pictures-sign-in](#store-pictures-sign-in) | The picture version can reach a real Drive | iOS, tools | hard | cause proven |
 | **Need to have** | | | | |
 | [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 at Apple's review | iOS | standard | open |
-| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | cause proven |
+| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
 | **Nice to have** | | | | |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
@@ -63,15 +63,15 @@ None.
 ### app-store-language
 
 - [ ] **The App Store says the app is only in English** (iOS, routine)
-  - **What:** the page lists "Languages: English", also for 2.4.0, whose `Info.plist` names Danish.
+  - **What:** the page lists "Languages: English", also for 2.4.0 and for 2.4.1, which waits at Apple.
   - **Why:** the Danish text on the same page promises Danish and English, and a Dane may pass the app by.
-  - **Root cause:** Apple reads only `en` from builds 119 and 120 (`locales` of the build bundle in its API). Both name `en` and `da` in `CFBundleLocalizations`, but the only language folder in the app is `Base.lproj`. Answers on Apple's developer forum say that the page goes by these folders.
+  - **Root cause:** Apple lists the languages that have a folder in the app. `CFBundleLocalizations` in `Info.plist` did not count, and the app had only `Base.lproj`.
   - **Done when:**
-    - [ ] the built app holds `en.lproj` and `da.lproj`, and a test holds them against the app's languages
-    - [ ] Apple reads `en` and `da` from a build in TestFlight
+    - [x] the built app holds `en.lproj` and `da.lproj`, and a test holds them against the app's languages
+    - [x] Apple reads `en` and `da` from a build in TestFlight
     - [ ] the live page lists both languages
-  - **State:** cause proven; that the folders are enough is not tried yet.
-  - **Next:** for the version after 2.4.1, add an `InfoPlist.strings` with one text in each language to the Xcode project, and let both folders through in `.gitignore`, which leaves out new files in `ios/Runner/`. Ask Apple for `locales` before that version is submitted.
+  - **State:** built. Apple reads both from the test build 2.4.2 (121), and only `en` from 120.
+  - **Next:** read the live page when the version after 2.4.1 is on sale. Its build number is 122 or higher, since Apple has 121.
 
 ## Nice to have
 
