@@ -20,6 +20,8 @@ Future<void> main(List<String> args) async {
   final settings = await Hive.openBox<dynamic>('settings');
   await settings.put('selected_app_id', appId);
   await settings.put('language', locale);
+  // Demo data stays on the device
+  await settings.put('syncEnabled', false);
 
   if (appId == 'morning_ritual') {
     final now = DateTime.now();

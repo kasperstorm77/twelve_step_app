@@ -484,6 +484,13 @@ Future<void> main(List<String> args) async {
     );
   }
 
+  // ---- Settings -----------------------------------------------------------
+  // Unset, sync turns itself on beside a sign-in that the phone remembers.
+  final settings = await Hive.openBox<dynamic>('settings');
+  await settings.clear();
+  await settings.put('language', pick('en', 'da'));
+  await settings.put('syncEnabled', false);
+
   await Hive.close();
   stdout.writeln('Seeded demo boxes into $out');
   for (final f in Directory(out).listSync()) {

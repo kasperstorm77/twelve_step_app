@@ -35,6 +35,9 @@
 
 ## Done, newest first
 
+2026-12-25 | store-reach | Google Play has the new short and full descriptions in both languages, read back; the USA and Canada are turned on at Apple, which offered the app everywhere else | -
+2026-12-25 | store-pictures-sign-in | The picture version gets no answer from Google sign-in, and its demo data has sync off; a round on an iPhone 17 left no account in the settings | -
+2026-12-25 | old-store-notes | The live pages, the pictures and the app name no fellowship. Two old promotional texts at Apple did and are changed; the notes of 2.0.3 do too, and Apple refuses a change to them | -
 2026-12-25 | policy-alarm-permission | The privacy policy names "Alarms & reminders" in both languages, read on the live page, before a version that asks for it is released | -
 2026-12-25 | app-store-2-4-0 | 2.4.0 (119) is on sale in the App Store since 2026-12-24, read from Apple and on the live page | b344c22
 2026-12-25 | store-pages | Both stores show the names, one description, seven pictures per language and device, and the new policy address; read on the live pages in both languages | -

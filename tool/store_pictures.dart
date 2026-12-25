@@ -57,22 +57,27 @@ void _tapSecondTab() {
     );
 }
 
-/// Answers every call to the notification plugin with "done" and passes none on,
-/// so no question covers the pictures and no demo reminder is set.
 class _QuietBinding extends WidgetsFlutterBinding {
   @override
   BinaryMessenger createBinaryMessenger() =>
-      _QuietMessenger(super.createBinaryMessenger());
+      QuietMessenger(super.createBinaryMessenger());
 }
 
-class _QuietMessenger implements BinaryMessenger {
-  _QuietMessenger(this._inner);
+/// Answers every call to the notification plugin with "done" and passes none on,
+/// so no question covers the pictures and no demo reminder is set. A call to
+/// Google sign-in gets no answer, which the plugin takes as a failure: a phone
+/// keeps the sign-in of an app that was removed, and demo data must never get
+/// beside someone's backup.
+class QuietMessenger implements BinaryMessenger {
+  QuietMessenger(this._inner);
 
   final BinaryMessenger _inner;
 
   @override
   Future<ByteData?>? send(String channel, ByteData? message) =>
-      channel == 'dexterous.com/flutter/local_notifications'
+      channel.contains('google_sign_in')
+      ? Future.value()
+      : channel == 'dexterous.com/flutter/local_notifications'
       ? Future.value(const StandardMethodCodec().encodeSuccessEnvelope(null))
       : _inner.send(channel, message);
 

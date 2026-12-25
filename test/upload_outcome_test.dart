@@ -43,7 +43,23 @@ void main() {
     ];
   }
 
-  /// Longer than an upload or a local backup waits for more changes.
+  /// The first local backup. The app begins it after a second, and a busy
+  /// computer needs longer to write it, so no fixed time is enough.
+  Future<Map<String, dynamic>> firstLocalBackup() async {
+    final limit = Stopwatch()..start();
+    while (limit.elapsed < const Duration(seconds: 20)) {
+      try {
+        if (localBackups() case [final first, ...]) return first;
+      } on FormatException {
+        // It is being written.
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    fail('no local backup within 20 seconds');
+  }
+
+  /// Longer than an upload or a local backup waits for more changes. Only for
+  /// a test that nothing more comes.
   Future<void> afterTheWait() =>
       Future<void>.delayed(const Duration(milliseconds: 1400));
 
@@ -59,11 +75,18 @@ void main() {
   });
 
   tearDown(() async {
-    // A local backup that still waits would read closed boxes.
-    LocalBackupService.instance.cancelPendingBackup();
+    // Also after a test that failed halfway, nothing runs on into the next.
     service.driveForTesting = null;
-    await closeAllBoxes();
-    await files.delete(recursive: true);
+    if (drive.gate case final gate? when !gate.isCompleted) gate.complete();
+    try {
+      await service.withoutUploads(() async {});
+      // A local backup that still waits would read closed boxes. This one takes
+      // its place, and is written after one that is being written.
+      await LocalBackupService.instance.createBackupNow();
+    } finally {
+      await closeAllBoxes();
+      await files.delete(recursive: true);
+    }
   });
 
   test(
@@ -180,9 +203,10 @@ void main() {
       test(name, () async {
         service.driveForTesting = null;
         await change();
+        final backup = await firstLocalBackup();
+        expect((backup['appSettings'] as Map)[key], value);
         await afterTheWait();
-        expect(localBackups(), hasLength(1));
-        expect((localBackups().single['appSettings'] as Map)[key], value);
+        expect(localBackups(), hasLength(1), reason: 'one for one change');
       });
     }
   });

@@ -6,6 +6,7 @@ The owner's product, release and repository decisions that no document, decision
 
 - The app is in English and Danish only. (before 2026-08)
 - Both stores have the same description, tools and pictures in the same order, where their rules allow. (2026-12-23)
+- The app is offered in every country in both stores, the USA and Canada too. (2026-12-25)
 - The privacy policy is the web page at storm-ish.dk. (2026-12-23)
 - On Google Play the developer account is a trader, and that status does not apply to this app. (2026-12-23)
 

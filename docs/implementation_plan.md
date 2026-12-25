@@ -6,12 +6,10 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
-| **Bugs** | | | | |
-| [backup-test-fixed-wait](#backup-test-fixed-wait) | A backup test fails when the computer is busy | tests | routine | open |
-| [store-pictures-sign-in](#store-pictures-sign-in) | The picture version can reach a real Drive | iOS, tools | hard | cause proven |
 | **Need to have** | | | | |
 | [app-store-2-4-1](#app-store-2-4-1) | 2.4.1 at Apple's review | iOS | standard | open |
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
+| [app-store-search-words](#app-store-search-words) | New search words for the App Store | iOS | routine | written |
 | **Nice to have** | | | | |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
@@ -19,32 +17,6 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 ## Questions for the owner
 
 None.
-
-## Bugs
-
-### backup-test-fixed-wait
-
-- [ ] **A backup test fails when the computer is busy** (tests, routine)
-  - **What:** `afterTheWait` in `test/upload_outcome_test.dart` waits 1.4 s for a local backup that the app begins after 1 s. On a loaded computer the file was not there yet, and the test that followed failed on the boxes the first had left open.
-  - **Why:** a red run that says nothing about the app costs a search each time.
-  - **Done when:**
-    - [ ] the two tests in "a preference is backed up when it is saved, signed out too" wait for the file, with a limit, and not for a fixed time
-    - [ ] a test that fails there leaves no open boxes to the next
-    - [ ] the file is green with several test runs beside it
-  - **State:** open. Seen on 2026-12-25 with three test runs at once.
-  - **Next:** ask for the backup file again and again until it is there or a limit is reached. The third use, in "Clear all sends no empty backup after itself", proves that nothing more comes and keeps its wait.
-
-### store-pictures-sign-in
-
-- [ ] **The picture version can reach a real Drive** (iOS, tools, hard)
-  - **What:** a build of `tool/store_pictures.dart`, which makes the store pictures from demo data, signs in to Google by itself on an iPhone where the app was signed in before. It then stands beside that person's backup with sync on.
-  - **Why:** "Newer Data Available" stopped it on 2026-12-25 and nothing was uploaded. With no newer backup in Drive, nothing would stop a later upload of demo data.
-  - **Root cause:** the iPhone keeps the sign-in when the app is removed, `_QuietMessenger` silences the reminders only, and `tool/set_demo_settings.dart` leaves sync as it is by default.
-  - **Done when:**
-    - [ ] the picture version cannot reach a Google account
-    - [ ] its settings show no account after a round on a phone that has a sign-in left
-  - **State:** cause proven on an iPhone 17. A temporary build with the change below stayed signed out.
-  - **Next:** let `_QuietMessenger` give no answer (`Future.value()`) on each channel with `google_sign_in` in its name, and set `syncEnabled` to false in `tool/set_demo_settings.dart`. Do it before the next store pictures.
 
 ## Need to have
 
@@ -72,6 +44,18 @@ None.
     - [ ] the live page lists both languages
   - **State:** built. Apple reads both from the test build 2.4.2 (121), and only `en` from 120.
   - **Next:** read the live page when the version after 2.4.1 is on sale. Its build number is 122 or higher, since Apple has 121.
+
+### app-store-search-words
+
+- [ ] **New search words for the App Store** (iOS, routine)
+  - **What:** the subtitle, keywords and description in [the store texts](play_store-retain/PLAY_STORE_DESCRIPTIONS.md) are new in both languages. Apple takes them only with a version in preparation, and 2.4.1 is in review.
+  - **Why:** "step work", "trinarbejde", "fourth step inventory" and "sponsor" do not find the app in Apple's search, and it comes 55th in Great Britain for "12 step".
+  - **Done when:**
+    - [ ] `publish-appstore-listing.sh` says `differs: 0` for the version after 2.4.1
+    - [ ] the live pages show the new subtitle in both languages
+    - [ ] the App Store pages in the USA and Canada open; both were turned on on 2026-12-25 and Apple was still working on it
+  - **State:** written, not sent.
+  - **Next:** run `publish-appstore-listing.sh --yes` once the version after 2.4.1 exists; the release does it anyway.
 
 ## Nice to have
 
