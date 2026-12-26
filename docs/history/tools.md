@@ -13,6 +13,7 @@
 
 #### Forms
 - DO: hand a draft over in `deactivate`. After a restore the new page's `initState` runs before the old page's `dispose`, and the text was lost.
+- DO: hand over `null` there when nothing is unsaved. A page that another one covers is also deactivated, then put back; its old copy came up again after the text was saved.
 - DO: remember an entry by its id. Hive's own numbers go to other entries in a restore, and an edit was saved over the wrong one.
 - DO NOT: take an entry that is missing from its box for deleted. A restore empties the box for a moment, and the unsaved change went with it.
 - DO: let a dialog or a page on top of a tool find its record by its id when it saves. It stays open over a restore, and an "I Am" was written over another one.
@@ -25,6 +26,7 @@
 
 ## Done, newest first
 
+2026-12-26 | finished-text-came-back | Text that was saved or cancelled no longer stands in the form again after a restore or another tool; in the 4th Step, Evening Ritual and Gratitude. Found in the round of 2.4.3 on the iPhone | -
 2026-12-24 | skipped-hour-reminder | A reminder in the hour the clock skips has its own hour again the day after; `flutter_local_notifications` 22.3.3 corrects it. Its own rule, run on 2027-03-28: 18.0.1 stays at 03:30, 22.3.3 goes back to 02:30. On the Samsung a reminder set in 2.4.1 rang after the update, before the app was opened; on the iPhone one rang on time | -
 2026-12-23 | evening-test-flake | The tests of the Evening Ritual and of both calendars hold on a busy machine: a step draws the page on the real clock, waits for its writes, and lets a message that ended run its last callback | -
 2026-12-23 | evening-past-midnight | An Evening Ritual entry stays open over midnight and is saved on the day it was begun; then the page moves to today | -

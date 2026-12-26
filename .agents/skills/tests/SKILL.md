@@ -29,7 +29,7 @@ Every one ends with exit 0. When a test fails only sometimes, find the cause; ne
 | Data Management: sign-in, restore, lists | `data_management` |
 | "Clear All Data", reminders after a restore | `clear_all`, `restore_reminders` |
 | When a reminder rings, its channel, time zones | `reminder_schedule` |
-| Text that is not saved when a restore or a switch comes | `restore_while_editing` |
+| Text that is not saved when a restore or a switch comes, and text that is finished | `restore_while_editing`, `draft_after_restore` |
 | 4th Step form, drafts, CSV | `fourth_step_form` |
 | 8th Step board and dialog | `eighth_step_board` |
 | Gratitude form, drafts, new day | `gratitude_form` |

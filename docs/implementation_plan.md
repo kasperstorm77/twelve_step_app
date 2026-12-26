@@ -23,7 +23,7 @@ None.
 ### release-2-4-3
 
 - [ ] **2.4.3 in both stores** (Android, iOS, standard)
-  - **What:** all of 2.4.2, and the app's right name in the iPhone's question at Google sign-in. It said "twelvestepsapp", from `CFBundleName` in `ios/Runner/Info.plist`.
+  - **What:** all of 2.4.2, and the app's right name in the iPhone's question at Google sign-in. It said "twelvestepsapp", from `CFBundleName` in `ios/Runner/Info.plist`. Finished text no longer comes back in a form.
   - **Why:** customers on Android have 2.4.2; those on iPhone and iPad have 2.4.0, with prayers in the middle of the page and a timer that is silent on a locked phone. At Apple 2.4.3 takes the place of 2.4.2, on the owner's order of 2026-12-26.
   - **Done when:**
     - [x] notes, store texts and privacy policy are read against the app

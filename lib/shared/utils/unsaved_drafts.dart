@@ -14,8 +14,16 @@ class UnsavedDrafts {
   /// because of "Clear all" does not bring its text back.
   static int get generation => _generation;
 
-  static void keep(String tool, Object draft, {required int generation}) {
-    if (generation == _generation) _drafts[tool] = draft;
+  /// Hands over the [draft] of [tool], or null when nothing is unsaved. A page
+  /// under another one is taken out for a moment and put back: what it handed
+  /// over then is forgotten here once it is saved.
+  static void keep(String tool, Object? draft, {required int generation}) {
+    if (generation != _generation) return;
+    if (draft == null) {
+      _drafts.remove(tool);
+    } else {
+      _drafts[tool] = draft;
+    }
   }
 
   /// The draft of [tool], which is then forgotten here.

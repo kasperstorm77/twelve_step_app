@@ -14,6 +14,7 @@ line must match `pubspec.yaml`.
 - Cards, fields and buttons look the same in every tool, and texts are easier
   to read, also in large size.
 - If the box for Google Drive is not ticked at sign-in, the app tells you.
+- Text you have saved no longer shows up in the form again.
 - On iPhone, the question at Google sign-in shows the app's right name.
 </en-GB>
 <da-DK>
@@ -23,6 +24,7 @@ line must match `pubspec.yaml`.
 - Kort, felter og knapper ser ens ud i alle værktøjer, og teksterne er lettere
   at læse, også i stor skrift.
 - Mangler fluebenet for Google Drive, når du logger ind, siger appen det.
+- Tekst, du har gemt, dukker ikke op igen i felterne.
 - På iPhone viser spørgsmålet ved login med Google appens rigtige navn.
 </da-DK>
 

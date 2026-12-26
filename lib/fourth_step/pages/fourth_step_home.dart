@@ -119,13 +119,11 @@ class _ModularInventoryHomeState extends State<ModularInventoryHome>
   /// before this one is disposed.
   @override
   void deactivate() {
-    if (_hasUnsavedText) {
-      UnsavedDrafts.keep(
-        AvailableApps.fourthStepInventory,
-        _current,
-        generation: _draftGeneration,
-      );
-    }
+    UnsavedDrafts.keep(
+      AvailableApps.fourthStepInventory,
+      _hasUnsavedText ? _current : null,
+      generation: _draftGeneration,
+    );
     super.deactivate();
   }
 

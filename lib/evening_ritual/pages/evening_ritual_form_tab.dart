@@ -116,13 +116,11 @@ class _EveningRitualFormTabState extends State<EveningRitualFormTab>
   @override
   void deactivate() {
     final unsaved = [..._drafts.where((draft) => draft.isUnsaved)];
-    if (unsaved.isNotEmpty) {
-      UnsavedDrafts.keep(
-        AvailableApps.eveningRitual,
-        unsaved,
-        generation: _draftGeneration,
-      );
-    }
+    UnsavedDrafts.keep(
+      AvailableApps.eveningRitual,
+      unsaved.isEmpty ? null : unsaved,
+      generation: _draftGeneration,
+    );
     super.deactivate();
   }
 

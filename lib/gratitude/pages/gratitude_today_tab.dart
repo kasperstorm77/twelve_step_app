@@ -80,18 +80,16 @@ class _GratitudeTodayTabState extends State<GratitudeTodayTab>
   /// before this one is disposed.
   @override
   void deactivate() {
-    if (_isChanged) {
-      final _Draft draft = (
-        createdAt: _editingEntry?.createdAt,
-        towards: _towardsController.text,
-        gratefulFor: _forController.text,
-      );
-      UnsavedDrafts.keep(
-        AvailableApps.gratitude,
-        draft,
-        generation: _draftGeneration,
-      );
-    }
+    final _Draft draft = (
+      createdAt: _editingEntry?.createdAt,
+      towards: _towardsController.text,
+      gratefulFor: _forController.text,
+    );
+    UnsavedDrafts.keep(
+      AvailableApps.gratitude,
+      _isChanged ? draft : null,
+      generation: _draftGeneration,
+    );
     super.deactivate();
   }
 
