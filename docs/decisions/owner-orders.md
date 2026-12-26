@@ -13,6 +13,7 @@ The owner's product, release and repository decisions that no document, decision
 ## Releases
 
 - The latest version is always released when development is done; no release waits for an order of its own. (2026-12-26)
+- Everything is done before a release: the round on both phones with Google sign-in, new store pictures, and all that the plan says is needed. (2026-12-26)
 - A release goes to production: Google Play and the App Store for iPhone and iPad. The closed Play track and TestFlight are steps on the way, not releases of their own. (2026-12-23)
 - A release goes to Google Play and Apple together. A test build may go to one of them alone. (2026-12-25)
 - macOS and Windows are not released yet. (2026-12-23)

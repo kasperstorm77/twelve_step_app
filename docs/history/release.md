@@ -17,11 +17,18 @@
 - DO: write the store page's notes with `set-appstore-release-notes.sh`. The TestFlight upload does not, and the Danish page once showed English notes.
 - DO: write only to a version in preparation or sent back. A script that called everything but the live one open would have changed one in review.
 - DO: read what Apple found in a build before you call a change of it done. `CFBundleLocalizations` named Danish, a test held it, and the page still listed only English.
-
 - DO: take a waiting version back only when the build of the next one is `VALID`: cancel its review submission, then give the same version record the new number. The place in the line is lost.
+
+#### Pictures
+- DO: send pictures without transparency. A picture that Flutter saves has it, also when nothing shows through.
+- DO: empty an App Store picture set before the new ones go in. It takes ten, and seven old and seven new are fourteen.
+
+#### Phones
+- DO: read an iPhone's messages without bringing the app forward. The app takes the timer's message back when it opens, and the test runner opened it: two rounds looked like a silent timer.
 
 #### Reporting
 - DO: compare the code on `main` with what the stores deliver before you say that nothing is left. The prayer fix was called done while Google Play still gave out 2.4.1 without it.
+- DO NOT: send a release and name what was not tested or not renewed as left. 2.4.2 went to Apple without a sign-in test and with old pictures, and had to be taken back the same hour.
 
 #### Scripts
 - DO: treat a failed read-back as unknown. An empty answer passed the check that testers get the new build.
@@ -40,7 +47,9 @@
 
 ## Done, newest first
 
-2026-12-26 | release-2-4-2 | 2.4.2+122: the closed track and Play production have it, Apple has it for review in place of 2.4.1. The release build on the Samsung: a timer rang with the screen off, a reminder came, a pasted prayer filled its lines, a local backup came back. Google sign-in was not tried again; its code is as on 2026-12-24 | b833bb8
+2026-12-26 | release-flow | The release flow follows Meloa's: a gate that names what holds a release (`release-preflight.sh`), all checks in one run that marks the commit (`release-checks.sh`), a fixed round on both phones, and pictures drawn by a test | -
+2026-12-26 | store-pictures-new-look | All 42 store pictures are new and drawn by `test/store_pictures_test.dart`; Google Play and Apple hold the same files, compared by checksum | -
+2026-12-26 | release-2-4-2 | 2.4.2+122: Google Play shows it, and Apple has it for review in place of 2.4.1. The release build on the Samsung and the iPhone: Google sign-in, Fetch, a reminder and a timer with the app away; on the Samsung also upload, deletion and restore, a local backup, and a pasted prayer that fills its lines | b833bb8
 2026-12-25 | store-reach | Google Play has the new short and full descriptions in both languages, read back; the USA and Canada are turned on at Apple, which offered the app everywhere else | -
 2026-12-25 | store-pictures-sign-in | The picture version gets no answer from Google sign-in, and its demo data has sync off; a round on an iPhone 17 left no account in the settings | -
 2026-12-25 | old-store-notes | The live pages, the pictures and the app name no fellowship. Two old promotional texts at Apple did and are changed; the notes of 2.0.3 do too, and Apple refuses a change to them | -

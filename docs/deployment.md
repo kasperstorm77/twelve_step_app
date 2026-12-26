@@ -70,28 +70,26 @@ The name is "12 Steps App" in English and "12 Trins App" in Danish in both store
 | Store | Script | Can change |
 | --- | --- | --- |
 | Google Play | `scripts/publish-play-listing.sh --dry-run`, then `--yes` | at any time; `--pictures <folder>` replaces the pictures and `--remove <language>/<type>` empties a set |
-| App Store | `scripts/publish-appstore-listing.sh`, then `--yes` | the promotional text at any time; name, subtitle, policy address, description and keywords only on a version that is being prepared |
+| App Store | `scripts/publish-appstore-listing.sh`, then `--yes` | the promotional text at any time; name, subtitle, policy address, description, keywords and, with `--pictures <folder>`, the pictures only on a version that is being prepared |
 
-By hand: the pictures in App Store Connect, and the policy address of Google Play in Play Console, App content. `scripts/appstore-status.sh` shows what a submission would contain, and `scripts/submit-appstore-version.sh` sends it to Apple.
+By hand: the policy address of Google Play in Play Console, App content. `scripts/appstore-status.sh` shows what a submission would contain, and `scripts/submit-appstore-version.sh` sends it to Apple.
 
 The privacy policy is the page <https://storm-ish.dk/twelve-steps/privacy.html>, in English and Danish; Data Management links to it. A change in what the app stores or sends changes that page too.
 
 ## Store pictures
 
-Seven per language, one per tool, in the order of the bullets in the store text, and the same in both stores. They come from demo data on a connected iPhone and iPad, so no one's own notes are shown. The device must not hold anyone's own data in this app, because the demo data replaces it.
+Seven per language, one per tool, in the order of the bullets in the store text, and the same in both stores: 42 files. `test/store_pictures_test.dart` draws them from the app's own pages, with the invented entries of `test/support/demo_data.dart`, so no phone is needed and no one's own notes are shown:
 
 ```bash
-dart run tool/seed_demo_data.dart /tmp/demo_hive
+STORE_PICTURES=build/store_pictures flutter test test/store_pictures_test.dart
 ```
 
-```bash
-dart run tool/seed_demo_data.dart /tmp/demo_hive_da da
-```
+| Folder in `build/store_pictures` | Pixels | Sent by |
+| --- | --- | --- |
+| `play/<en-GB or da-DK>/phoneScreenshots` | 1206×2412 | `publish-play-listing.sh --pictures build/store_pictures/play` |
+| `app-store-iphone/<en-GB or da>` | 1290×2796 | `publish-appstore-listing.sh --pictures build/store_pictures` |
+| `app-store-ipad/<en-GB or da>` | 2752×2064 | the same |
 
-1. Build and install the picture version: `flutter build ios --release -t tool/store_pictures.dart`, then `xcrun devicectl device install app`. It opens the seven tools in order, eight seconds each, and neither asks about notifications nor sets a reminder.
-2. Copy one folder into the app's `Documents` with `xcrun devicectl device copy to --domain-type appDataContainer`, start the app, and take pictures with `xcrun devicectl device capture screenshot` for one round. Stop the app before the other language is copied in, or it stops at the start.
-3. For a ritual in progress, run `dart run tool/set_demo_settings.dart <folder> morning_ritual [da]` before copying.
-4. Remove the status bar and set the size: 1290×2796 for the App Store, 1206×2412 for Play, and 2752×2064 for the iPad on its side, whose pictures come out rotated.
-5. Empty `Documents` and install the normal build again before the app is started there, or it schedules the demo reminders.
+They show the day they are drawn, have no status bar, and no transparency, which the stores refuse. Drawing them fetches the app's font from Google, as the app does. Without `STORE_PICTURES` the test runs with all others and only checks that each page opens with its entries.
 
 The pictures are not in Git.

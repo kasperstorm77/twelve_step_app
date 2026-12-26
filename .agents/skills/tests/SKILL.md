@@ -43,6 +43,7 @@ Every one ends with exit 0. When a test fails only sometimes, find the cause; ne
 | Texts, dates, both languages | `localized_dates`, `counted_texts`, `naming_rule` |
 | Shared components, copies of them, the lines of a prayer | `shared_components` |
 | Cut, pale or broken texts and uneven cards, on every page. A new page or window goes into `test/support/all_pages.dart` | `readable_pages` |
+| The store pictures and their invented entries. `STORE_PICTURES=<folder>` also writes the files | `store_pictures` |
 | Screen edges, system bars | `edge_to_edge` |
 | Dragging rows, the calendar, page transitions | `reorder_by_drag`, `ritual_calendar`, `page_transition` |
 

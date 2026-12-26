@@ -22,6 +22,7 @@ import 'package:twelvestepsapp/morning_ritual/pages/morning_ritual_home.dart';
 import 'package:twelvestepsapp/notifications/models/app_notification.dart';
 import 'package:twelvestepsapp/notifications/pages/notifications_home.dart';
 import 'package:twelvestepsapp/shared/pages/data_management_page.dart';
+import 'package:twelvestepsapp/shared/utils/app_theme.dart';
 
 import 'hive_test_harness.dart';
 
@@ -56,7 +57,7 @@ final allPages = <Shown>[
         _shown(
           '$name-${tab + 1}${isEmpty ? '-empty' : ''}',
           page,
-          then: (tester) => _tab(tester, tab),
+          then: (tester) => openTab(tester, tab),
           isEmpty: isEmpty,
         ),
     _shown(
@@ -88,7 +89,7 @@ final allPages = <Shown>[
     'morning-item',
     () => MorningRitualHome(now: () => day),
     then: (tester) async {
-      await _tab(tester, 2);
+      await openTab(tester, 2);
       await _button(tester, Icons.edit);
     },
   ),
@@ -96,7 +97,7 @@ final allPages = <Shown>[
     'morning-timer-item',
     () => MorningRitualHome(now: () => day),
     then: (tester) async {
-      await _tab(tester, 2);
+      await openTab(tester, 2);
       await _button(tester, Icons.edit, at: 1);
     },
   ),
@@ -104,7 +105,7 @@ final allPages = <Shown>[
     'evening-delete',
     () => EveningRitualHome(now: () => day),
     then: (tester) async {
-      await _tab(tester, 1);
+      await openTab(tester, 1);
       await _button(tester, Icons.delete);
     },
   ),
@@ -122,14 +123,14 @@ final allPages = <Shown>[
           'settings',
         ).put('fourth_step_compact_view_enabled', true),
       );
-      await _tab(tester, 1);
+      await openTab(tester, 1);
     },
   ),
   _shown(
     'fourth-edit',
     () => const ModularInventoryHome(),
     then: (tester) async {
-      await _tab(tester, 1);
+      await openTab(tester, 1);
       await _button(tester, Icons.edit);
     },
   ),
@@ -206,7 +207,7 @@ Future<void> settle(WidgetTester tester, Future<void> Function() body) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
-Future<void> _tab(WidgetTester tester, int index) => settle(
+Future<void> openTab(WidgetTester tester, int index) => settle(
   tester,
   () async => tester
       .widget<TabBar>(find.byType(TabBar))
@@ -377,6 +378,16 @@ Future<void> seedAllPages() async {
     );
   }
 }
+
+/// [page] in the frame that the app gives it, with the letters of [text].
+Widget framed(Widget page, String language, TextTheme text) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  locale: Locale(language),
+  supportedLocales: const [Locale('en'), Locale('da')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: appTheme(text),
+  home: page,
+);
 
 /// Real letters. The test font draws a square for each, which no page fits.
 /// The app's own font comes from the network, so [folder] with Poppins is used

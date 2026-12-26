@@ -45,6 +45,8 @@ dev_dependencies:
   analyzer: ^6.4.1
   # Test-only: mock path_provider to assert backup directory placement.
   path_provider_platform_interface: ^2.1.0
+  # Test-only: the stores refuse a picture with transparency.
+  image: ^4.5.4
   plugin_platform_interface: ^2.1.0
 
 

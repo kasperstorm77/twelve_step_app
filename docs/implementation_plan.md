@@ -7,11 +7,11 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Need to have** | | | | |
-| [app-store-2-4-2](#app-store-2-4-2) | 2.4.2 at Apple's review | iOS | standard | open |
-| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | built |
-| [app-store-search-words](#app-store-search-words) | New search words for the App Store | iOS | routine | built |
-| [store-pictures-new-look](#store-pictures-new-look) | Store pictures with the new look | Android, iOS | routine | open |
+| [app-store-2-4-2](#app-store-2-4-2) | 2.4.2 at Apple's review | iOS | standard | waits for the store |
+| [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | waits for the store |
+| [app-store-search-words](#app-store-search-words) | New search words for the App Store | iOS | routine | waits for the store |
 | **Nice to have** | | | | |
+| [ios-sign-in-name](#ios-sign-in-name) | The iPhone's sign-in question says "twelvestepsapp" | iOS | routine | open |
 | [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
 | [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
 
@@ -27,11 +27,12 @@ None.
   - **What:** version 2.4.2, build 122, from commit `b833bb8`. It takes the place of 2.4.1, which waited at Apple and never went on sale.
   - **Why:** customers on Android have it; those on iPhone and iPad have 2.4.0, with prayers in the middle of the page and a timer that is silent on a locked phone.
   - **Done when:**
-    - [ ] the page on Google Play shows 2.4.2
-    - [x] 2.4.2 is submitted to Apple
+    - [x] the round passed on the Samsung and on the iPhone, Google sign-in included
+    - [x] seven new pictures per language are on Google Play, and for iPhone and iPad at Apple
+    - [x] the page on Google Play shows 2.4.2
     - [ ] `appstore-status.sh` says `READY_FOR_SALE` for it
-  - **State:** open. On 2026-12-26 Play production took it, with 2.4.1 still on the page, and Apple read back `WAITING_FOR_REVIEW`; it goes on sale by itself after approval.
-  - **Next:** read the state with `appstore-status.sh`. If Apple sends it back, its reason becomes a bug.
+  - **State:** waits for the store. Google Play shows it since 2026-12-26; at Apple it goes on sale by itself after approval.
+  - **Next:** read the state with `release-preflight.sh`. If Apple sends it back, its reason becomes a bug.
 
 ### app-store-language
 
@@ -43,7 +44,7 @@ None.
     - [x] the built app holds `en.lproj` and `da.lproj`, and a test holds them against the app's languages
     - [x] Apple reads `en` and `da` from a build in TestFlight
     - [ ] the live page lists both languages
-  - **State:** built. Apple reads both from the test build 2.4.2 (121), and only `en` from 120.
+  - **State:** waits for the store. Apple reads both from the test build 2.4.2 (121), and only `en` from 120.
   - **Next:** read the live page when 2.4.2 (122) is on sale.
 
 ### app-store-search-words
@@ -55,21 +56,21 @@ None.
     - [x] `publish-appstore-listing.sh` says that every text of 2.4.2 is the same as the document
     - [ ] the live pages show the new subtitle in both languages
     - [x] the App Store pages in the USA and Canada open
-  - **State:** built. The texts are sent with 2.4.2.
+  - **State:** waits for the store. The texts are sent with 2.4.2.
   - **Next:** read both live pages when 2.4.2 is on sale.
 
-### store-pictures-new-look
-
-- [ ] **Store pictures with the new look** (Android, iOS, routine)
-  - **What:** all 42 pictures were taken before the pale buttons and the shared cards of 2.4.2.
-  - **Why:** the stores show an app that looks a little different from the one people get.
-  - **Done when:**
-    - [ ] seven new pictures per language are on Google Play
-    - [ ] seven per language for iPhone and iPad are at Apple, with the version after 2.4.2
-  - **State:** open. It needs the iPhone and the iPad, and Apple takes pictures only with a version in preparation.
-  - **Next:** take them as [deployment.md](deployment.md#store-pictures) says.
-
 ## Nice to have
+
+### ios-sign-in-name
+
+- [ ] **The iPhone's sign-in question says "twelvestepsapp"** (iOS, routine)
+  - **What:** before Google's page opens, iOS asks: "twelvestepsapp" Wants to Use "accounts.google.com" to Sign In. Seen on an iPhone 17 with 2.4.2; customers' version has the same setting.
+  - **Why:** the app is "12 Steps App" on the device [ADR-0009], and a strange name in a sign-in question makes people press Cancel.
+  - **Root cause:** not proven. `CFBundleName` in `ios/Runner/Info.plist` holds that word, while `CFBundleDisplayName` is right.
+  - **Done when:**
+    - [ ] the question on an iPhone names "12 Steps App"
+  - **State:** open. It loses nothing and is not new, so it goes with the next version.
+  - **Next:** set `CFBundleName`, and try the sign-in on the iPhone.
 
 ### desktop-alarm-sound
 

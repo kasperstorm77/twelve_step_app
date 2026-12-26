@@ -13,6 +13,12 @@
 # Usage:
 #   bash scripts/publish-appstore-listing.sh         # report only
 #   bash scripts/publish-appstore-listing.sh --yes   # write what can change
+#   bash scripts/publish-appstore-listing.sh --pictures build/store_pictures
+#                                                    # also the pictures
+#
+# --pictures takes <folder>/<app-store-iphone|app-store-ipad>/<language>/*.png,
+# shown in the order of their names, for the version in pubspec.yaml. Test
+# store_pictures draws them, see docs/deployment.md "Store pictures".
 #
 # Credentials: ./local_files/AuthKey_<KEYID>.p8 (the Key ID is the filename) + ./local_files/asc_issuer,
 # both git-ignored — the same pair upload-ipa-to-testflight.sh uses.
@@ -20,18 +26,24 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib/common.sh
 
-apply=0
+apply=0; pictures=""
 while (( $# )); do
   case "$1" in
     -y|--yes) apply=1 ;;
+    --pictures) shift; pictures="${1:?--pictures needs a folder}" ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
+[ -z "$pictures" ] || [ -d "$pictures" ] || { echo "no such folder: $pictures" >&2; exit 1; }
 listing=$(python3 scripts/lib/store-listing.py --store app-store)
 
 asc_credentials
 ASC_LISTING="$listing" ASC_APPLY="$apply" \
   node scripts/lib/asc-listing.mjs
+if [ -n "$pictures" ]; then
+  ASC_VERSION="$(pubspec_version)" ASC_PICTURES="$pictures" ASC_APPLY="$apply" \
+    node scripts/lib/asc-pictures.mjs
+fi

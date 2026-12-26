@@ -1,12 +1,4 @@
-// Generates realistic sample data as Hive box files for store screenshots.
-//
-// Not part of the app: run it with `dart run tool/seed_demo_data.dart <outDir>`
-// and copy the resulting `*.hive` files into a simulator's app container. That
-// keeps demo content out of the shipped code and means screenshots never show
-// somebody's real recovery work with bars drawn over it.
-//
-// The content below is invented for illustration.
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:hive/hive.dart';
 import 'package:twelvestepsapp/agnosticism/models/barrier_power_pair.dart';
@@ -19,38 +11,15 @@ import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
 import 'package:twelvestepsapp/morning_ritual/models/ritual_item.dart';
 import 'package:twelvestepsapp/notifications/models/app_notification.dart';
 
-Future<void> main(List<String> args) async {
-  final out = args.isNotEmpty ? args.first : '/tmp/demo_hive';
-  // Screenshots for the Danish listing need Danish content, not Danish chrome
-  // wrapped around English sample text.
-  final da = args.length > 1 && args[1] == 'da';
-  T pick<T>(T en, T dk) => da ? dk : en;
-  await Directory(out).create(recursive: true);
-  Hive.init(out);
-  Hive
-    ..registerAdapter(InventoryEntryAdapter())
-    ..registerAdapter(IAmDefinitionAdapter())
-    ..registerAdapter(PersonAdapter())
-    ..registerAdapter(ColumnTypeAdapter())
-    ..registerAdapter(ReflectionEntryAdapter())
-    ..registerAdapter(ReflectionTypeAdapter())
-    ..registerAdapter(GratitudeEntryAdapter())
-    ..registerAdapter(BarrierPowerPairAdapter())
-    ..registerAdapter(RitualItemTypeAdapter())
-    ..registerAdapter(RitualItemAdapter())
-    ..registerAdapter(RitualItemStatusAdapter())
-    ..registerAdapter(RitualItemRecordAdapter())
-    ..registerAdapter(MorningRitualEntryAdapter())
-    ..registerAdapter(InventoryCategoryAdapter())
-    ..registerAdapter(NotificationScheduleTypeAdapter())
-    ..registerAdapter(AppNotificationAdapter());
-
-  final now = DateTime.now();
+/// Invented entries for the store pictures, in [language], as of [now]. The
+/// boxes are open and empty. Danish pictures need Danish entries, not only
+/// Danish buttons.
+Future<void> seedDemoData(String language, DateTime now) async {
+  T pick<T>(T en, T da) => language == 'da' ? da : en;
   DateTime day(int back) => DateTime(now.year, now.month, now.day - back);
 
   // ---- 4th Step -----------------------------------------------------------
-  final iAms = await Hive.openBox<IAmDefinition>('i_am_definitions');
-  await iAms.clear();
+  final iAms = Hive.box<IAmDefinition>('i_am_definitions');
   await iAms.add(
     IAmDefinition(
       id: 'iam-1',
@@ -69,8 +38,7 @@ Future<void> main(List<String> args) async {
     ),
   );
 
-  final entries = await Hive.openBox<InventoryEntry>('entries');
-  await entries.clear();
+  final entries = Hive.box<InventoryEntry>('entries');
   final inventory = pick(
     <List<String>>[
       [
@@ -139,8 +107,7 @@ Future<void> main(List<String> args) async {
   }
 
   // ---- 8th Step -----------------------------------------------------------
-  final people = await Hive.openBox<Person>('people_box');
-  await people.clear();
+  final people = Hive.box<Person>('people_box');
   final amends = pick(
     <List<Object>>[
       [
@@ -212,8 +179,7 @@ Future<void> main(List<String> args) async {
   }
 
   // ---- Gratitude ----------------------------------------------------------
-  final gratitude = await Hive.openBox<GratitudeEntry>('gratitude_box');
-  await gratitude.clear();
+  final gratitude = Hive.box<GratitudeEntry>('gratitude_box');
   final grateful = pick(
     <List<String>>[
       ['My sponsor', 'He picked up at half past six in the morning'],
@@ -243,8 +209,7 @@ Future<void> main(List<String> args) async {
   }
 
   // ---- Evening Ritual -----------------------------------------------------
-  final reflections = await Hive.openBox<ReflectionEntry>('reflections_box');
-  await reflections.clear();
+  final reflections = Hive.box<ReflectionEntry>('reflections_box');
   final reflected = pick(
     <List<Object>>[
       [ReflectionType.resentful, 'At the meeting, when I was interrupted.'],
@@ -282,8 +247,7 @@ Future<void> main(List<String> args) async {
   );
 
   // ---- Surrender & Correction --------------------------------------------
-  final pairs = await Hive.openBox<BarrierPowerPair>('agnosticism_pairs');
-  await pairs.clear();
+  final pairs = Hive.box<BarrierPowerPair>('agnosticism_pairs');
   final surrender = pick(
     <List<String>>[
       [
@@ -345,8 +309,7 @@ Future<void> main(List<String> args) async {
   }
 
   // ---- Morning Ritual -----------------------------------------------------
-  final items = await Hive.openBox<RitualItem>('morning_ritual_items');
-  await items.clear();
+  final items = Hive.box<RitualItem>('morning_ritual_items');
   await items.put(
     'r0',
     RitualItem(
@@ -402,10 +365,7 @@ Future<void> main(List<String> args) async {
     ),
   );
 
-  final history = await Hive.openBox<MorningRitualEntry>(
-    'morning_ritual_entries',
-  );
-  await history.clear();
+  final history = Hive.box<MorningRitualEntry>('morning_ritual_entries');
   for (var back = 1; back <= 6; back += 1) {
     final skipped = back == 3;
     await history.put(
@@ -448,10 +408,7 @@ Future<void> main(List<String> args) async {
   }
 
   // ---- Reminders ----------------------------------------------------------
-  final notifications = await Hive.openBox<AppNotification>(
-    'notifications_box',
-  );
-  await notifications.clear();
+  final notifications = Hive.box<AppNotification>('notifications_box');
   final reminders = pick(
     <List<Object>>[
       ['Morning ritual', 'Before the house wakes up', 6 * 60 + 20, true],
@@ -479,21 +436,33 @@ Future<void> main(List<String> args) async {
         enabled: r[3] as bool,
         scheduleType: NotificationScheduleType.daily,
         // The list shows the newest first; this keeps the order above.
-        lastModified: DateTime.now().subtract(Duration(minutes: i)),
+        lastModified: now.subtract(Duration(minutes: i)),
       ),
     );
   }
 
-  // ---- Settings -----------------------------------------------------------
-  // Unset, sync turns itself on beside a sign-in that the phone remembers.
-  final settings = await Hive.openBox<dynamic>('settings');
-  await settings.clear();
-  await settings.put('language', pick('en', 'da'));
-  await settings.put('syncEnabled', false);
-
-  await Hive.close();
-  stdout.writeln('Seeded demo boxes into $out');
-  for (final f in Directory(out).listSync()) {
-    stdout.writeln('  ${f.path.split('/').last}');
-  }
+  // ---- A ritual that has begun ---------------------------------------------
+  await Hive.box<dynamic>('settings').put(
+    'morning_ritual_progress',
+    jsonEncode({
+      'date': day(0).toIso8601String().substring(0, 10),
+      'currentItemIndex': 0,
+      'startedAt': day(
+        0,
+      ).add(const Duration(hours: 6, minutes: 20)).toIso8601String(),
+      'records': <dynamic>[],
+      'randomizerSelections': [
+        {
+          'ritualItemId': 'r0',
+          'selectedContentId': 'happy_and_still',
+          'selectedContentText': pick(
+            'Just for today, I will be happy. I will have no expectations, '
+                'nor will I make demands today.',
+            'Kun for i dag vil jeg være glad. Jeg vil ikke have '
+                'forventninger eller stille krav i dag.',
+          ),
+        },
+      ],
+    }),
+  );
 }

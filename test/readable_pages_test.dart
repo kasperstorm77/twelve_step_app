@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:twelvestepsapp/shared/utils/app_theme.dart';
 
 import 'support/all_pages.dart';
 import 'support/fake_drive.dart';
@@ -71,15 +70,10 @@ void main() {
           await settle(
             tester,
             () => tester.pumpWidget(
-              MaterialApp(
-                debugShowCheckedModeBanner: false,
-                locale: Locale(language),
-                supportedLocales: const [Locale('en'), Locale('da')],
-                localizationsDelegates: GlobalMaterialLocalizations.delegates,
-                theme: appTheme(
-                  ThemeData().textTheme.apply(fontFamily: 'Letters'),
-                ),
-                home: shown.page(),
+              framed(
+                shown.page(),
+                language,
+                ThemeData().textTheme.apply(fontFamily: 'Letters'),
               ),
             ),
           );

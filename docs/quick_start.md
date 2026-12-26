@@ -40,7 +40,8 @@ A fresh clone first needs the platform folders and the files in `local_files/`, 
 
 - **A task** has an id in words, one row in the index, and a block with **What**, **Why**, **Done when** (boxes to tick), **State** and **Next**, and a **Root cause** once it is proven.
 - **Level:** `hard` can lose data or crosses devices, `routine` is text, documents or tooling, `standard` is the rest.
-- **State:** open, cause proven, built, proven on device, or waits for the owner.
+- **State:** open, cause proven, built, proven on device, waits for the owner, or waits for the store, when nothing is left but what the store does or shows.
+- **What holds a release:** every task above "Nice to have" in another state than "waits for the store"; `scripts/release-preflight.sh` reads it from the index.
 - **Order:** bugs first, then need to have, then nice to have, each from the top.
 - **A fault found on the way** becomes a task at once, with what was seen. It is not fixed inside another task.
 - **Closing:** when every box is ticked, the row and the block go, and one line goes to the area's file in [history/](history/README.md). A lesson becomes a `DO` or `DO NOT` line there, a choice becomes a decision record, a changed behaviour changes architecture.md.
