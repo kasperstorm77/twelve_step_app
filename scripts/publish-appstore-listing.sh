@@ -38,6 +38,8 @@ while (( $# )); do
 done
 
 [ -z "$pictures" ] || [ -d "$pictures" ] || { echo "no such folder: $pictures" >&2; exit 1; }
+# The pictures show the app of the release.
+[ -z "$pictures" ] || [ "$apply" -eq 0 ] || release_gate
 listing=$(python3 scripts/lib/store-listing.py --store app-store)
 
 asc_credentials

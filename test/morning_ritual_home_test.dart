@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:twelvestepsapp/morning_ritual/services/desktop_alarm.dart';
 import 'package:twelvestepsapp/morning_ritual/models/morning_ritual_entry.dart';
 import 'package:twelvestepsapp/morning_ritual/models/ritual_item.dart';
 import 'package:twelvestepsapp/morning_ritual/pages/morning_ritual_history_tab.dart';
@@ -115,14 +116,6 @@ void main() {
           throw MissingPluginException(call.method);
         },
       )
-      // The tests run on a desktop, where the alarm is the system's alert.
-      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'SystemSound.play' &&
-            call.arguments == 'SystemSoundType.alert') {
-          alarms++;
-        }
-        return null;
-      })
       ..setMockMessageHandler(
         'dev.flutter.pigeon.wakelock_plus_platform_interface.'
         'WakelockPlusApi.toggle',
@@ -132,9 +125,17 @@ void main() {
           return const StandardMessageCodec().encodeMessage(<Object?>[null]);
         },
       );
+    // The tests run on a desktop.
+    DesktopAlarm.player = () async {
+      alarms++;
+      return true;
+    };
     await openAllBoxes();
   });
-  tearDown(closeAllBoxes);
+  tearDown(() {
+    DesktopAlarm.player = null;
+    return closeAllBoxes();
+  });
 
   Future<void> act(WidgetTester tester, Future<void> Function() body) async {
     await tester.runAsync(() async {

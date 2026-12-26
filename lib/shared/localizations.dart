@@ -214,7 +214,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_ritual_alarm_sound_alarm': 'Alarm',
     'morning_ritual_alarm_sound_ringtone': 'Ringtone',
     'morning_ritual_alarm_sound_desktop_note':
-        'On desktop the timer ends with a short system alert instead — this choice applies on phones and tablets.',
+        'On a computer the timer ends with a chime. This choice is for phones and tablets.',
     // 8th Step Amends
     'eighth_step_title': '8th Step list',
     'eighth_step_yes': 'Yes',
@@ -777,7 +777,7 @@ final Map<String, Map<String, String>> localizedValues = {
     'morning_ritual_alarm_sound_alarm': 'Alarm',
     'morning_ritual_alarm_sound_ringtone': 'Ringetone',
     'morning_ritual_alarm_sound_desktop_note':
-        'På computer slutter timeren med en kort systemlyd i stedet — dette valg gælder på telefon og tablet.',
+        'På en computer slutter timeren med et klokkespil. Valget gælder på telefon og tablet.',
     // 8th Step Amends
     'eighth_step_title': '8. Trins liste',
     'eighth_step_yes': 'Ja',

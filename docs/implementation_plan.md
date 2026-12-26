@@ -7,13 +7,12 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Need to have** | | | | |
-| [app-store-2-4-2](#app-store-2-4-2) | 2.4.2 at Apple's review | iOS | standard | waits for the store |
+| [release-2-4-3](#release-2-4-3) | 2.4.3 in both stores | Android, iOS | standard | open |
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | waits for the store |
 | [app-store-search-words](#app-store-search-words) | New search words for the App Store | iOS | routine | waits for the store |
 | **Nice to have** | | | | |
-| [ios-sign-in-name](#ios-sign-in-name) | The iPhone's sign-in question says "twelvestepsapp" | iOS | routine | open |
-| [desktop-alarm-sound](#desktop-alarm-sound) | A real alarm sound on desktop | desktop | standard | open |
-| [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | open |
+| [desktop-alarm-sound](#desktop-alarm-sound) | The timer's chime on Windows and Linux | desktop | standard | waits for the owner |
+| [macos-file-dialogs](#macos-file-dialogs) | Export and import on macOS | desktop | routine | waits for the owner |
 
 ## Questions for the owner
 
@@ -21,18 +20,19 @@ None.
 
 ## Need to have
 
-### app-store-2-4-2
+### release-2-4-3
 
-- [ ] **2.4.2 at Apple's review** (iOS, standard)
-  - **What:** version 2.4.2, build 122, from commit `b833bb8`. It takes the place of 2.4.1, which waited at Apple and never went on sale.
-  - **Why:** customers on Android have it; those on iPhone and iPad have 2.4.0, with prayers in the middle of the page and a timer that is silent on a locked phone.
+- [ ] **2.4.3 in both stores** (Android, iOS, standard)
+  - **What:** all of 2.4.2, and the app's right name in the iPhone's question at Google sign-in. It said "twelvestepsapp", from `CFBundleName` in `ios/Runner/Info.plist`.
+  - **Why:** customers on Android have 2.4.2; those on iPhone and iPad have 2.4.0, with prayers in the middle of the page and a timer that is silent on a locked phone. At Apple 2.4.3 takes the place of 2.4.2, on the owner's order of 2026-12-26.
   - **Done when:**
-    - [x] the round passed on the Samsung and on the iPhone, Google sign-in included
-    - [x] seven new pictures per language are on Google Play, and for iPhone and iPad at Apple
-    - [x] the page on Google Play shows 2.4.2
+    - [x] notes, store texts and privacy policy are read against the app
+    - [x] all 42 pictures are drawn from this version, and each is looked at
+    - [ ] the round passed on the Samsung and on the iPhone, Google sign-in included, and the iPhone's question names "12 Steps App"
+    - [ ] the page on Google Play shows 2.4.3
     - [ ] `appstore-status.sh` says `READY_FOR_SALE` for it
-  - **State:** waits for the store. Google Play shows it since 2026-12-26; at Apple it goes on sale by itself after approval.
-  - **Next:** read the state with `release-preflight.sh`. If Apple sends it back, its reason becomes a bug.
+  - **State:** open.
+  - **Next:** the first box that is not ticked.
 
 ### app-store-language
 
@@ -45,50 +45,42 @@ None.
     - [x] Apple reads `en` and `da` from a build in TestFlight
     - [ ] the live page lists both languages
   - **State:** waits for the store. Apple reads both from the test build 2.4.2 (121), and only `en` from 120.
-  - **Next:** read the live page when 2.4.2 (122) is on sale.
+  - **Next:** read the live page when 2.4.3 is there.
 
 ### app-store-search-words
 
 - [ ] **New search words for the App Store** (iOS, routine)
-  - **What:** the subtitle, keywords and description in [the store texts](play_store-retain/PLAY_STORE_DESCRIPTIONS.md) are new in both languages. Apple shows them when 2.4.2 is on sale.
+  - **What:** the subtitle, keywords and description in [the store texts](play_store-retain/PLAY_STORE_DESCRIPTIONS.md) are new in both languages. Apple shows them with 2.4.3.
   - **Why:** "step work", "trinarbejde", "fourth step inventory" and "sponsor" do not find the app in Apple's search, and it comes 55th in Great Britain for "12 step".
   - **Done when:**
     - [x] `publish-appstore-listing.sh` says that every text of 2.4.2 is the same as the document
     - [ ] the live pages show the new subtitle in both languages
     - [x] the App Store pages in the USA and Canada open
-  - **State:** waits for the store. The texts are sent with 2.4.2.
-  - **Next:** read both live pages when 2.4.2 is on sale.
+  - **State:** waits for the store. The texts are sent with 2.4.3.
+  - **Next:** read both live pages when 2.4.3 is there.
 
 ## Nice to have
 
-### ios-sign-in-name
-
-- [ ] **The iPhone's sign-in question says "twelvestepsapp"** (iOS, routine)
-  - **What:** before Google's page opens, iOS asks: "twelvestepsapp" Wants to Use "accounts.google.com" to Sign In. Seen on an iPhone 17 with 2.4.2; customers' version has the same setting.
-  - **Why:** the app is "12 Steps App" on the device [ADR-0009], and a strange name in a sign-in question makes people press Cancel.
-  - **Root cause:** not proven. `CFBundleName` in `ios/Runner/Info.plist` holds that word, while `CFBundleDisplayName` is right.
-  - **Done when:**
-    - [ ] the question on an iPhone names "12 Steps App"
-  - **State:** open. It loses nothing and is not new, so it goes with the next version.
-  - **Next:** set `CFBundleName`, and try the sign-in on the iPhone.
-
 ### desktop-alarm-sound
 
-- [ ] **A real alarm sound on desktop** (desktop, standard)
-  - **What:** `flutter_ringtone_player` supports phones only. A ritual timer on desktop ends with the system alert, which is often silent on Linux; the window of the timer says that the chosen sound is for phones and tablets.
-  - **Why:** a timer can end without a sound.
+- [ ] **The timer's chime on Windows and Linux** (desktop, standard)
+  - **What:** a ritual timer on a computer ends with the app's own chime, `assets/sounds/timer.wav`. It plays on a Mac; on Windows (`PlaySoundW`) and Linux (`pw-play`, `paplay` or `aplay`) nobody has heard it.
+  - **Why:** a timer can end without a sound there.
   - **Done when:**
-    - [ ] a short sound with a free licence plays on macOS, Windows and Linux
-  - **State:** open; desktop is not released.
-  - **Next:** wait until the owner takes desktop in.
+    - [x] the chime plays in the Mac app as it is released, inside the sandbox
+    - [ ] it is heard on Windows
+    - [ ] it is heard on Linux
+  - **State:** waits for the owner: it takes a Windows and a Linux computer. Desktop is not released.
+  - **Next:** build the app there and let a timer of one minute run out.
 
 ### macos-file-dialogs
 
 - [ ] **Export and import on macOS** (desktop, routine)
-  - **What:** both files in `macos/Runner/*.entitlements` lack `com.apple.security.files.user-selected.read-write`, so `file_picker` stops with an error before the window opens. `flutter build macos` also moves the project from macOS 10.15 to 12 and to Swift packages; those edits are not committed.
-  - **Why:** export, import and CSV cannot work on a Mac.
+  - **What:** the Mac app may open and save the files a person picks, and builds for macOS 12 and newer. In the sandbox both windows open; before, they ended in `ENTITLEMENT_REQUIRED_WRITE` and `ENTITLEMENT_NOT_FOUND`.
+  - **Why:** export, import and CSV could not work on a Mac.
   - **Done when:**
+    - [x] the save and the open window appear in the sandboxed app
+    - [x] the project change is committed, with macOS 12 as the oldest version
     - [ ] a backup and a CSV are exported, and the backup is imported, on a Mac
-    - [ ] the project change is committed, with macOS 12 as the oldest version
-  - **State:** open; desktop is not released.
-  - **Next:** wait until the owner takes desktop in.
+  - **State:** waits for the owner: pressing Save and Open takes computer use, which is turned on at the Mac itself. Desktop is not released.
+  - **Next:** once it is on, run a copy of the app under another bundle id, so the data already on that Mac is not touched.

@@ -2,7 +2,7 @@ name: twelvestepsapp
 description: "12 Steps App - Inventory & Recovery Tools"
 publish_to: 'none'
 
-version: 2.4.2+122
+version: 2.4.3+123
 
 environment:
   sdk: ^3.9.2
@@ -28,7 +28,8 @@ dependencies:
   flutter_local_notifications: ^22.3.3
   timezone: ^0.11.0
   flutter_timezone: ^5.1.1
-  flutter_ringtone_player: ^4.0.0+3  # For morning ritual alarm sound (cross-platform)
+  flutter_ringtone_player: ^4.0.0+3  # The ritual timer's sound on phones
+  ffi: ^2.1.4  # The ritual timer's sound on Windows
   wakelock_plus: ^1.8.0  # Keep screen on during morning ritual timer
   intl: any  # Pinned by Flutter's localizations
   window_manager: ^0.4.3  # Window size management for desktop
@@ -73,5 +74,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
-    - assets/sounds/
+    - path: assets/sounds/timer.wav
+      platforms: [macos, windows, linux]
     - assets/content/

@@ -20,12 +20,12 @@ Facts about stores, keys and clients are in `docs/deployment.md`; what the store
 
 ## Rules
 
-- **R1. Everything is done before the first upload.** The checks, the round on both phones, the pictures, the texts and the plan. What is missing is done now, not named in the reply as left. `release-preflight.sh --upload` ends with exit 0, or nothing is sent.
-- **R2.** Both packages are built from one commit on `origin/main`, the release commit, and go out in the same hour. A test build may go to one store alone.
+- **R1. Everything is done before the first upload.** The checks, the round on both phones, the pictures, the texts and the plan. What is missing is done now, not named in the reply as left. The scripts that send ask `release-preflight.sh --upload` themselves and refuse until it passes. Never go around them: no store page by hand, no copy of a script, no `--test-build` for something that goes on to customers. A gate that is wrong is corrected in the script, with the reason in the history.
+- **R2.** Both packages are built from one commit on `origin/main`, the release commit, and go out in the same hour. A test build may go to one store's testers alone, with `--test-build`.
 - **R3.** `BUILD` in `pubspec.yaml` is higher than any build either store holds; a store takes a number once. `X.Y.Z` rises when customers have the current one.
 - **R4.** Never print, list or read a key. The scripts find theirs in `local_files/`.
 - **R5.** Nothing is released that is worse than what customers have in data, backup, restore or sign-in.
-- **R6.** A version in review at Apple stays there. Take it back only on the owner's order.
+- **R6.** A version in review at Apple stays there. Take it back only on the owner's order, and only when the new one is ready to send in its place.
 
 ## 1. Gate
 
@@ -38,6 +38,7 @@ It shows the version, what each store holds, the work people do not have yet, an
 - A fault that is new since customers' version, or that can lose or show someone's data, never goes under "Nice to have".
 - Work that is not committed belongs to this release, or to another session: say which.
 - `bash scripts/promote-play-release.sh --version-code <the build alpha holds>` is a dry run. HTTP 403 means the production permission is missing; tell the owner now, not after the upload.
+- A version that waits at Apple blocks the next one. Ask the owner in one question with three options: replace it, let it finish first, or Google Play alone.
 - Ask for both phones now (skill `peer-coordination`), for step 4.
 
 Then give the release its task under "Need to have", state open:
@@ -109,7 +110,7 @@ The round holds as long as `lib/`, `assets/`, `android/`, `ios/` and the package
 bash scripts/release-preflight.sh --upload
 ```
 
-Exit 0, then both stores in the same hour (R2).
+Exit 0, then both stores in the same hour (R2). It wants everything committed and pushed, the checks green, the notes, 42 pictures newer than the app's code, and the first three boxes of the release's task ticked.
 
 **Google Play:**
 
@@ -146,7 +147,16 @@ bash scripts/submit-appstore-version.sh --yes
 
 The release's task stays open. At the next session and at each gate, `release-preflight.sh` shows Apple's state, and the page on Google Play its version. `READY_FOR_SALE` and the right version on Play tick the last boxes. Sent back: Apple's reason becomes a bug, and the fix is a new build of the same version from step 2.
 
-## 7. Close
+## 7. When a released version is bad
+
+Tell the owner at once what it does to people. No store goes back to a lower build: the way out is a fix with a higher number, through every step here.
+
+- **Google Play:** a release to a part of the customers is halted in Play Console; one to all is replaced by the fix.
+- **App Store:** a version that is not yet approved is taken back; for one on sale the owner can ask Apple for a faster review of the fix.
+- Data that is lost or shown to others goes before everything else in the plan.
+
+## 8. Close
 
 - `docs/history/release.md` gets one line: date, version, what each store has, the commit. Close the plan tasks the release finished, commit and push.
+- Read the plan once more: what this release finished is closed, and nothing in it says what is no longer so.
 - Reply in four lines at most: version and build; Android and iOS each as "live", "in review" or "waits for you"; the commit; what the owner has to press. Say "released" only of what customers can get.

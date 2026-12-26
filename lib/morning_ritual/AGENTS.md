@@ -99,9 +99,10 @@ days saved as `MorningRitualEntry`. See
   statics — a cached handle goes stale after main.dart's
   delete-and-recreate corruption recovery.
 
-- `flutter_ringtone_player` supports Android and iOS only. `_playAlarm` checks
-  `PlatformHelper.isDesktop` and plays `SystemSound.alert` there, and the item
-  editor says that the choice applies on phones and tablets.
+- `flutter_ringtone_player` supports Android and iOS only. On a computer
+  `DesktopAlarm` plays `assets/sounds/timer.wav` (made by
+  `tool/make_timer_sound.dart`) with what the system comes with, and the item
+  editor says that the choice is for phones and tablets.
 
 ## Testing these screens
 Every step of the runner writes to Hive, so a plain `tester.tap` hangs the

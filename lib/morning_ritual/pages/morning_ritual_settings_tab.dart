@@ -350,15 +350,11 @@ class MorningRitualSettingsTabState extends State<MorningRitualSettingsTab> {
                   if (!v) soundId = null;
                 }),
               ),
-              // flutter_ringtone_player is android/ios only, so the choice
-              // below has no effect on desktop — say so rather than let the
-              // timer end in silence.
+              // The choice below has no effect on a computer.
               if (soundEnabled && PlatformHelper.isDesktop)
                 Text(
                   t(context, 'morning_ritual_alarm_sound_desktop_note'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               if (soundEnabled) ...[
                 const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,19 @@ void main() {
     final file = json.decode(window.files.single) as Map<String, dynamic>;
     expect(file['entries'], isEmpty);
     expect((file['people'] as List).single['name'], 'Søren Ærø');
+  });
+
+  test('the Mac lets the app use the files a person picks', () {
+    // Without it, export and import ended in an error before a window opened.
+    for (final build in ['DebugProfile', 'Release']) {
+      expect(
+        File('macos/Runner/$build.entitlements').readAsStringSync(),
+        matches(
+          r'com\.apple\.security\.files\.user-selected\.read-write</key>\s*<true/>',
+        ),
+        reason: build,
+      );
+    }
   });
 
   for (final (locale, button, replaced) in [

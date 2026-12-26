@@ -15,7 +15,7 @@ A Flutter app for Android and iOS: six recovery tools and a reminders module on 
 3. **Fix** it with the smallest change, in the one module that owns the behaviour. Search before you add a helper; extend the one that exists.
 4. **Check** with the commands below. A change to stored data, backup, restore, sync, sign-in, deletion or a user-visible text gets a second look with the `review` skill.
 5. **Close** it in the same change: the plan, one history line, and each document that describes the behaviour ([how](docs/quick_start.md#plan-and-history)).
-6. **Release** the latest version when development is done, with the skill `release`. Everything is done before the first upload: checks, the round on both phones with Google sign-in, the pictures, and every task above "Nice to have". What is missing is done, not reported as left. This is the owner's standing order for every change to the app; never wait for another one, and never call a change done while people cannot get it.
+6. **Release** the latest version when development is done, with the skill `release`. Everything is done before the first upload: checks, the round on both phones with Google sign-in, the pictures, and every task above "Nice to have". What is missing is done, not reported as left. The store scripts refuse until `release-preflight.sh --upload` passes; never go around them. This is the owner's standing order for every change to the app; never wait for another one, and never call a change done while people cannot get it.
 
 - "Stop", "wait" or "halt" stops everything at once.
 - Do what was asked and nothing more. A fault seen on the way becomes a task in the plan.

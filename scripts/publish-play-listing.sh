@@ -63,6 +63,9 @@ while (( $# )); do
   shift
 done
 
+# The pictures show the app of the release.
+[ -z "$pictures" ] || [ "$dry_run" -eq 1 ] || release_gate
+
 header "Pre-flight"
 for tool in jq curl openssl python3; do
   command -v "$tool" >/dev/null 2>&1 || { err "$tool not on PATH — required."; exit 1; }

@@ -6,7 +6,7 @@
 /// Only the stores have a Danish name: `12 Steps App` in English and
 /// `12 Trins App` in Danish, with nothing added (ADR-0009).
 ///
-/// Every Dart reference comes from here, and `android:label` and
-/// `CFBundleDisplayName` match it; `test/naming_rule_test.dart` checks them and
-/// the store names.
+/// Every Dart reference comes from here, and the names in the Android manifest,
+/// the iPhone's Info.plist and the Mac's AppInfo.xcconfig match it;
+/// `test/naming_rule_test.dart` checks them and the store names.
 const appDisplayName = '12 Steps App';

@@ -44,6 +44,15 @@ notes_block() { # $1 = notes file, $2 = tag (en-GB | da-DK) → its text, or not
   ' "$1"
 }
 
+# ─── the gate ────────────────────────────────────────────────────────────────
+# Every script that sends a build or pictures towards customers calls this first,
+# so a release that is not finished cannot leave, whoever starts the script. A
+# store text alone may be corrected between releases.
+release_gate() {
+  header "May this be released?"
+  bash scripts/release-preflight.sh --upload || { err "Nothing was sent."; exit 1; }
+}
+
 # ─── App Store Connect ───────────────────────────────────────────────────────
 asc_credentials() { # exports what lib/asc.mjs reads; the Key ID is in the filename
   # Without a key `ls` fails, and pipefail would end the script without a word.

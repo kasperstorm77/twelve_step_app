@@ -6,6 +6,26 @@ its `<en-GB>` and `<da-DK>` bodies verbatim into Google Play / TestFlight. Keep
 each locale ≤ 500 characters (Play's limit). The version on the `X.Y.Z - DATE:`
 line must match `pubspec.yaml`.
 
+2.4.3 - 2026-12-26:
+<en-GB>
+- The Morning Ritual timer rings when the phone is locked, and an alarm stops
+  by itself after half a minute.
+- Prayers and readings start at the left and fill the lines.
+- Cards, fields and buttons look the same in every tool, and texts are easier
+  to read, also in large size.
+- If the box for Google Drive is not ticked at sign-in, the app tells you.
+- On iPhone, the question at Google sign-in shows the app's right name.
+</en-GB>
+<da-DK>
+- Morgenritualets timer ringer, når telefonen er låst, og en alarm stopper af
+  sig selv efter et halvt minut.
+- Bønner og læsninger starter til venstre og fylder linjerne ud.
+- Kort, felter og knapper ser ens ud i alle værktøjer, og teksterne er lettere
+  at læse, også i stor skrift.
+- Mangler fluebenet for Google Drive, når du logger ind, siger appen det.
+- På iPhone viser spørgsmålet ved login med Google appens rigtige navn.
+</da-DK>
+
 2.4.2 - 2026-12-26:
 <en-GB>
 - The Morning Ritual timer rings when the phone is locked, and an alarm stops

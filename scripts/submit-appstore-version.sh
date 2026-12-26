@@ -29,6 +29,7 @@ done
 
 [ -n "$version" ] || version=$(pubspec_version)
 [ -n "$build" ]   || build=$(pubspec_build)
+[ "$apply" -eq 0 ] || release_gate
 
 asc_credentials
 ASC_VERSION="$version" ASC_BUILD="$build" ASC_APPLY="$apply" \

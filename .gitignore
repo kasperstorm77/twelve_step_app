@@ -127,6 +127,7 @@ macos/Runner.xcodeproj/*
 macos/Runner.xcworkspace/*
 !macos/Runner.xcworkspace/contents.xcworkspacedata
 !macos/Runner.xcworkspace/xcshareddata/
+macos/Runner.xcworkspace/xcshareddata/swiftpm/
 windows/
 
 # Web build output and generated files (keep only index.html)

@@ -55,6 +55,7 @@ for tool in jq curl openssl; do
   command -v "$tool" >/dev/null || { err "$tool is required"; exit 1; }
 done
 [ -f "$key" ] || { err "service-account key not found: $key"; exit 1; }
+[ "$assume_yes" -eq 0 ] || release_gate
 
 # ─── version + notes ─────────────────────────────────────────────────────────
 header "Release"

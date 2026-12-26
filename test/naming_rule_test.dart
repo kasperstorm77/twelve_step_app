@@ -59,7 +59,7 @@ void main() {
       'assets',
     ).listSync(recursive: true).whereType<File>();
     for (final file in assets) {
-      if (file.path.endsWith('.png') || file.path.endsWith('.jpg')) continue;
+      if (RegExp(r'\.(png|jpg|wav)$').hasMatch(file.path)) continue;
       checkText(file.path, file.readAsStringSync());
     }
   });
@@ -142,12 +142,22 @@ void main() {
       expect(manifest, contains('android:label="$appDisplayName"'));
     });
 
-    test('CFBundleDisplayName matches', () {
-      final plist = File('ios/Runner/Info.plist').readAsStringSync();
-      final match = RegExp(
-        r'<key>CFBundleDisplayName</key>\s*<string>([^<]*)</string>',
-      ).firstMatch(plist);
-      expect(match?.group(1), appDisplayName);
+    // iOS asks "… Wants to Use google.com to Sign In" with the second one.
+    for (final key in ['CFBundleDisplayName', 'CFBundleName']) {
+      test('$key matches', () {
+        final plist = File('ios/Runner/Info.plist').readAsStringSync();
+        final match = RegExp(
+          '<key>$key</key>\\s*<string>([^<]*)</string>',
+        ).firstMatch(plist);
+        expect(match?.group(1), appDisplayName);
+      });
+    }
+
+    test('the Mac app has the name', () {
+      expect(
+        File('macos/Runner/Configs/AppInfo.xcconfig').readAsLinesSync(),
+        contains('PRODUCT_NAME = $appDisplayName'),
+      );
     });
 
     test('every store text is read by this test', () {

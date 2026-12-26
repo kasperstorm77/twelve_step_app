@@ -30,6 +30,7 @@
 
 ## Done, newest first
 
+2026-12-26 | desktop-chime | A timer on a computer ends with a six-second chime of our own in place of the system alert; heard to its end in the sandboxed Mac app, not tried on Windows and Linux | -
 2026-12-25 | prayer-alignment | A prayer and a reading start at the left and fill the lines; breaks from a pasted column no longer leave single words on a line | -
 2026-12-24 | timer-while-suspended | The phone rings a ritual timer that ends while the app is away [ADR-0011], and every alarm ends after half a minute. Samsung: on time with the screen off, on silent, with the app stopped and without the permission; a swipe or opening the app stops it. iPhone: the message on time with the app away, none after Stop; it stood on silent, so its sound was not heard | -
 2026-12-23 | timer-by-clock | The timer follows the clock, also when that is set back and behind History, Settings and other apps; one that ended meanwhile rings when the app is back | -

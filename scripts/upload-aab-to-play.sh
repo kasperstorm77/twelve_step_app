@@ -93,6 +93,7 @@ assume_yes=0
 audit_only=0
 self_test=0
 raw_tracks=0
+test_build=0
 
 while (( $# )); do
   case "$1" in
@@ -106,6 +107,7 @@ while (( $# )); do
     --audit-tracks) audit_only=1 ;;
     --raw)          raw_tracks=1 ;;
     --self-test)    self_test=1 ;;
+    --test-build)   test_build=1 ;;
     -y|--yes)   assume_yes=1 ;;
     -h|--help)  usage; exit 0 ;;
     --track)
@@ -116,6 +118,9 @@ while (( $# )); do
   esac
   shift
 done
+
+# --test-build is a build for testers that goes no further: no release, no gate.
+[ "$((dry_run + audit_only + self_test + test_build))" -gt 0 ] || release_gate
 
 # ─── the precedence gate (pure — no network, so --self-test can exercise it) ──
 # A release only reaches testers when it is inProgress or completed. `draft`

@@ -11,6 +11,7 @@ import '../models/morning_ritual_entry.dart';
 import '../services/alarm_sound.dart';
 import '../services/morning_randomizer_source.dart';
 import '../services/morning_ritual_service.dart';
+import '../services/desktop_alarm.dart';
 import '../services/timer_alarm.dart';
 import '../../shared/localizations.dart';
 import '../../shared/utils/platform_helper.dart';
@@ -252,6 +253,7 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     _alarmOn = false;
     _alarmTurn++;
     _alarmEnd?.cancel();
+    if (PlatformHelper.isDesktop) DesktopAlarm.stop();
     // A desktop has neither plugin.
     FlutterRingtonePlayer().stop().ignore();
     Vibration.cancel().ignore();
@@ -499,11 +501,8 @@ class MorningRitualTodayTabState extends State<MorningRitualTodayTab>
     final soundEnabled = item?.soundEnabled ?? true;
 
     if (soundEnabled) {
-      // flutter_ringtone_player declares android + ios only, so on desktop the
-      // call below would just throw MissingPluginException. Go straight to the
-      // system alert there; the settings dialog says so up front.
       if (PlatformHelper.isDesktop) {
-        SystemSound.play(SystemSoundType.alert);
+        DesktopAlarm.play().ignore();
       } else {
         final sound = alarmSoundFor(item?.soundId);
         try {

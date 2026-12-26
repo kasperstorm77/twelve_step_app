@@ -31,6 +31,7 @@
 - DO NOT: send a release and name what was not tested or not renewed as left. 2.4.2 went to Apple without a sign-in test and with old pictures, and had to be taken back the same hour.
 
 #### Scripts
+- DO: put a rule that must always hold into the script that acts. As text in the release skill, "everything is done first" was passed over the same day.
 - DO: treat a failed read-back as unknown. An empty answer passed the check that testers get the new build.
 - DO: run the real path of a store script against a made-up store, not only its dry run. The read-back after a promotion could never succeed, and a release that was live would have looked failed.
 - DO: put what two scripts share in `scripts/lib/common.sh` or `scripts/lib/asc.mjs`.
@@ -47,6 +48,8 @@
 
 ## Done, newest first
 
+2026-12-26 | release-gate | The scripts that send a build to a store, promote it or submit it refuse until `release-preflight.sh --upload` passes; each was tried and sent nothing | -
+2026-12-26 | ios-sign-in-name | The iPhone's question at Google sign-in names "12 Steps App"; the Mac app has the same name | -
 2026-12-26 | release-flow | The release flow follows Meloa's: a gate that names what holds a release (`release-preflight.sh`), all checks in one run that marks the commit (`release-checks.sh`), a fixed round on both phones, and pictures drawn by a test | -
 2026-12-26 | store-pictures-new-look | All 42 store pictures are new and drawn by `test/store_pictures_test.dart`; Google Play and Apple hold the same files, compared by checksum | -
 2026-12-26 | release-2-4-2 | 2.4.2+122: Google Play shows it, and Apple has it for review in place of 2.4.1. The release build on the Samsung and the iPhone: Google sign-in, Fetch, a reminder and a timer with the app away; on the Samsung also upload, deletion and restore, a local backup, and a pasted prayer that fills its lines | b833bb8

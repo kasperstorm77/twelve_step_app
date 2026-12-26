@@ -44,6 +44,7 @@
 #   --asc-key-id <id>  the key's Key ID (default: the AuthKey_<KEYID>.p8 filename)
 #   --asc-issuer <id>  the Issuer ID (default: ./local_files/asc_issuer)
 #   --dry-run          build + verify the signer + show the notes; DON'T upload
+#   --test-build       a build for testers that goes no further: no release gate
 #   -h | --help
 set -uo pipefail
 
@@ -53,7 +54,7 @@ source scripts/lib/common.sh
 
 BUNDLE_ID="dk.stormstyrken.twelvestepsapp"
 APPLE_ID="${APPLE_ID:-kasper@stormstyrken.dk}"
-DO_BUILD=0; DRY=0; IPA=""; IPA_GIVEN=0
+DO_BUILD=0; DRY=0; TEST_BUILD=0; IPA=""; IPA_GIVEN=0
 ASC_KEY="${ASC_KEY:-}"; ASC_KEY_ID="${ASC_KEY_ID:-}"; ASC_ISSUER="${ASC_ISSUER_ID:-}"
 while (($#)); do case "$1" in
   --build)      DO_BUILD=1 ;;
@@ -63,6 +64,7 @@ while (($#)); do case "$1" in
   --asc-key-id) shift; ASC_KEY_ID="${1:?--asc-key-id needs a value}" ;;
   --asc-issuer) shift; ASC_ISSUER="${1:?--asc-issuer needs a value}" ;;
   --dry-run)    DRY=1 ;;
+  --test-build) TEST_BUILD=1 ;;
   -h|--help)    usage; exit 0 ;;
   *) err "unknown flag: $1"; exit 2 ;;
 esac; shift; done
@@ -78,6 +80,8 @@ ASC_READY=0; [[ -n "$ASC_KEY" && -n "$ASC_KEY_ID" && -n "$ASC_ISSUER" ]] && ASC_
 # macOS-only past this point (the iOS build + altool need Xcode). Checked after
 # arg-parsing so --help works on any platform.
 [[ "$(uname -s)" == "Darwin" ]] || { err "TestFlight upload is macOS-only (needs Xcode)."; exit 1; }
+
+((DRY || TEST_BUILD)) || release_gate
 
 # ─── Pre-flight ──────────────────────────────────────────────────────────────
 header "Pre-flight"
