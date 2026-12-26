@@ -48,6 +48,7 @@
 
 ## Done, newest first
 
+2026-12-26 | release-2-4-3 | 2.4.3+123 sent: in production on Google Play, and for review at Apple in place of 2.4.2, on the owner's order. The gate let it through only after the round on both phones: Google sign-in, Fetch, upload, delete and restore, a reminder and a timer with the app away or the phone locked. The round found a fault, corrected in the same build number before any upload | 49e7cef
 2026-12-26 | release-gate | The scripts that send a build to a store, promote it or submit it refuse until `release-preflight.sh --upload` passes; each was tried and sent nothing | -
 2026-12-26 | ios-sign-in-name | The iPhone's question at Google sign-in names "12 Steps App"; the Mac app has the same name | -
 2026-12-26 | release-flow | The release flow follows Meloa's: a gate that names what holds a release (`release-preflight.sh`), all checks in one run that marks the commit (`release-checks.sh`), a fixed round on both phones, and pictures drawn by a test | -

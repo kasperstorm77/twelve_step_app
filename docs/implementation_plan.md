@@ -31,8 +31,8 @@ None.
     - [x] the round passed on the Samsung and on the iPhone, Google sign-in included, and the iPhone's question names "12 Steps App"
     - [ ] the page on Google Play shows 2.4.3
     - [ ] `appstore-status.sh` says `READY_FOR_SALE` for it
-  - **State:** waits for the store.
-  - **Next:** the first box that is not ticked.
+  - **State:** waits for the store. Sent on 2026-12-26: Google Play has 123 in production and its page still shows 2.4.2; Apple has 2.4.3 for review and puts it out by itself when it is approved.
+  - **Next:** read both stores with `release-preflight.sh`, tick the last two boxes and close the task.
 
 ### app-store-language
 
