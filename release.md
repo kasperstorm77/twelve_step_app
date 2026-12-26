@@ -6,7 +6,7 @@ its `<en-GB>` and `<da-DK>` bodies verbatim into Google Play / TestFlight. Keep
 each locale ≤ 500 characters (Play's limit). The version on the `X.Y.Z - DATE:`
 line must match `pubspec.yaml`.
 
-2.4.2 - 2026-12-25:
+2.4.2 - 2026-12-26:
 <en-GB>
 - The Morning Ritual timer rings when the phone is locked, and an alarm stops
   by itself after half a minute.
