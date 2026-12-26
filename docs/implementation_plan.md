@@ -7,7 +7,7 @@ Open work only: the index, the questions for the owner, then each task. How a ta
 | Id | Title | Platforms | Level | State |
 | --- | --- | --- | --- | --- |
 | **Need to have** | | | | |
-| [release-2-4-3](#release-2-4-3) | 2.4.3 in both stores | Android, iOS | standard | open |
+| [release-2-4-3](#release-2-4-3) | 2.4.3 in both stores | Android, iOS | standard | waits for the store |
 | [app-store-language](#app-store-language) | The App Store says the app is only in English | iOS | routine | waits for the store |
 | [app-store-search-words](#app-store-search-words) | New search words for the App Store | iOS | routine | waits for the store |
 | **Nice to have** | | | | |
@@ -28,10 +28,10 @@ None.
   - **Done when:**
     - [x] notes, store texts and privacy policy are read against the app
     - [x] all 42 pictures are drawn from this version, and each is looked at
-    - [ ] the round passed on the Samsung and on the iPhone, Google sign-in included, and the iPhone's question names "12 Steps App"
+    - [x] the round passed on the Samsung and on the iPhone, Google sign-in included, and the iPhone's question names "12 Steps App"
     - [ ] the page on Google Play shows 2.4.3
     - [ ] `appstore-status.sh` says `READY_FOR_SALE` for it
-  - **State:** open.
+  - **State:** waits for the store.
   - **Next:** the first box that is not ticked.
 
 ### app-store-language
