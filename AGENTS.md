@@ -15,6 +15,7 @@ A Flutter app for Android and iOS: six recovery tools and a reminders module on 
 3. **Fix** it with the smallest change, in the one module that owns the behaviour. Search before you add a helper; extend the one that exists.
 4. **Check** with the commands below. A change to stored data, backup, restore, sync, sign-in, deletion or a user-visible text gets a second look with the `review` skill.
 5. **Close** it in the same change: the plan, one history line, and each document that describes the behaviour ([how](docs/quick_start.md#plan-and-history)).
+6. **Release** the latest version when development is done and the checks are green, with the skill `release`. This is the owner's standing order for every change to the app; never wait for another one, and never call a change done while people cannot get it.
 
 - "Stop", "wait" or "halt" stops everything at once.
 - Do what was asked and nothing more. A fault seen on the way becomes a task in the plan.
@@ -29,7 +30,7 @@ A Flutter app for Android and iOS: six recovery tools and a reminders module on 
 | Export, restore or a shared record changed, and before a store upload | `bash scripts/verify-cross-app-recovery.sh` |
 | Documents or memory changed | `python3 scripts/check-docs.py` |
 | A skill added or removed | `./scripts/link-agents.sh` |
-| Release, only on the owner's order | skill `release` |
+| Release, always when development is done | skill `release` |
 
 ## Where things are
 
@@ -56,7 +57,7 @@ A Flutter app for Android and iOS: six recovery tools and a reminders module on 
 
 - **Private files:** never open, search or change `NEVER_READ_THIS_FILE.md`, or any file whose name says it is private. When the owner orders a commit, it goes along unread.
 - **Secrets:** `local_files/` holds keys and passwords. Never print or commit them. Its [README](local_files/README.md) says what each file is.
-- **Git:** commit, push, version change and release only on the owner's order, on `main`. Stage by path, keep edits you did not make, never stash. No force push, no `--no-verify`, no destructive command without a clear yes.
+- **Git:** on `main`. The release of finished work, with its commit, push and version change, has the owner's standing order; any other commit or push waits for the owner's order. Stage by path, keep edits you did not make, never stash. No force push, no `--no-verify`, no destructive command without a clear yes.
 - **Authorship:** no AI tool or its maker is named as author in a commit, pull request, file or document.
 - **The owner's data and settings** are never changed to make a check pass.
 - **Other repositories** beside this one are read-only.

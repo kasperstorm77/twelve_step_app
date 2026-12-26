@@ -12,10 +12,11 @@ The owner's product, release and repository decisions that no document, decision
 
 ## Releases
 
+- The latest version is always released when development is done; no release waits for an order of its own. (2026-12-26)
 - A release goes to production: Google Play and the App Store for iPhone and iPad. The closed Play track and TestFlight are steps on the way, not releases of their own. (2026-12-23)
 - A release goes to Google Play and Apple together. A test build may go to one of them alone. (2026-12-25)
 - macOS and Windows are not released yet. (2026-12-23)
-- A script may press "Submit for Review" at Apple once the owner has ordered the release. (2026-12-23)
+- A script may press "Submit for Review" at Apple as part of a release. (2026-12-23)
 - Before a release the privacy policy and the store pictures get a thorough review. (2026-12-23)
 
 ## Repository
@@ -24,4 +25,4 @@ The owner's product, release and repository decisions that no document, decision
 - Documents in `docs/` say what is implemented now: no history, no text about the document. (2026-12-23)
 - What every agent can use lives in `.agents/`; `.claude/` refers to it. (2026-12-23)
 - Commits, pull requests, files and documents name no AI tool or its maker as author. (2026-12-18)
-- Work is committed on `main`; a commit, a push, a version change and a release each wait for the owner's word. (before 2026-08)
+- Work is committed on `main`. A commit or a push outside a release waits for the owner's word. (before 2026-08, changed 2026-12-26)

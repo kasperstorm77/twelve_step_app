@@ -18,6 +18,11 @@
 - DO: write only to a version in preparation or sent back. A script that called everything but the live one open would have changed one in review.
 - DO: read what Apple found in a build before you call a change of it done. `CFBundleLocalizations` named Danish, a test held it, and the page still listed only English.
 
+- DO: take a waiting version back only when the build of the next one is `VALID`: cancel its review submission, then give the same version record the new number. The place in the line is lost.
+
+#### Reporting
+- DO: compare the code on `main` with what the stores deliver before you say that nothing is left. The prayer fix was called done while Google Play still gave out 2.4.1 without it.
+
 #### Scripts
 - DO: treat a failed read-back as unknown. An empty answer passed the check that testers get the new build.
 - DO: run the real path of a store script against a made-up store, not only its dry run. The read-back after a promotion could never succeed, and a release that was live would have looked failed.
@@ -35,6 +40,7 @@
 
 ## Done, newest first
 
+2026-12-26 | release-2-4-2 | 2.4.2+122: the closed track and Play production have it, Apple has it for review in place of 2.4.1. The release build on the Samsung: a timer rang with the screen off, a reminder came, a pasted prayer filled its lines, a local backup came back. Google sign-in was not tried again; its code is as on 2026-12-24 | b833bb8
 2026-12-25 | store-reach | Google Play has the new short and full descriptions in both languages, read back; the USA and Canada are turned on at Apple, which offered the app everywhere else | -
 2026-12-25 | store-pictures-sign-in | The picture version gets no answer from Google sign-in, and its demo data has sync off; a round on an iPhone 17 left no account in the settings | -
 2026-12-25 | old-store-notes | The live pages, the pictures and the app name no fellowship. Two old promotional texts at Apple did and are changed; the notes of 2.0.3 do too, and Apple refuses a change to them | -

@@ -1,13 +1,13 @@
 ---
 name: release
-description: Runs a whole production release of 12 Steps App from one commit - Android to Google Play production, iPhone and iPad to the App Store - with the version, the notes, the store texts, the checks, the builds, the uploads and the follow-up. Use it whenever the owner orders a release or says ship, publish, deploy, new version, put it in the stores or promote the build, and also when a version that waited at Apple is approved or sent back.
+description: Runs a whole production release of 12 Steps App from one commit - Android to Google Play production, iPhone and iPad to the App Store - with the version, the notes, the store texts, the checks, the builds, the uploads and the follow-up. Use it whenever development of a change to the app is done and its checks are green, without waiting for an order, whenever the owner orders a release or says ship, publish, deploy, new version, put it in the stores or promote the build, and also when a version that waited at Apple is approved or sent back.
 ---
 
 # Release
 
 A release goes to customers: Google Play production and the App Store. The closed Play track and TestFlight are steps on the way, never the goal. macOS, Windows and Linux are not released.
 
-The owner's order is the go for the whole release: the version, the commit, the push, the uploads and Play production. "Submit for Review" at Apple is part of it. Go through without asking again. Only a permission a store refuses is the owner's own step.
+The owner's standing order is to release the latest version whenever development is done. It is the go for the whole release: the version, the commit, the push, the uploads and Play production. "Submit for Review" at Apple is part of it. Go through without asking again. Only a permission a store refuses is the owner's own step.
 
 Facts about stores, keys and clients are in `docs/deployment.md`; what the stores hide is in `docs/research/play-api.md` and `docs/research/app-store-connect.md`. Each script explains itself with `-h`.
 
